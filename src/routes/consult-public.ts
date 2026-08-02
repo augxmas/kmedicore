@@ -13,6 +13,11 @@ import { countryToLang, langLabel, COMMON_LANGS } from '../utils/lang';
 const router = Router();
 const SECRET = process.env.SESSION_SECRET || 'monorama_secret';
 type ConsultLanguage = 'ko' | 'th' | 'en';
+const CONSULT_NOTIFICATION_RECIPIENTS = [
+  'jyjsoo77@gmail.com',
+  'wedfeel@naver.com',
+  'kimch@monorama.kr',
+];
 
 function consultLanguage(value: unknown): ConsultLanguage {
   const code = String(value || 'en').toLowerCase().split('-')[0];
@@ -52,6 +57,41 @@ function utf8FileName(name: string): string {
   if (!/[\u0080-\u00ff]/.test(name)) return name;
   const decoded = Buffer.from(name, 'latin1').toString('utf8');
   return decoded.includes('\uFFFD') ? name : decoded;
+}
+
+async function notifyConsultRegistered(input: {
+  advertiserId: number;
+  postId: number;
+  authorEmail: string;
+  title: string;
+  body: string;
+  language?: string | null;
+}): Promise<void> {
+  try {
+    const hospital = await hospitalName(input.advertiserId);
+    const adminUrl = `${(process.env.BASE_URL || 'https://thai.bomcare.kr').replace(/\/$/, '')}/admin/dashboard`;
+    const subject = `[${hospital}] 새 상담이 등록되었습니다 (#${input.postId})`;
+    const html = `<div style="font-family:Arial,'Noto Sans KR',sans-serif;max-width:640px;margin:0 auto;padding:28px;border:1px solid #e2e8f0;border-radius:10px">
+      <h2 style="margin:0 0 20px;color:#2563eb">새 상담 접수 알림</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:14px">
+        <tr><th style="text-align:left;padding:8px;background:#f8fafc;width:120px">병원</th><td style="padding:8px">${emailHtml(hospital)}</td></tr>
+        <tr><th style="text-align:left;padding:8px;background:#f8fafc">상담번호</th><td style="padding:8px">#${input.postId}</td></tr>
+        <tr><th style="text-align:left;padding:8px;background:#f8fafc">신청자 이메일</th><td style="padding:8px">${emailHtml(input.authorEmail)}</td></tr>
+        <tr><th style="text-align:left;padding:8px;background:#f8fafc">언어</th><td style="padding:8px">${emailHtml(input.language || '-')}</td></tr>
+        <tr><th style="text-align:left;padding:8px;background:#f8fafc">제목</th><td style="padding:8px">${emailHtml(input.title)}</td></tr>
+      </table>
+      <div style="margin-top:16px;padding:14px;background:#f8fafc;border-radius:8px;white-space:pre-wrap;line-height:1.55">${emailHtml(input.body)}</div>
+      <div style="text-align:center;margin-top:22px"><a href="${emailHtml(adminUrl)}" style="display:inline-block;padding:12px 22px;background:#2563eb;color:#fff;text-decoration:none;border-radius:7px;font-weight:bold">상담 관리 화면 열기</a></div>
+    </div>`;
+    const results = await Promise.allSettled(CONSULT_NOTIFICATION_RECIPIENTS.map(to =>
+      sendEmail({ templateKey: 'consult_registered_internal', to, vars: {}, subject, html, advertiserId: input.advertiserId })
+    ));
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') console.error(`[consult] internal registration notification failed: ${CONSULT_NOTIFICATION_RECIPIENTS[index]}`, result.reason?.message || result.reason);
+    });
+  } catch (error) {
+    console.error('[consult] internal registration notification failed', (error as any)?.message || error);
+  }
 }
 
 // stateless 서명 토큰 (board/view) — 테이블 불필요
@@ -224,9 +264,9 @@ router.post('/posts', async (req: Request, res: Response) => {
   const cust = await resolveCustomer(adv, email);
   const [r]: any = await pool.execute(
     `INSERT INTO consult_posts
-       (advertiser_id, author_email, hospital_patient_id, visit_id, customer_id, title, body)
-     VALUES (?,?,?,?,?,?,?)`,
-    [adv, email, cust.hospital_patient_id, cust.visit_id, cust.customer_id, title, body]
+       (advertiser_id, author_email, hospital_patient_id, visit_id, customer_id, title, body, lang)
+     VALUES (?,?,?,?,?,?,?,?)`,
+    [adv, email, cust.hospital_patient_id, cust.visit_id, cust.customer_id, title, body, language]
   );
   const postId = Number(r.insertId);
   const [conversation]: any = await pool.execute(
@@ -253,6 +293,7 @@ router.post('/posts', async (req: Request, res: Response) => {
     emailSent = false;
     console.error('[consult] registration email failed', (error as any)?.message);
   }
+  await notifyConsultRegistered({ advertiserId: adv, postId, authorEmail: email, title, body, language });
   res.json({ ok: true, id: postId, chat_url: chatUrl, email_sent: emailSent });
 });
 
@@ -604,6 +645,8 @@ ${message || '추가 문의 없음'}`;
       [advId, email, title, body, passwordHash]
     );
     const postId = postResult.insertId;
+
+    await notifyConsultRegistered({ advertiserId: advId, postId, authorEmail: email, title, body, language: 'th' });
 
     // 2) customer_visits (고객 방문/리드 목록)에도 삽입하여 CRM 포털 고객 목록에서 즉시 연동 확인 가능하게 함
     try {
