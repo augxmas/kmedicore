@@ -908,6 +908,13 @@ class MySqlPoolWrapper implements Pool {
   constructor(private rawPool: any) {}
 
   async execute<T = any>(sql: string, params?: any[]): Promise<[T, any]> {
+    // Some MariaDB versions reject bound parameters in LIMIT/OFFSET when using
+    // the binary prepared-statement protocol (ER_WRONG_ARGUMENTS). mysql2's
+    // text query protocol still escapes every placeholder and supports these
+    // pagination values, so use it only for that SQL shape.
+    if (/\bLIMIT\s+\?(?:\s+OFFSET\s+\?)?/i.test(sql)) {
+      return this.rawPool.query(sql, params);
+    }
     return this.rawPool.execute(sql, params);
   }
 
@@ -918,7 +925,9 @@ class MySqlPoolWrapper implements Pool {
   async getConnection(): Promise<Connection> {
     const rawConn = await this.rawPool.getConnection();
     return {
-      execute: async (sql, params) => rawConn.execute(sql, params),
+      execute: async (sql, params) => /\bLIMIT\s+\?(?:\s+OFFSET\s+\?)?/i.test(sql)
+        ? rawConn.query(sql, params)
+        : rawConn.execute(sql, params),
       query: async (sql, params) => rawConn.query(sql, params),
       beginTransaction: async () => rawConn.beginTransaction(),
       commit: async () => rawConn.commit(),
