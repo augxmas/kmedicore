@@ -242,8 +242,8 @@ router.get('/campaigns', requireSupervisor, async (req: Request, res: Response) 
   if (from_date)      { where += ' AND c.from_date >= ?';                 params.push(from_date); }
   if (to_date)        { where += ' AND c.to_date <= ?';                   params.push(to_date); }
 
-  const pageNum  = Math.max(1, parseInt(String(page)));
-  const pageSize = parseInt(String(size));
+  const pageNum  = Math.max(1, parseInt(String(page)) || 1);
+  const pageSize = Math.min(100, Math.max(1, parseInt(String(size)) || 10));
   const offset   = (pageNum - 1) * pageSize;
 
   const [countRows] = await pool.execute<any[]>(
@@ -267,8 +267,8 @@ router.get('/campaigns', requireSupervisor, async (req: Request, res: Response) 
      JOIN advertisers a ON c.advertiser_id = a.id
      ${where}
      ORDER BY c.created_at DESC
-     LIMIT ? OFFSET ?`,
-    [...params, pageSize, offset]
+     LIMIT ${pageSize} OFFSET ${offset}`,
+    params
   );
 
   res.json({ ok: true, data: rows, total, page: pageNum, size: pageSize });
@@ -940,8 +940,8 @@ router.get('/advertisers', requireSupervisor, async (req: Request, res: Response
     if (value) { where += ` AND fn_decrypt(${key}) LIKE ?`; params.push(`%${value}%`); }
   }
 
-  const pageNum  = Math.max(1, parseInt(String(page)));
-  const pageSize = parseInt(String(size));
+  const pageNum  = Math.max(1, parseInt(String(page)) || 1);
+  const pageSize = Math.min(100, Math.max(1, parseInt(String(size)) || 10));
   const offset   = (pageNum - 1) * pageSize;
 
   const [countRows] = await pool.execute<any[]>(`SELECT COUNT(*) AS total FROM advertisers ${where}`, params);
@@ -956,8 +956,8 @@ router.get('/advertisers', requireSupervisor, async (req: Request, res: Response
             fn_decrypt(contact_email) AS contact_email,
             fn_decrypt(contact_mobile) AS contact_mobile
      FROM advertisers ${where}
-     ORDER BY created_at DESC LIMIT ? OFFSET ?`,
-    [...params, pageSize, offset]
+     ORDER BY created_at DESC LIMIT ${pageSize} OFFSET ${offset}`,
+    params
   );
 
   res.json({ ok: true, data: rows, total: countRows[0].total, page: pageNum, size: pageSize });
