@@ -1,3 +1,4 @@
+import { gridConditions } from '../utils/grid-conditions';
 import { Router, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -38,6 +39,7 @@ router.get('/', requireAdvertiser, async (req: Request, res: Response) => {
     params.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`);
   }
   if (status) { where += ' AND status = ?'; params.push(status); }
+  where += gridConditions(req, params, 'recruiters');
   const pageNum = Math.max(1, parseInt(String(page)));
   const sizeNum = Math.min(1000, Math.max(1, parseInt(String(size))));
   const offset  = (pageNum - 1) * sizeNum;

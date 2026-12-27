@@ -1,3 +1,4 @@
+import { gridConditions } from '../utils/grid-conditions';
 import { Router, Request, Response } from 'express';
 import pool from '../config/database';
 import { requireAdvertiser } from '../middleware/auth';
@@ -82,6 +83,7 @@ router.get('/', requireAdvertiser, async (req: Request, res: Response) => {
     where += ' AND (title LIKE ? OR author_name LIKE ? OR memo LIKE ?)';
     params.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`);
   }
+  where += gridConditions(req, params, 'videos');
   const pageNum = Math.max(1, parseInt(String(page)));
   const sizeNum = Math.min(1000, Math.max(1, parseInt(String(size))));
   const offset  = (pageNum - 1) * sizeNum;

@@ -1,3 +1,4 @@
+import { hospitalId, requireHospital } from '../middleware/hospital';
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import pool from '../config/database';
@@ -35,10 +36,10 @@ function statusLabel(s: Status): string {
 }
 
 // ── 의사 경량 목록 (달력 셀렉터/범례) ──────────────────────
-router.get('/doctors', requireScheduleViewer, async (req: Request, res: Response) => {
+router.get('/doctors', requireScheduleViewer, requireHospital, async (req: Request, res: Response) => {
   const role = sessRole(req);
-  let where = 'WHERE advertiser_id = ? AND is_deleted = 0 AND status = \'active\'';
-  const params: any[] = [advId(req)];
+  let where = 'WHERE advertiser_id = ? AND hospital_id=? AND is_deleted = 0 AND status = \'active\'';
+  const params: any[] = [advId(req),hospitalId(req)];
   if (role === 'doctor') { where += ' AND id = ?'; params.push(sessUserId(req)); }
   const [rows] = await pool.execute<any[]>(
     `SELECT id, name, specialty FROM doctors ${where} ORDER BY name`, params
@@ -48,12 +49,12 @@ router.get('/doctors', requireScheduleViewer, async (req: Request, res: Response
 
 // ── 일정 대시보드 통계 ──────────────────────────────────────
 // 금일/이번주 진료(consulting)·시술(operating) 건수, 금일 부재중 의사 수
-router.get('/dashboard-stats', requireScheduleViewer, async (req: Request, res: Response) => {
+router.get('/dashboard-stats', requireScheduleViewer, requireHospital, async (req: Request, res: Response) => {
   const adv = advId(req);
   const role = sessRole(req);
-  let scope = '';
-  const params: any[] = [adv];
-  if (role === 'doctor') { scope = ' AND ap.doctor_id = ?'; params.push(sessUserId(req)); }
+  let scope = ' AND ap.doctor_id IN (SELECT id FROM doctors WHERE hospital_id=? AND advertiser_id=?)';
+  const params: any[] = [adv,hospitalId(req),adv];
+  if (role === 'doctor') { scope += ' AND ap.doctor_id = ?'; params.push(sessUserId(req)); }
 
   const [rows] = await pool.execute<any[]>(
     `SELECT
@@ -83,15 +84,34 @@ router.get('/dashboard-stats', requireScheduleViewer, async (req: Request, res: 
 
 // ── 일정 조회 ──────────────────────────────────────────────
 // GET /appointments?from=&to=&doctor_id=
-router.get('/appointments', requireScheduleViewer, async (req: Request, res: Response) => {
+router.get('/doctor-alerts', requireScheduleViewer, requireHospital, async (req:Request,res:Response)=>{
+  if (sessRole(req)!=='doctor') return res.sendStatus(403);
+  const [data]=await pool.execute<any[]>(`SELECT a.id,a.status,
+    DATE_FORMAT(a.start_at,'%Y-%m-%d %H:%i') AS start_at, DATE_FORMAT(a.end_at,'%H:%i') AS end_at
+    FROM appointments a JOIN doctors d ON d.id=a.doctor_id AND d.advertiser_id=a.advertiser_id
+    WHERE a.advertiser_id=? AND d.hospital_id=? AND a.doctor_id=? AND a.is_deleted=0 AND a.doctor_alert=1
+    ORDER BY a.start_at`,[advId(req),hospitalId(req),sessUserId(req)]);
+  res.set('Cache-Control','no-store').json({ok:true,data});
+});
+
+router.post('/doctor-alerts/:id/read', requireScheduleViewer, requireHospital, async (req:Request,res:Response)=>{
+  if (sessRole(req)!=='doctor') return res.sendStatus(403);
+  await pool.execute(`UPDATE appointments SET doctor_alert=0
+    WHERE id=? AND advertiser_id=? AND doctor_id=? AND doctor_id IN
+    (SELECT id FROM doctors WHERE hospital_id=? AND advertiser_id=?)`,
+    [Number(req.params.id),advId(req),sessUserId(req),hospitalId(req),advId(req)]);
+  res.json({ok:true});
+});
+
+router.get('/appointments', requireScheduleViewer, requireHospital, async (req: Request, res: Response) => {
   const adv = advId(req);
   const role = sessRole(req);
   const from = normDt(String(req.query.from || '') + ' 00:00') || null;
   const to   = normDt(String(req.query.to   || '') + ' 23:59') || null;
   if (!from || !to) return res.status(400).json({ error: 'from/to(YYYY-MM-DD)를 확인하세요.' });
 
-  let where = 'WHERE ap.advertiser_id = ? AND ap.is_deleted = 0 AND ap.start_at <= ? AND ap.end_at >= ?';
-  const params: any[] = [adv, to, from];
+  let where = 'WHERE ap.advertiser_id = ? AND d.hospital_id=? AND d.advertiser_id=ap.advertiser_id AND ap.is_deleted = 0 AND ap.start_at <= ? AND ap.end_at >= ?';
+  const params: any[] = [adv,hospitalId(req), to, from];
 
   if (role === 'doctor') {
     where += ' AND ap.doctor_id = ?';
@@ -114,7 +134,7 @@ router.get('/appointments', requireScheduleViewer, async (req: Request, res: Res
             cv.nationality AS customer_nationality
        FROM appointments ap
        LEFT JOIN doctors  d  ON d.id  = ap.doctor_id
-       LEFT JOIN managers m  ON m.id  = ap.manager_id
+       LEFT JOIN managers m  ON m.id  = ap.manager_id AND m.hospital_id=d.hospital_id
        LEFT JOIN customer_visits cv ON cv.id = ap.visit_id
        ${where}
        ORDER BY ap.start_at`,
@@ -124,21 +144,22 @@ router.get('/appointments', requireScheduleViewer, async (req: Request, res: Res
 });
 
 // 의사 소속 확인
-async function doctorOwned(adv: number, doctorId: number): Promise<boolean> {
+async function doctorOwned(req: Request, doctorId: number): Promise<boolean> {
+  if (sessRole(req) === 'doctor' && Number(sessUserId(req)) !== doctorId) return false;
   const [r] = await pool.execute<any[]>(
-    'SELECT 1 FROM doctors WHERE id = ? AND advertiser_id = ? AND is_deleted = 0', [doctorId, adv]
+    'SELECT 1 FROM doctors WHERE id = ? AND advertiser_id = ? AND hospital_id=? AND is_deleted = 0', [doctorId, advId(req),hospitalId(req)]
   );
   return r.length > 0;
 }
 
 // visit_id 로 고객 방문 정보 조회 (병원 격리)
-async function getVisit(adv: number, visitId: number): Promise<any | null> {
+async function getVisit(req: Request, visitId: number): Promise<any | null> {
   const [r] = await pool.execute<any[]>(
     `SELECT cv.id, cv.name, cv.email, cv.mobile, cv.hospital_patient_id
        FROM customer_visits cv
        INNER JOIN campaigns c ON c.id = cv.campaign_id
-      WHERE cv.id = ? AND c.advertiser_id = ?`,
-    [visitId, adv]
+      WHERE cv.id = ? AND c.advertiser_id = ? AND c.hospital_id=?`,
+    [visitId,advId(req),hospitalId(req)]
   );
   return r.length ? r[0] : null;
 }
@@ -200,7 +221,7 @@ async function notifyCustomer(apptId: number, email: string, templateKey: string
 }
 
 // ── 일정 생성 ──────────────────────────────────────────────
-router.post('/appointments', requireScheduler, async (req: Request, res: Response) => {
+router.post('/appointments', requireScheduler, requireHospital, async (req: Request, res: Response) => {
   const adv = advId(req);
   const status = STATUSES.includes(req.body.status) ? (req.body.status as Status) : null;
   const doctorId = parseInt(req.body.doctor_id);
@@ -223,10 +244,16 @@ router.post('/appointments', requireScheduler, async (req: Request, res: Respons
   const [pastRows] = await pool.execute<any[]>('SELECT (? < NOW()) AS past', [start]);
   if (pastRows[0].past) return res.status(400).json({ error: '지난 시간대에는 일정을 등록할 수 없습니다.' });
 
-  if (!(await doctorOwned(adv, doctorId))) return res.status(400).json({ error: '의사를 찾을 수 없습니다.' });
+  if (!(await doctorOwned(req, doctorId))) return res.status(400).json({ error: '의사를 찾을 수 없습니다.' });
 
-  // 휴무일 확인 (관리자 오버라이드 working 이면 통과)
-  const map = await getHolidayMap(adv, dtDate(start), dtDate(start));
+  if (managerId && (managerId !== sessUserId(req) || sessRole(req) !== 'manager')) {
+    const [staff] = await pool.execute<any[]>(
+      "SELECT id FROM managers WHERE id=? AND hospital_id=? AND advertiser_id=? AND is_deleted=0 AND status='active'",
+      [managerId,hospitalId(req),adv]);
+    if (!staff.length) return res.status(400).json({error:'담당자를 찾을 수 없습니다.'});
+  }
+  // 휴무일 확인
+  const map = await getHolidayMap(adv, dtDate(start), dtDate(start), hospitalId(req));
   const eff = map[dtDate(start)];
   if (eff && eff.effective_type === 'closed') {
     return res.status(400).json({ error: `휴무일(${eff.name || ''})에는 일정을 설정할 수 없습니다.` });
@@ -236,7 +263,7 @@ router.post('/appointments', requireScheduler, async (req: Request, res: Respons
   let visit: any = null;
   if (status !== 'absent') {
     if (!visitId) return res.status(400).json({ error: '진료/수술 일정에는 고객을 선택해야 합니다.' });
-    visit = await getVisit(adv, visitId);
+    visit = await getVisit(req, visitId);
     if (!visit) return res.status(400).json({ error: '고객 정보를 찾을 수 없습니다.' });
   }
 
@@ -310,7 +337,7 @@ router.post('/appointments', requireScheduler, async (req: Request, res: Respons
 });
 
 // ── 일정 수정 (이동/리사이즈/내용) ─────────────────────────
-router.put('/appointments/:id', requireScheduler, async (req: Request, res: Response) => {
+router.put('/appointments/:id', requireScheduler, requireHospital, async (req: Request, res: Response) => {
   const adv = advId(req);
   const id = parseInt(req.params.id);
 
@@ -321,7 +348,7 @@ router.put('/appointments/:id', requireScheduler, async (req: Request, res: Resp
        FROM appointments WHERE id = ? AND advertiser_id = ? AND is_deleted = 0`,
     [id, adv]
   );
-  if (!cur.length) return res.status(404).json({ error: '일정을 찾을 수 없습니다.' });
+  if (!cur.length || !await doctorOwned(req,cur[0].doctor_id)) return res.status(404).json({ error: '일정을 찾을 수 없습니다.' });
   const row = cur[0];
 
   const status = req.body.status !== undefined
@@ -340,7 +367,7 @@ router.put('/appointments/:id', requireScheduler, async (req: Request, res: Resp
   const note  = req.body.note  !== undefined ? (req.body.note ? String(req.body.note) : null) : undefined;
 
   // 휴무일 확인
-  const map = await getHolidayMap(adv, dtDate(start), dtDate(start));
+  const map = await getHolidayMap(adv, dtDate(start), dtDate(start), hospitalId(req));
   const eff = map[dtDate(start)];
   if (eff && eff.effective_type === 'closed') {
     return res.status(400).json({ error: `휴무일(${eff.name || ''})에는 일정을 설정할 수 없습니다.` });
@@ -355,7 +382,7 @@ router.put('/appointments/:id', requireScheduler, async (req: Request, res: Resp
   } else if (req.body.visit_id !== undefined) {
     const vid = req.body.visit_id ? parseInt(req.body.visit_id) : null;
     if (!vid) return res.status(400).json({ error: '진료/수술 일정에는 고객이 필요합니다.' });
-    visit = await getVisit(adv, vid);
+    visit = await getVisit(req, vid);
     if (!visit) return res.status(400).json({ error: '고객 정보를 찾을 수 없습니다.' });
     const r = await resolveCustomer(adv, visit);
     newVisitId = visit.id; newCustomerId = r.customerId;
@@ -387,8 +414,8 @@ router.put('/appointments/:id', requireScheduler, async (req: Request, res: Resp
     const vals: any[] = [status, start, end, newVisitId, newCustomerId];
     if (title !== undefined) { sets.push('title=?'); vals.push(title); }
     if (note  !== undefined) { sets.push('note=?');  vals.push(note); }
-    vals.push(id, adv);
-    await conn.execute(`UPDATE appointments SET ${sets.join(', ')} WHERE id=? AND advertiser_id=?`, vals);
+    vals.push(id, adv, row.doctor_id);
+    await conn.execute(`UPDATE appointments SET ${sets.join(', ')} WHERE id=? AND advertiser_id=? AND doctor_id=? AND is_deleted=0`, vals);
     await conn.commit();
   } catch (e) {
     await conn.rollback();
@@ -424,27 +451,27 @@ router.put('/appointments/:id', requireScheduler, async (req: Request, res: Resp
 });
 
 // ── 일정 삭제 (소프트) ─────────────────────────────────────
-router.delete('/appointments/:id', requireScheduler, async (req: Request, res: Response) => {
+router.delete('/appointments/:id', requireScheduler, requireHospital, async (req: Request, res: Response) => {
   const adv = advId(req);
   const id = parseInt(req.params.id);
   // 지난 시간대의 일정은 삭제 불가
   const [chk] = await pool.execute<any[]>(
-    'SELECT (start_at < NOW()) AS past FROM appointments WHERE id=? AND advertiser_id=? AND is_deleted=0',
+    'SELECT doctor_id, (start_at < NOW()) AS past FROM appointments WHERE id=? AND advertiser_id=? AND is_deleted=0',
     [id, adv]
   );
-  if (!chk.length) return res.status(404).json({ error: '일정을 찾을 수 없습니다.' });
+  if (!chk.length || !await doctorOwned(req,chk[0].doctor_id)) return res.status(404).json({ error: '일정을 찾을 수 없습니다.' });
   if (chk[0].past) return res.status(400).json({ error: '지난 시간대의 일정은 삭제할 수 없습니다.' });
   const [r]: any = await pool.execute(
     `UPDATE appointments SET is_deleted=1, deleted_at=NOW(), deleted_by=?
-      WHERE id=? AND advertiser_id=? AND is_deleted=0`,
-    [getActor(req), id, adv]
+      WHERE id=? AND advertiser_id=? AND doctor_id=? AND is_deleted=0`,
+    [getActor(req), id, adv,chk[0].doctor_id]
   );
   if (!r.affectedRows) return res.status(404).json({ error: '일정을 찾을 수 없습니다.' });
   res.json({ ok: true });
 });
 
 // ── 고객 검색 (병원환자ID 재방문 / 이메일 최초) ────────────
-router.get('/customer-search', requireScheduler, async (req: Request, res: Response) => {
+router.get('/customer-search', requireScheduler, requireHospital, async (req: Request, res: Response) => {
   const adv = advId(req);
   const hpid = req.query.hospital_patient_id ? String(req.query.hospital_patient_id).trim() : '';
   const email = req.query.email ? String(req.query.email).trim() : '';
@@ -455,9 +482,9 @@ router.get('/customer-search', requireScheduler, async (req: Request, res: Respo
   const esc = (s: string) => s.replace(/[\\%_]/g, (c) => '\\' + c);
   const conds: string[] = [];
   const condParams: any[] = [];
-  if (hpid)  { conds.push("cv.hospital_patient_id LIKE CONCAT(?, '%')"); condParams.push(esc(hpid)); }   // 병원ID: 앞일치
-  if (email) { conds.push("cv.email LIKE CONCAT(?, '%')"); condParams.push(esc(email)); }                 // 이메일: 앞일치
-  if (name)  { conds.push("cv.name LIKE CONCAT('%', ?, '%')"); condParams.push(esc(name)); }              // 이름: 포함
+  if (hpid)  { conds.push("cv.hospital_patient_id LIKE ?"); condParams.push(esc(hpid)+'%'); }   // 병원ID: 앞일치
+  if (email) { conds.push("cv.email LIKE ?"); condParams.push(esc(email)+'%'); }                 // 이메일: 앞일치
+  if (name)  { conds.push("cv.name LIKE ?"); condParams.push('%'+esc(name)+'%'); }              // 이름: 포함
 
   const [rows] = await pool.execute<any[]>(
     `SELECT cv.id AS visit_id, cv.name, cv.email, cv.mobile, cv.hospital_patient_id,
@@ -466,16 +493,16 @@ router.get('/customer-search', requireScheduler, async (req: Request, res: Respo
             (SELECT cu.id FROM customers cu WHERE cu.advertiser_id = ? AND cu.email = cv.email AND cu.is_deleted = 0 LIMIT 1) AS account_id
        FROM customer_visits cv
        INNER JOIN campaigns c ON c.id = cv.campaign_id
-      WHERE c.advertiser_id = ? AND ${conds.join(' AND ')}
+      WHERE c.advertiser_id = ? AND c.hospital_id=? AND ${conds.join(' AND ')}
       ORDER BY cv.visited_at DESC
       LIMIT 50`,
-    [adv, adv, ...condParams]
+    [adv,adv,hospitalId(req), ...condParams]
   );
   res.json({ ok: true, data: rows });
 });
 
 // ── 고객 이메일 추천 (prefix, 3자 이상) ────────────────────
-router.get('/customer-suggest', requireScheduler, async (req: Request, res: Response) => {
+router.get('/customer-suggest', requireScheduler, requireHospital, async (req: Request, res: Response) => {
   const adv = advId(req);
   const q = req.query.email ? String(req.query.email).trim() : '';
   if (q.length < 3) return res.json({ ok: true, data: [] });
@@ -484,18 +511,18 @@ router.get('/customer-suggest', requireScheduler, async (req: Request, res: Resp
     `SELECT cv.email, MAX(cv.name) AS name, MAX(cv.nationality) AS nationality, COUNT(*) AS visits
        FROM customer_visits cv
        INNER JOIN campaigns c ON c.id = cv.campaign_id
-      WHERE c.advertiser_id = ? AND cv.email IS NOT NULL AND cv.email <> ''
-        AND cv.email LIKE CONCAT(?, '%')
+      WHERE c.advertiser_id = ? AND c.hospital_id=? AND cv.email IS NOT NULL AND cv.email <> ''
+        AND cv.email LIKE ?
       GROUP BY cv.email
       ORDER BY cv.email
       LIMIT 10`,
-    [adv, esc]
+    [adv,hospitalId(req),esc+'%']
   );
   res.json({ ok: true, data: rows });
 });
 
 // ── 고객 기본정보 + 문진 ───────────────────────────────────
-router.get('/customer/:visitId/info', requireScheduler, async (req: Request, res: Response) => {
+router.get('/customer/:visitId/info', requireScheduleViewer, requireHospital, async (req: Request, res: Response) => {
   const adv = advId(req);
   const visitId = parseInt(req.params.visitId);
 
@@ -506,8 +533,8 @@ router.get('/customer/:visitId/info', requireScheduler, async (req: Request, res
        INNER JOIN campaigns c ON c.id = cv.campaign_id
        LEFT JOIN doctors  d ON d.id = cv.doctor_id
        LEFT JOIN managers m ON m.id = cv.manager_id
-      WHERE cv.id = ? AND c.advertiser_id = ?`,
-    [visitId, adv]
+      WHERE cv.id = ? AND c.advertiser_id = ? AND c.hospital_id=?`,
+    [visitId, adv,hospitalId(req)]
   );
   if (!vrows.length) return res.status(404).json({ error: '고객 정보를 찾을 수 없습니다.' });
   const info = vrows[0];
@@ -519,11 +546,11 @@ router.get('/customer/:visitId/info', requireScheduler, async (req: Request, res
             DATE_FORMAT(ss.submitted_at, '%Y-%m-%d %H:%i') AS submitted_at,
             s.questions AS survey_questions
        FROM survey_submissions ss
-       INNER JOIN surveys s ON s.id = ss.survey_id
-      WHERE ss.advertiser_id = ?
+       INNER JOIN surveys s ON s.id = ss.survey_id AND s.advertiser_id=ss.advertiser_id AND s.hospital_id=ss.hospital_id
+      WHERE ss.advertiser_id = ? AND ss.hospital_id=?
         AND (ss.matched_visit_id = ? OR (ss.email IS NOT NULL AND ss.email = ?))
       ORDER BY ss.submitted_at DESC`,
-    [adv, visitId, info.email || '']
+    [adv,hospitalId(req), visitId, info.email || '']
   );
   subs.forEach((r: any) => {
     try { r.answers          = r.answers          ? JSON.parse(r.answers)          : []; } catch { r.answers = []; }

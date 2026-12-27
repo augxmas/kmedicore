@@ -33,6 +33,11 @@ output/
 # Runtime SQLite files (database backups are stored as SQL dumps)
 database/advertise.sqlite
 database/advertise.sqlite-*
+database/supervisor-otp.sqlite*
 
 # One-off diagnostic scripts
 scripts/tmp-*
+
+/test-accounts.local.md
+/kmedicore-dkim-gabia.txt
+/kmedicore-dns.txt

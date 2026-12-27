@@ -10,15 +10,17 @@ import { broadcastAttachment } from '../realtime/chat';
 import { appendChatTrainingLog } from '../services/chat-log.service';
 import { countryToLang, langLabel, COMMON_LANGS } from '../utils/lang';
 
+import { clinic, notifyConsult, publicConsultHospital } from '../middleware/consult-hospital';
 const router = Router();
+router.use(publicConsultHospital);
+// Express 4 does not forward rejected promises from async route handlers.
+function handleConsult(handler: (req: Request, res: Response, next: NextFunction) => Promise<unknown>) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    handler(req, res, next).catch(next);
+  };
+}
 const SECRET = process.env.SESSION_SECRET || 'monorama_secret';
 type ConsultLanguage = 'ko' | 'th' | 'en';
-const CONSULT_NOTIFICATION_RECIPIENTS = [
-  'jyjsoo77@gmail.com',
-  'wedfeel@naver.com',
-  'kimch@monorama.kr',
-];
-
 function consultLanguage(value: unknown): ConsultLanguage {
   const code = String(value || 'en').toLowerCase().split('-')[0];
   return code === 'ko' || code === 'th' ? code : 'en';
@@ -47,51 +49,16 @@ function consultEmail(language: ConsultLanguage, kind: 'otp' | 'registered', val
 }
 
 // ── 유틸 ────────────────────────────────────────────────────
-function genCode(): string { return String(Math.floor(100000 + Math.random() * 900000)); }
+function genCode(): string { return String(crypto.randomInt(100000, 1000000)); }
 function clientIp(req: Request): string {
   return (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || '';
 }
 function emailOk(e: any): boolean { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(e || '')); }
-function advOf(req: Request): number { return parseInt(String(req.query.h || req.body.h || '0')); }
+function advOf(req: Request): number { return clinic(req).advertiser_id; }
 function utf8FileName(name: string): string {
   if (!/[\u0080-\u00ff]/.test(name)) return name;
   const decoded = Buffer.from(name, 'latin1').toString('utf8');
   return decoded.includes('\uFFFD') ? name : decoded;
-}
-
-async function notifyConsultRegistered(input: {
-  advertiserId: number;
-  postId: number;
-  authorEmail: string;
-  title: string;
-  body: string;
-  language?: string | null;
-}): Promise<void> {
-  try {
-    const hospital = await hospitalName(input.advertiserId);
-    const adminUrl = `${(process.env.BASE_URL || 'https://thai.bomcare.kr').replace(/\/$/, '')}/admin/dashboard`;
-    const subject = `[${hospital}] 새 상담이 등록되었습니다 (#${input.postId})`;
-    const html = `<div style="font-family:Arial,'Noto Sans KR',sans-serif;max-width:640px;margin:0 auto;padding:28px;border:1px solid #e2e8f0;border-radius:10px">
-      <h2 style="margin:0 0 20px;color:#2563eb">새 상담 접수 알림</h2>
-      <table style="width:100%;border-collapse:collapse;font-size:14px">
-        <tr><th style="text-align:left;padding:8px;background:#f8fafc;width:120px">병원</th><td style="padding:8px">${emailHtml(hospital)}</td></tr>
-        <tr><th style="text-align:left;padding:8px;background:#f8fafc">상담번호</th><td style="padding:8px">#${input.postId}</td></tr>
-        <tr><th style="text-align:left;padding:8px;background:#f8fafc">신청자 이메일</th><td style="padding:8px">${emailHtml(input.authorEmail)}</td></tr>
-        <tr><th style="text-align:left;padding:8px;background:#f8fafc">언어</th><td style="padding:8px">${emailHtml(input.language || '-')}</td></tr>
-        <tr><th style="text-align:left;padding:8px;background:#f8fafc">제목</th><td style="padding:8px">${emailHtml(input.title)}</td></tr>
-      </table>
-      <div style="margin-top:16px;padding:14px;background:#f8fafc;border-radius:8px;white-space:pre-wrap;line-height:1.55">${emailHtml(input.body)}</div>
-      <div style="text-align:center;margin-top:22px"><a href="${emailHtml(adminUrl)}" style="display:inline-block;padding:12px 22px;background:#2563eb;color:#fff;text-decoration:none;border-radius:7px;font-weight:bold">상담 관리 화면 열기</a></div>
-    </div>`;
-    const results = await Promise.allSettled(CONSULT_NOTIFICATION_RECIPIENTS.map(to =>
-      sendEmail({ templateKey: 'consult_registered_internal', to, vars: {}, subject, html, advertiserId: input.advertiserId })
-    ));
-    results.forEach((result, index) => {
-      if (result.status === 'rejected') console.error(`[consult] internal registration notification failed: ${CONSULT_NOTIFICATION_RECIPIENTS[index]}`, result.reason?.message || result.reason);
-    });
-  } catch (error) {
-    console.error('[consult] internal registration notification failed', (error as any)?.message || error);
-  }
 }
 
 // stateless 서명 토큰 (board/view) — 테이블 불필요
@@ -144,39 +111,35 @@ async function ensureChatTokenSchema(): Promise<void> {
   await chatTokenSchemaReady;
 }
 
-async function hospitalName(adv: number): Promise<string> {
-  const [r] = await pool.execute<any[]>('SELECT company_name FROM advertisers WHERE id=?', [adv]);
-  return r.length ? r[0].company_name : '병원';
-}
-
 // 상담 자격증명: 인증코드를 (병원+이메일)별 비밀번호처럼 보관. 재발급 시 갱신.
-async function saveCredential(adv: number, email: string, code: string): Promise<void> {
-  const hash = await bcrypt.hash(code, 12);
+async function saveCredential(hid:number, adv: number, email: string, hash: string): Promise<void> {
+  const update = getIsSqlite()
+    ? 'ON CONFLICT(hospital_id,advertiser_id,email) DO UPDATE SET code_hash=excluded.code_hash, updated_at=NOW()'
+    : 'ON DUPLICATE KEY UPDATE code_hash=VALUES(code_hash), updated_at=NOW()';
   await pool.execute(
-    `INSERT INTO consult_credentials (advertiser_id, email, code_hash) VALUES (?,?,?)
-       ON DUPLICATE KEY UPDATE code_hash=VALUES(code_hash), updated_at=NOW()`,
-    [adv, email, hash]
+    `INSERT INTO hospital_consult_credentials (hospital_id, advertiser_id, email, code_hash) VALUES (?,?,?,?) ${update}`,
+    [hid, adv, email, hash]
   );
 }
 // 이메일 + 인증코드(=비밀번호) 검증
-async function checkCredential(adv: number, email: string, code: string): Promise<boolean> {
+async function checkCredential(hid:number, adv: number, email: string, code: string): Promise<boolean> {
   if (!email || !code) return false;
   const [r] = await pool.execute<any[]>(
-    'SELECT code_hash FROM consult_credentials WHERE advertiser_id=? AND email=? LIMIT 1', [adv, email]);
+    'SELECT code_hash FROM hospital_consult_credentials WHERE hospital_id=? AND advertiser_id=? AND email=? LIMIT 1', [hid,adv, email]);
   if (!r.length) return false;
   return bcrypt.compare(code, r[0].code_hash);
 }
 
 // 이메일로 고객 매칭 (병원 격리) — hpid/visit/customer 해결
-async function resolveCustomer(adv: number, email: string) {
+async function resolveCustomer(hid:number, adv: number, email: string) {
   const [v] = await pool.execute<any[]>(
     `SELECT cv.id AS visit_id, cv.hospital_patient_id, cv.name
        FROM customer_visits cv INNER JOIN campaigns c ON c.id = cv.campaign_id
-      WHERE c.advertiser_id = ? AND cv.email = ?
-      ORDER BY cv.visited_at DESC LIMIT 1`, [adv, email]
+      WHERE c.advertiser_id = ? AND c.hospital_id=? AND cv.email = ?
+      ORDER BY cv.visited_at DESC LIMIT 1`, [adv,hid,email]
   );
   const [cu] = await pool.execute<any[]>(
-    'SELECT id, name FROM customers WHERE advertiser_id=? AND email=? AND is_deleted=0 LIMIT 1', [adv, email]
+    'SELECT id, name FROM customers WHERE advertiser_id=? AND email=? AND visit_id=? AND is_deleted=0 LIMIT 1', [adv, email, v[0]?.visit_id ?? null]
   );
   return {
     visit_id: v.length ? v[0].visit_id : null,
@@ -187,14 +150,23 @@ async function resolveCustomer(adv: number, email: string) {
 }
 
 // ── 병원 메타 ───────────────────────────────────────────────
-router.get('/meta', async (req: Request, res: Response) => {
+router.get('/meta', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req);
   if (!adv) return res.status(400).json({ error: '잘못된 접근입니다.' });
-  res.json({ ok: true, hospital_name: await hospitalName(adv) });
-});
+  res.json({ ok: true, hospital_name: clinic(req).company_name });
+}));
 
 // ── 인증코드 발송 ───────────────────────────────────────────
-router.post('/send-code', async (req: Request, res: Response) => {
+router.post('/send-code', handleConsult(async (req: Request, res: Response) => {
+  try {
+    await sendConsultCode(req, res);
+  } catch (error) {
+    console.error('[consult] send-code failed', (error as any)?.code || 'unknown');
+    res.status(503).json({ error: '인증코드 발송에 실패했습니다. 잠시 후 다시 요청하세요.' });
+  }
+}));
+
+async function sendConsultCode(req: Request, res: Response) {
   const adv = advOf(req); const email = String(req.body.email || '').trim();
   let language = consultLanguage(req.body.language);
   const postId = parseInt(String(req.body.p || '0'));
@@ -203,8 +175,8 @@ router.post('/send-code', async (req: Request, res: Response) => {
       `SELECT cc.customer_lang
          FROM consult_posts p
          LEFT JOIN chat_conversations cc ON cc.id=p.conversation_id
-        WHERE p.id=? AND p.advertiser_id=? AND p.is_deleted=0`,
-      [postId, adv],
+        WHERE p.id=? AND p.advertiser_id=? AND p.hospital_id=? AND p.is_deleted=0`,
+      [postId, adv, clinic(req).id],
     );
     if (languageRows[0]?.customer_lang) language = consultLanguage(languageRows[0].customer_lang);
   }
@@ -217,40 +189,37 @@ router.post('/send-code', async (req: Request, res: Response) => {
   if (er[0].n >= 5) return res.status(429).json({ error: '잠시 후 다시 시도해 주세요. (요청이 너무 많습니다)' });
 
   const code = genCode();
-  const expiresAt = new Date(Date.now() + 10 * MIN);
-  // 레이트리밋 카운트용 기록(검증은 consult_credentials로 함)
-  await pool.execute('INSERT INTO email_verifications (email, code, expires_at, purpose) VALUES (?,?,?,?)',
-    [email, code, expiresAt, 'consult']);
-  // 인증코드 = 비밀번호로 지속 보관 (재발급 시 갱신)
-  await saveCredential(adv, email, code);
-  try {
-    const hospital = await hospitalName(adv);
-    const message = consultEmail(language, 'otp', { hospital, code });
-    await sendEmail({ templateKey: `consult_otp_${language}`, to: email, vars: {}, subject: message.subject, html: message.html, advertiserId: adv });
-    res.json({ ok: true });
-  } catch { res.status(500).json({ error: '인증코드 발송에 실패했습니다.' }); }
-});
+  // 요청 횟수만 기록하고 채팅 비밀번호는 평문으로 저장하지 않는다.
+  await pool.execute("INSERT INTO email_verifications (email, code, expires_at, purpose) VALUES (?, '', NOW(), 'consult')", [email]);
+  const hash = await bcrypt.hash(code, 12);
+  const hospital = clinic(req).company_name;
+  const message = consultEmail(language, 'otp', { hospital, code });
+  await sendEmail({ templateKey: `consult_otp_${language}`, to: email, vars: {}, subject: message.subject, html: message.html, advertiserId: adv });
+  // 발송 실패 시 이전 상담 비밀번호를 유지한다.
+  await saveCredential(clinic(req).id,adv, email, hash);
+  res.json({ ok: true });
+}
 
 // ── 이메일 + 인증코드(비밀번호) 로그인 → board 토큰 ─────────
 // 이전에 받은 코드가 있으면 재발급 없이 바로 진행. 코드는 만료되지 않음(재발급 시 갱신).
-router.post('/verify-code', async (req: Request, res: Response) => {
+router.post('/verify-code', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req); const email = String(req.body.email || '').trim();
   const code = String(req.body.code || '').trim();
   if (!adv || !email || !code) return res.status(400).json({ error: '이메일과 인증코드를 입력하세요.' });
-  if (!(await checkCredential(adv, email, code)))
+  if (!(await checkCredential(clinic(req).id,adv, email, code)))
     return res.status(400).json({ error: '인증코드가 올바르지 않습니다. 코드를 모르시면 재발급 받으세요.' });
-  const token = signToken({ k: 'board', email, adv, exp: Date.now() + 12 * 60 * MIN });
+  const token = signToken({ hospital:clinic(req).id, k: 'board', email, adv, exp: Date.now() + 12 * 60 * MIN });
   res.json({ ok: true, boardToken: token, email });
-});
+}));
 
 function boardAuth(req: Request, adv: number): string | null {
   const p = verifyToken(String(req.body.boardToken || ''));
-  if (!p || p.k !== 'board' || p.adv !== adv || !p.email) return null;
+  if (!p || p.k !== 'board' || p.hospital !== clinic(req).id || p.adv !== adv || !p.email) return null;
   return p.email;
 }
 
 // ── 글 작성 ─────────────────────────────────────────────────
-router.post('/posts', async (req: Request, res: Response) => {
+router.post('/posts', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req);
   const email = boardAuth(req, adv);
   if (!email) return res.status(401).json({ error: '본인확인이 필요합니다.' });
@@ -259,21 +228,21 @@ router.post('/posts', async (req: Request, res: Response) => {
   const code = String(req.body.code || '').trim();
   const language = consultLanguage(req.body.language);
   if (!title || !body) return res.status(400).json({ error: '제목과 내용을 입력하세요.' });
-  if (!code || !(await checkCredential(adv, email, code))) return res.status(400).json({ error: '인증코드가 올바르지 않습니다.' });
+  if (!code || !(await checkCredential(clinic(req).id,adv, email, code))) return res.status(400).json({ error: '인증코드가 올바르지 않습니다.' });
 
-  const cust = await resolveCustomer(adv, email);
+  const cust = await resolveCustomer(clinic(req).id,adv, email);
   const [r]: any = await pool.execute(
     `INSERT INTO consult_posts
-       (advertiser_id, author_email, hospital_patient_id, visit_id, customer_id, title, body, lang)
-     VALUES (?,?,?,?,?,?,?,?)`,
-    [adv, email, cust.hospital_patient_id, cust.visit_id, cust.customer_id, title, body, language]
+       (hospital_id, advertiser_id, author_email, hospital_patient_id, visit_id, customer_id, title, body, lang)
+     VALUES (?,?,?,?,?,?,?,?,?)`,
+    [clinic(req).id, adv, email, cust.hospital_patient_id, cust.visit_id, cust.customer_id, title, body, language]
   );
   const postId = Number(r.insertId);
   const [conversation]: any = await pool.execute(
     `INSERT INTO chat_conversations
-       (advertiser_id,post_id,customer_email,customer_id,hospital_patient_id,customer_lang,status)
-     VALUES (?,?,?,?,?,?,?)`,
-    [adv, postId, email, cust.customer_id, cust.hospital_patient_id, language, 'open'],
+       (hospital_id,advertiser_id,post_id,customer_email,customer_id,hospital_patient_id,customer_lang,status)
+     VALUES (?,?,?,?,?,?,?,?)`,
+    [clinic(req).id,adv, postId, email, cust.customer_id, cust.hospital_patient_id, language, 'open'],
   );
   await pool.execute('UPDATE consult_posts SET conversation_id=? WHERE id=? AND advertiser_id=?', [conversation.insertId, postId, adv]);
   await pool.execute(
@@ -283,30 +252,30 @@ router.post('/posts', async (req: Request, res: Response) => {
     [conversation.insertId, adv, email, language],
   );
   const baseUrl = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-  const chatUrl = `${baseUrl}/consult-chat?h=${adv}&p=${postId}&lang=${encodeURIComponent(language)}`;
+  notifyConsult(req,clinic(req).id);
+  const chatUrl = `${baseUrl}/consult-chat?h=${encodeURIComponent(clinic(req).serial_no)}&p=${postId}&lang=${encodeURIComponent(language)}`;
   let emailSent = true;
   try {
-    const hospital = await hospitalName(adv);
+    const hospital = clinic(req).company_name;
     const message = consultEmail(language, 'registered', { hospital, code, chatUrl, title });
     await sendEmail({ templateKey: `consult_registered_${language}`, to: email, vars: {}, subject: message.subject, html: message.html, advertiserId: adv });
   } catch (error) {
     emailSent = false;
     console.error('[consult] registration email failed', (error as any)?.message);
   }
-  await notifyConsultRegistered({ advertiserId: adv, postId, authorEmail: email, title, body, language });
   res.json({ ok: true, id: postId, chat_url: chatUrl, email_sent: emailSent });
-});
+}));
 
-router.post('/posts/:id/attachments', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/posts/:id/attachments', handleConsult(async (req: Request, res: Response, next: NextFunction) => {
   const adv = advOf(req);
   const token = verifyToken(String(req.query.boardToken || ''));
   const postId = parseInt(req.params.id);
-  if (!token || token.k !== 'board' || token.adv !== adv || !token.email) {
+  if (!token || token.k !== 'board' || token.hospital !== clinic(req).id || token.adv !== adv || !token.email) {
     return res.status(401).json({ error: '본인확인이 필요합니다.' });
   }
   const [posts] = await pool.execute<any[]>(
-    'SELECT id FROM consult_posts WHERE id=? AND advertiser_id=? AND author_email=? AND is_deleted=0',
-    [postId, adv, token.email],
+    'SELECT id FROM consult_posts WHERE id=? AND advertiser_id=? AND hospital_id=? AND author_email=? AND is_deleted=0',
+    [postId, adv, clinic(req).id,token.email],
   );
   if (!posts.length) return res.status(404).json({ error: '상담을 찾을 수 없습니다.' });
   (req as any).chatCtx = { advertiserId: adv };
@@ -325,10 +294,10 @@ router.post('/posts/:id/attachments', async (req: Request, res: Response, next: 
       res.json({ ok: true, count: files.length });
     } catch (uploadError) { next(uploadError); }
   });
-});
+}));
 
 // ── 내 글 목록 (제목·상태만) ────────────────────────────────
-router.post('/my-posts', async (req: Request, res: Response) => {
+router.post('/my-posts', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req);
   const email = boardAuth(req, adv);
   if (!email) return res.status(401).json({ error: '본인확인이 필요합니다.' });
@@ -336,16 +305,16 @@ router.post('/my-posts', async (req: Request, res: Response) => {
     `SELECT p.id, p.title, p.status, DATE_FORMAT(p.created_at,'%Y-%m-%d %H:%i') AS created_at,
             (SELECT COUNT(*) FROM consult_answers a WHERE a.post_id=p.id AND a.is_deleted=0) AS answer_count
        FROM consult_posts p
-      WHERE p.advertiser_id=? AND p.author_email=? AND p.is_deleted=0
-      ORDER BY p.created_at DESC`, [adv, email]
+      WHERE p.advertiser_id=? AND p.hospital_id=? AND p.author_email=? AND p.is_deleted=0
+      ORDER BY p.created_at DESC`, [adv,clinic(req).id, email]
   );
   res.json({ ok: true, data: rows });
-});
+}));
 
 // 글 소유 확인: board 토큰(이메일 일치) · view 토큰 · 이메일+인증코드
 async function postAuth(req: Request, adv: number, postId: number): Promise<any | null> {
   const [rows] = await pool.execute<any[]>(
-    'SELECT * FROM consult_posts WHERE id=? AND advertiser_id=? AND is_deleted=0', [postId, adv]);
+    'SELECT * FROM consult_posts WHERE id=? AND advertiser_id=? AND hospital_id=? AND is_deleted=0', [postId, adv, clinic(req).id]);
   if (!rows.length) return null;
   const post = rows[0];
   // 1) board 토큰(로그인) 이메일 일치
@@ -353,33 +322,33 @@ async function postAuth(req: Request, adv: number, postId: number): Promise<any 
   if (email && email === post.author_email) return post;
   // 2) view 토큰
   const vt = verifyToken(String(req.body.token || req.query.token || ''));
-  if (vt && vt.k === 'view' && vt.adv === adv && vt.postId === postId) return post;
+  if (vt && vt.k === 'view' && vt.hospital === clinic(req).id && vt.adv === adv && vt.postId === postId) return post;
   // 3) 이메일 + 인증코드(비밀번호)
   const e = String(req.body.email || '').trim(); const c = String(req.body.code || '').trim();
-  if (e && c && e === post.author_email && await checkCredential(adv, e, c)) return post;
+  if (e && c && e === post.author_email && await checkCredential(clinic(req).id,adv, e, c)) return post;
   return null;
 }
 
 // ── 글 본인확인 → view 토큰 ─────────────────────────────────
-router.post('/posts/:id/auth', async (req: Request, res: Response) => {
+router.post('/posts/:id/auth', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req); const id = parseInt(req.params.id);
   const post = await postAuth(req, adv, id);
   if (!post) return res.status(401).json({ error: '비밀번호가 올바르지 않거나 본인확인이 필요합니다.' });
-  const token = signToken({ k: 'view', adv, postId: id, exp: Date.now() + 30 * MIN });
+  const token = signToken({ hospital:clinic(req).id, k: 'view', adv, postId: id, exp: Date.now() + 30 * MIN });
   res.json({ ok: true, viewToken: token });
-});
+}));
 
 // ── 글 상세 (작성자만: view 토큰) ───────────────────────────
-router.get('/posts/:id', async (req: Request, res: Response) => {
+router.get('/posts/:id', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req); const id = parseInt(req.params.id);
   const vt = verifyToken(String(req.query.token || ''));
-  if (!vt || vt.k !== 'view' || vt.adv !== adv || vt.postId !== id) {
+  if (!vt || vt.k !== 'view' || vt.hospital !== clinic(req).id || vt.adv !== adv || vt.postId !== id) {
     return res.status(401).json({ error: '본인확인이 필요합니다.' });
   }
   const [rows] = await pool.execute<any[]>(
     `SELECT id, title, body, status, hospital_patient_id, conversation_id,
             DATE_FORMAT(created_at,'%Y-%m-%d %H:%i') AS created_at
-       FROM consult_posts WHERE id=? AND advertiser_id=? AND is_deleted=0`, [id, adv]);
+       FROM consult_posts WHERE id=? AND advertiser_id=? AND hospital_id=? AND is_deleted=0`, [id, adv,clinic(req).id]);
   if (!rows.length) return res.status(404).json({ error: '글을 찾을 수 없습니다.' });
   const [answers] = await pool.execute<any[]>(
     `SELECT a.id, a.author_type, a.body, a.chat_link_token,
@@ -394,12 +363,12 @@ router.get('/posts/:id', async (req: Request, res: Response) => {
     [adv, id],
   );
   res.json({ ok: true, post: rows[0], answers, attachments });
-});
+}));
 
-router.get('/posts/:id/attachments/:attachmentId', async (req: Request, res: Response) => {
+router.get('/posts/:id/attachments/:attachmentId', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req); const id = parseInt(req.params.id);
   const vt = verifyToken(String(req.query.token || ''));
-  if (!vt || vt.k !== 'view' || vt.adv !== adv || vt.postId !== id) {
+  if (!vt || vt.k !== 'view' || vt.hospital !== clinic(req).id || vt.adv !== adv || vt.postId !== id) {
     return res.status(401).json({ error: '본인확인이 필요합니다.' });
   }
   const [rows] = await pool.execute<any[]>(
@@ -410,10 +379,10 @@ router.get('/posts/:id/attachments/:attachmentId', async (req: Request, res: Res
   const filePath = path.resolve(process.cwd(), rows[0].file_path);
   if (!fs.existsSync(filePath)) return res.status(404).json({ error: '첨부파일이 존재하지 않습니다.' });
   res.download(filePath, rows[0].original_name);
-});
+}));
 
 // ── 글 수정 ─────────────────────────────────────────────────
-router.put('/posts/:id', async (req: Request, res: Response) => {
+router.put('/posts/:id', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req); const id = parseInt(req.params.id);
   const post = await postAuth(req, adv, id);
   if (!post) return res.status(401).json({ error: '비밀번호가 올바르지 않습니다.' });
@@ -422,39 +391,40 @@ router.put('/posts/:id', async (req: Request, res: Response) => {
   if (!title || !body) return res.status(400).json({ error: '제목과 내용을 입력하세요.' });
   await pool.execute('UPDATE consult_posts SET title=?, body=? WHERE id=? AND advertiser_id=?', [title, body, id, adv]);
   res.json({ ok: true });
-});
+}));
 
 // ── 글 삭제 (소프트) ────────────────────────────────────────
-router.delete('/posts/:id', async (req: Request, res: Response) => {
+router.delete('/posts/:id', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req); const id = parseInt(req.params.id);
   const post = await postAuth(req, adv, id);
   if (!post) return res.status(401).json({ error: '비밀번호가 올바르지 않습니다.' });
   await pool.execute('UPDATE consult_posts SET is_deleted=1, deleted_at=NOW(), deleted_by=? WHERE id=? AND advertiser_id=?',
     ['고객', id, adv]);
+  notifyConsult(req,clinic(req).id);
   res.json({ ok: true });
-});
+}));
 
 // ── 채팅 입장: 답변 링크(p,t) + 이메일+코드 재인증 → chat 토큰 ──
-router.get('/chat/meta', async (req: Request, res: Response) => {
+router.get('/chat/meta', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req); const p = parseInt(String(req.query.p || '0'));
   const [rows] = await pool.execute<any[]>(
     `SELECT p.title, p.author_email, cc.customer_lang
        FROM consult_posts p
        LEFT JOIN chat_conversations cc ON cc.id=p.conversation_id
-      WHERE p.id=? AND p.advertiser_id=? AND p.is_deleted=0`, [p, adv]);
+      WHERE p.id=? AND p.advertiser_id=? AND p.hospital_id=? AND p.is_deleted=0`, [p, adv, clinic(req).id]);
   if (!rows.length) return res.status(404).json({ error: '상담을 찾을 수 없습니다.' });
-  res.json({ ok: true, title: rows[0].title, hospital_name: await hospitalName(adv), language: consultLanguage(rows[0].customer_lang) });
-});
+  res.json({ ok: true, title: rows[0].title, hospital_name: clinic(req).company_name, language: consultLanguage(rows[0].customer_lang) });
+}));
 
 // ── 채팅 번역 언어 옵션 ─────────────────────────────────────
 // 현재 고객정보(국적)에 존재하는 언어 + 공통 언어 목록('기타' 선택용)
-router.get('/chat/lang-options', async (req: Request, res: Response) => {
+router.get('/chat/lang-options', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req);
   if (!adv) return res.status(400).json({ error: '잘못된 접근입니다.' });
   const [rows] = await pool.execute<any[]>(
     `SELECT DISTINCT cv.nationality FROM customer_visits cv
        INNER JOIN campaigns c ON c.id = cv.campaign_id
-      WHERE c.advertiser_id = ? AND cv.nationality IS NOT NULL AND cv.nationality <> ''`, [adv]);
+      WHERE c.advertiser_id = ? AND c.hospital_id=? AND cv.nationality IS NOT NULL AND cv.nationality <> ''`, [adv,clinic(req).id]);
   const seen = new Map<string, string>();
   for (const r of rows) {
     const l = countryToLang(r.nationality);
@@ -463,9 +433,9 @@ router.get('/chat/lang-options', async (req: Request, res: Response) => {
   const fromCustomers = [...seen.entries()].map(([code, label]) => ({ code, label }));
   const all = COMMON_LANGS.map((code) => ({ code, label: langLabel(code) }));
   res.json({ ok: true, fromCustomers, all });
-});
+}));
 
-router.post('/chat/join', async (req: Request, res: Response) => {
+router.post('/chat/join', handleConsult(async (req: Request, res: Response) => {
   const adv = advOf(req);
   const email = String(req.body.email || '').trim();
   const code = String(req.body.code || '').trim();
@@ -476,26 +446,28 @@ router.post('/chat/join', async (req: Request, res: Response) => {
   const [prows] = await pool.execute<any[]>(
     `SELECT p.id, p.author_email, p.conversation_id, p.customer_id, cc.customer_lang
        FROM consult_posts p LEFT JOIN chat_conversations cc ON cc.id=p.conversation_id
-      WHERE p.id=? AND p.advertiser_id=? AND p.is_deleted=0`,
-    [postId, adv]);
+      WHERE p.id=? AND p.advertiser_id=? AND p.hospital_id=? AND p.is_deleted=0`,
+    [postId, adv, clinic(req).id]);
   if (!prows.length) return res.status(404).json({ error: '상담을 찾을 수 없습니다.' });
   const post = prows[0];
   if (post.author_email !== email) return res.status(403).json({ error: '작성자 이메일과 일치하지 않습니다.' });
   if (!post.conversation_id) return res.status(400).json({ error: '아직 답변/채팅이 준비되지 않았습니다.' });
-  if (!(await checkCredential(adv, email, code)))
+  if (!(await checkCredential(clinic(req).id,adv, email, code)))
     return res.status(400).json({ error: '인증코드가 올바르지 않습니다. 코드를 모르시면 재발급 받으세요.' });
 
   // 고객 참가자 등록 (없으면)
   await pool.execute(
-    `INSERT IGNORE INTO chat_participants (conversation_id, advertiser_id, participant_type, participant_id, display_name)
-     VALUES (?,?, 'customer', NULL, ?)`, [post.conversation_id, adv, email]);
+    `INSERT INTO chat_participants (conversation_id, advertiser_id, participant_type, participant_id, display_name)
+     SELECT ?,?, 'customer', NULL, ? WHERE NOT EXISTS (
+       SELECT 1 FROM chat_participants WHERE conversation_id=? AND participant_type='customer'
+     )`, [post.conversation_id, adv, email, post.conversation_id]);
 
   // 등록 고객 여부 + 국적 기반 언어 자동 결정
   const [cvn] = await pool.execute<any[]>(
     `SELECT cv.nationality FROM customer_visits cv
        INNER JOIN campaigns c ON c.id = cv.campaign_id
-      WHERE c.advertiser_id = ? AND cv.email = ? AND cv.nationality IS NOT NULL AND cv.nationality <> ''
-      ORDER BY cv.visited_at DESC LIMIT 1`, [adv, email]);
+      WHERE c.advertiser_id = ? AND c.hospital_id=? AND cv.email = ? AND cv.nationality IS NOT NULL AND cv.nationality <> ''
+      ORDER BY cv.visited_at DESC LIMIT 1`, [adv,clinic(req).id, email]);
   const knownCustomer = cvn.length > 0;
   const savedLang = post.customer_lang ? consultLanguage(post.customer_lang) : null;
   const knownLang = savedLang || (knownCustomer ? countryToLang(cvn[0].nationality) : null) || requestedLang;
@@ -510,35 +482,34 @@ router.post('/chat/join', async (req: Request, res: Response) => {
   }
 
   const token = crypto.randomBytes(24).toString('hex');
-  const expiresAt = new Date(Date.now() + 2 * 60 * MIN);
   // Some installations still have the legacy chat_tokens definition. Repair
   // the active database connection before writing so this route is safe even
   // when startup migrations were skipped by an older server process.
   await ensureChatTokenSchema();
   await pool.execute(
-    'INSERT INTO chat_tokens (token, advertiser_id, conversation_id, customer_email, expires_at) VALUES (?,?,?,?,?)',
-    [token, adv, post.conversation_id, email, expiresAt]);
+    'INSERT INTO chat_tokens (token, advertiser_id, conversation_id, customer_email, expires_at) VALUES (?,?,?,?,NOW() + INTERVAL 2 HOUR)',
+    [token, adv, post.conversation_id, email]);
 
   res.json({
     ok: true, chatToken: token, conversationId: post.conversation_id,
-    hospital_name: await hospitalName(adv),
+    hospital_name: clinic(req).company_name,
     knownCustomer: knownCustomer || Boolean(savedLang) || Boolean(req.body.language), customerLang: knownLang,
   });
-});
+}));
 
 // ── 채팅 언어 설정 (미등록 고객이 번역 언어 선택) ───────────
-router.post('/chat/set-lang', async (req: Request, res: Response) => {
+router.post('/chat/set-lang', handleConsult(async (req: Request, res: Response) => {
   const token = String(req.body.chatToken || '');
   let lang = String(req.body.lang || '').trim().toLowerCase().slice(0, 8);
   if (!lang) lang = 'ko'; // 번역 불필요 → 스탭 언어로 설정(번역 스킵)
   const [t] = await pool.execute<any[]>(
-    'SELECT conversation_id FROM chat_tokens WHERE token=? AND revoked=0 AND expires_at > NOW()', [token]);
+    'SELECT conversation_id FROM chat_tokens WHERE conversation_id IN (SELECT id FROM chat_conversations WHERE hospital_id=?) AND token=? AND revoked=0 AND expires_at > NOW()', [clinic(req).id,token]);
   if (!t.length) return res.status(401).json({ error: '채팅 인증이 필요합니다.' });
   const cid = t[0].conversation_id;
   await pool.execute('UPDATE chat_conversations SET customer_lang=? WHERE id=?', [lang, cid]);
   await pool.execute("UPDATE chat_participants SET lang=? WHERE conversation_id=? AND participant_type='customer'", [lang, cid]);
   res.json({ ok: true });
-});
+}));
 
 // 채팅토큰 가드 (멀티파트 파싱 전, req.chatCtx 설정)
 async function chatTokenGuard(req: Request, res: Response, next: NextFunction) {
@@ -546,7 +517,7 @@ async function chatTokenGuard(req: Request, res: Response, next: NextFunction) {
   const cid = parseInt(req.params.id);
   const [rows] = await pool.execute<any[]>(
     `SELECT advertiser_id, conversation_id, customer_email FROM chat_tokens
-      WHERE token=? AND revoked=0 AND expires_at > NOW()`, [String(token || '')]);
+      WHERE conversation_id IN (SELECT id FROM chat_conversations WHERE hospital_id=?) AND token=? AND revoked=0 AND expires_at > NOW()`, [clinic(req).id,String(token || '')]);
   if (!rows.length || rows[0].conversation_id !== cid) return res.status(401).json({ error: '채팅 인증이 필요합니다.' });
   (req as any).chatCtx = { advertiserId: rows[0].advertiser_id, conversationId: cid, email: rows[0].customer_email };
   next();
@@ -561,7 +532,7 @@ function chatUpload(req: Request, res: Response, next: NextFunction) {
 }
 
 // ── 채팅 파일 업로드 (고객) ─────────────────────────────────
-router.post('/conversations/:id/upload', chatTokenGuard, chatUpload, async (req: Request, res: Response) => {
+router.post('/conversations/:id/upload', handleConsult(chatTokenGuard), chatUpload, handleConsult(async (req: Request, res: Response) => {
   const cc = (req as any).chatCtx; const a = cc.advertiserId; const cid = cc.conversationId;
   if (!req.file) return res.status(400).json({ error: '파일이 없습니다.' });
   const rel = `uploads/active/${a}/chat/${req.file.filename}`;
@@ -589,23 +560,14 @@ router.post('/conversations/:id/upload', chatTokenGuard, chatUpload, async (req:
     customerEmail: cc.email,
     attachment: { id: att.insertId, name: req.file.originalname, path: '/' + rel, mime: req.file.mimetype },
   });
-  const io = req.app.get('io'); if (io) broadcastAttachment(io, a, cid, payload);
+  const io = req.app.get('io'); if (io) broadcastAttachment(io, clinic(req).id, cid, payload);
   res.json({ ok: true });
-});
+}));
 
 // ── VIP 실시간 예약 및 상담 신청 접수 (홈페이지 VVIP 폼 전용) ──────────
-router.post('/inquiry', async (req: Request, res: Response) => {
+router.post('/inquiry', handleConsult(async (req: Request, res: Response) => {
   try {
-    let advId = advOf(req);
-    if (!advId) {
-      const [advs] = await pool.execute<any[]>('SELECT id FROM advertisers ORDER BY id LIMIT 1');
-      if (advs.length) {
-        advId = advs[0].id;
-      } else {
-        advId = 1;
-      }
-    }
-
+    const advId = advOf(req);
     const name = String(req.body.name || '').trim();
     const email = String(req.body.email || '').trim();
     const mobile = String(req.body.mobile || '').trim();
@@ -640,27 +602,22 @@ ${message || '추가 문의 없음'}`;
     const passwordHash = '$2b$12$zcQaLJYxCfmMrLZh/LoIw.V39lDcngV8l3KdEJjbRFkV3epHnONsO'; // 기본 비밀번호 해시 ('1234')
     const [postResult]: any = await pool.execute(
       `INSERT INTO consult_posts 
-        (advertiser_id, author_email, title, body, password_hash, is_private, status, lang)
-       VALUES (?, ?, ?, ?, ?, 1, 'new', 'th')`,
-      [advId, email, title, body, passwordHash]
+        (hospital_id, advertiser_id, author_email, title, body, password_hash, is_private, status, lang)
+       VALUES (?, ?, ?, ?, ?, ?, 1, 'new', 'th')`,
+      [clinic(req).id,advId, email, title, body, passwordHash]
     );
     const postId = postResult.insertId;
+    notifyConsult(req,clinic(req).id);
 
-    await notifyConsultRegistered({ advertiserId: advId, postId, authorEmail: email, title, body, language: 'th' });
 
     // 2) customer_visits (고객 방문/리드 목록)에도 삽입하여 CRM 포털 고객 목록에서 즉시 연동 확인 가능하게 함
     try {
       let campaignId = 'DIRECT';
       const [campaigns] = await pool.execute<any[]>(
-        'SELECT id FROM campaigns WHERE advertiser_id=? LIMIT 1', [advId]
+        'SELECT id FROM campaigns WHERE advertiser_id=? AND hospital_id=? LIMIT 1', [advId,clinic(req).id]
       );
       if (campaigns.length) {
         campaignId = campaigns[0].id;
-      } else {
-        const [anyCampaigns] = await pool.execute<any[]>('SELECT id FROM campaigns LIMIT 1');
-        if (anyCampaigns.length) {
-          campaignId = anyCampaigns[0].id;
-        }
       }
 
       const ip = clientIp(req);
@@ -681,6 +638,12 @@ ${message || '추가 문의 없음'}`;
     console.error('[Inquiry Submit Error]', err);
     res.status(500).json({ error: '상담 접수 처리 중 오류가 발생했습니다.' });
   }
+}));
+
+router.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(err);
+  console.error('[consult]', req.method, req.route?.path, (err as any)?.code || 'unknown');
+  res.status(500).json({ error: '상담 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
 });
 
 export default router;

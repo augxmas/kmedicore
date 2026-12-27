@@ -1,0 +1,9 @@
+.sv-choice[role="radiogroup"] { display:flex;gap:8px;flex-wrap:wrap }
+.sv-choice[role="radiogroup"] label { display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--gray-300);border-radius:8px;background:white;cursor:pointer;font-size:14px }
+.sv-choice[role="radiogroup"] label:has(:checked) { color:var(--primary);border-color:var(--primary);font-weight:600 }
+.sv-choice[role="radiogroup"] input { margin:0;accent-color:var(--primary) }
+.sv-choice[role="radiogroup"] label:has(:disabled) { cursor:default }
+.sv-choice input[type="search"] { width:100%;font-size:16px }
+#sfCountryList { margin-top:4px;max-height:min(32vh,220px);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--gray-300);border-radius:8px;background:white;font-size:14px;color:var(--gray-700);padding:5px }
+#sfCountryList [role="option"] { border-radius:5px;padding:10px;cursor:pointer }
+#sfCountryList [role="option"]:hover,#sfCountryList [aria-selected="true"] { color:white;background:var(--primary) }

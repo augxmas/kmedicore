@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="admin">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,11 +11,32 @@
   <!-- 카카오 주소 검색 API -->
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
   <style>
-    body { background: linear-gradient(135deg,#eff6ff 0%,#e0e7ff 100%); }
-    .reg-wrap { max-width: 720px; margin: 0 auto; padding: 40px 20px 60px; }
-    .reg-logo { text-align:center; margin-bottom:28px; }
-    .reg-logo h1 { font-size:22px; font-weight:800; color:var(--primary); }
-    .reg-logo p  { font-size:13px; color:var(--gray-500); margin-top:4px; }
+    body {
+      height:100vh;
+      height:100dvh;
+      display:grid;
+      grid-template: auto minmax(0,1fr) auto / minmax(0,1fr);
+      background:linear-gradient(135deg,var(--primary-soft) 0%,var(--primary-gradient-end) 100%);
+    }
+    .reg-header, .reg-footer { background:#fff; text-align:center; }
+    .reg-header { padding:16px; border-bottom:1px solid var(--gray-200); }
+    .reg-header h1 { font-size:22px; font-weight:800; color:var(--primary); }
+    .reg-wrap { overflow:auto; padding:24px 16px; scroll-padding-block:20px; }
+    .reg-wrap > .card { max-width:680px; margin:auto; }
+    .reg-footer {
+      padding:14px 16px calc(14px + env(safe-area-inset-bottom));
+      border-top:1px solid var(--gray-200);
+    }
+    .reg-footer p { margin-top:8px; font-size:13px; color:var(--gray-500); }
+    .reg-footer a { color:var(--primary); font-weight:600; }
+    #submitBtn { width:min(260px,100%); justify-content:center; }
+    .reg-wrap :is(.form-group,.form-control) { min-width:0; }
+    .reg-wrap .file-selected { overflow-wrap:anywhere; }
+    @media(max-width:600px) {
+      .reg-header { padding:12px; }
+      .reg-wrap { padding:14px 12px; }
+      .reg-wrap .card-body { padding:16px; }
+    }
     .section-title {
       font-size:14px; font-weight:700; color:var(--primary);
       border-bottom:2px solid var(--primary); padding-bottom:6px;
@@ -41,7 +62,7 @@
       border:2px dashed var(--gray-300); border-radius:8px; padding:28px;
       text-align:center; color:var(--gray-500); cursor:pointer; transition:all .2s;
     }
-    .file-drop:hover, .file-drop.drag { border-color:var(--primary); background:#eff6ff; }
+    .file-drop:hover, .file-drop.drag { border-color:var(--primary); background:var(--primary-soft); }
     .file-drop .icon { font-size:32px; display:block; margin-bottom:8px; }
     .file-selected { color:var(--success); font-weight:600; font-size:13px; }
     /* 읽기전용 주소 필드 */
@@ -50,17 +71,13 @@
     }
     /* 필드 오류 표시 */
     .form-control.field-error { border-color:var(--danger); background:#fff8f8; }
-    /* 제출 버튼 텍스트 가운데 정렬 */
-    #submitBtn { justify-content: center; }
   </style>
 </head>
 <body>
-<div class="reg-wrap">
-  <div class="reg-logo">
-    <h1>모노라마 병원 CRM 시스템</h1>
-    <p>대행사 회원가입</p>
-  </div>
-
+<header class="reg-header">
+  <h1>대행사 가입 신청</h1>
+</header>
+<main class="reg-wrap">
   <div class="card">
     <div class="card-body">
       <form id="regForm" novalidate enctype="multipart/form-data">
@@ -225,17 +242,14 @@
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-lg"
-                style="width:100%;margin-top:28px;justify-content:center" id="submitBtn">
-          대행사 등록 신청
-        </button>
-        <div style="text-align:center;margin-top:16px;font-size:13px;color:var(--gray-500)">
-          이미 계정이 있으신가요? <a href="/admin" style="color:var(--primary);font-weight:600">로그인</a>
-        </div>
       </form>
     </div>
   </div>
-</div>
+</main>
+<footer class="reg-footer">
+  <button type="submit" form="regForm" class="btn btn-primary btn-lg" id="submitBtn">대행사 가입 신청</button>
+  <p>이미 계정이 있으신가요? <a href="/admin">로그인</a></p>
+</footer>
 
 <script src="/js/alert.js"></script>
 <script>
@@ -512,7 +526,7 @@
       await MxAlert.success(data.message || '회원가입 신청이 완료되었습니다.', { title: '신청 완료' });
       window.location.href = '/admin';
     } catch { MxAlert.error('서버 오류가 발생했습니다.'); }
-    finally { btn.disabled = false; btn.textContent = '대행사 등록 신청'; }
+    finally { btn.disabled = false; btn.textContent = '대행사 가입 신청'; }
   });
 </script>
 </body>

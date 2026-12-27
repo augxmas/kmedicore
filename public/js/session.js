@@ -1,154 +1,183 @@
-/**
- * Session timeout manager
- * - 3분(180초) 무활동: 연장/로그아웃 팝업
- * - 4분(240초) 무활동: 자동 로그아웃
- */
-(function(global) {
+﻿/* 서버의 무활동 제한 시간에 맞춰 만료 1분 전에만 선택창을 표시한다. */
+(function () {
   'use strict';
 
-  var LOGOUT_MS  = 600 * 1000;       // 기본 10분 (서버 /api/auth/config 로드 후 갱신)
-  var WARN_MS    = LOGOUT_MS - 60 * 1000;  // 1분 전 경고
-  var CHECK_INTERVAL = 15 * 1000;   // 15초마다 체크
-  var HEARTBEAT_INTERVAL = 60 * 1000; // 1분마다 서버 heartbeat
-
-  // 서버에서 설정값 동기화 (.env SESSION_TIMEOUT_SEC)
-  fetch('/api/auth/config').then(function(r) { return r.json(); }).then(function(cfg) {
-    if (cfg && cfg.sessionTimeoutSec) {
-      LOGOUT_MS = cfg.sessionTimeoutSec * 1000;
-      WARN_MS   = Math.max(0, LOGOUT_MS - 60 * 1000);   // 1분 전 경고
-    }
-  }).catch(function() {});
-  var logoutUrl    = '/admin';
-  var heartbeatUrl = '/api/auth/heartbeat';
-  var warningShown = false;
-  var warnDialog   = null;
-  var warnTimer    = null;
-  var lastActivity = Date.now();
-
-  var activityEvents = ['mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
-  activityEvents.forEach(function(evt) {
-    document.addEventListener(evt, function() {
-      // 경고 팝업이 떠 있을 때는 활동을 무시 — 사용자가 '계속 이용하기'를 명시적으로 눌러야 연장됨
-      if (warningShown) return;
-      lastActivity = Date.now();
-    }, { passive: true });
-  });
-
-  function sendHeartbeat() {
-    // 경고 중에는 heartbeat도 멈춤 (서버 세션 자동 연장 방지)
-    if (warningShown) return;
-    fetch(heartbeatUrl, { method: 'POST' }).catch(function() {});
-  }
+  const supervisor = location.pathname.startsWith('/supervisor/');
+  const logoutApi = supervisor ? '/api/admin/logout' : '/api/auth/logout';
+  let loginUrl = supervisor ? '/supervisor' : location.pathname.startsWith('/hospital') ? '/hospital' : '/admin';
+  const warningMs = 60000;
+  let timeoutMs = 600000;
+  let lastActivity = 0;
+  let timer, heartbeatTimer, dialog, channel;
+  let started = false, leaving = false;
+  let lastBroadcast = 0;
 
   function closeWarning() {
-    warningShown = false;
-    if (warnDialog) { warnDialog.remove(); warnDialog = null; }
-    clearTimeout(warnTimer);
+    if (!dialog) return;
+    dialog.close();
+    dialog.remove();
+    dialog = null;
   }
 
-  function doLogout(silent) {
-    closeWarning();
-    fetch('/api/auth/logout', { method: 'POST' }).finally(function() {
-      if (!silent) MxAlert.toast('세션이 만료되어 로그아웃되었습니다.', 'warning', 2500);
-      setTimeout(function() { window.location.href = logoutUrl; }, 400);
+  function leave() {
+    leaving = true;
+    clearTimeout(timer);
+    clearTimeout(heartbeatTimer);
+    channel?.close();
+    location.replace(loginUrl);
+  }
+
+  async function endSession() {
+    try {
+      await fetch(logoutApi, { method: 'POST', keepalive: true, signal: AbortSignal.timeout(5000) });
+    } catch {
+      // 서버 응답이 없어도 만료된 화면을 계속 노출하지 않는다.
+    }
+    channel?.postMessage({ logout: true });
+    leave();
+  }
+
+  async function logout() {
+    if (leaving) return;
+    leaving = true;
+    clearTimeout(timer);
+    clearTimeout(heartbeatTimer);
+    dialog?.querySelectorAll('button').forEach(btn => btn.disabled = true);
+    if (!navigator.locks || !channel) return endSession();
+    // 여러 탭의 만료 시각이 같아도 한 탭에서만 로그아웃 요청을 보낸다.
+    await navigator.locks.request('crm-logout', { ifAvailable: true }, lock => {
+      if (lock) return endSession();
+      // 처리 중인 탭이 닫혀 완료 알림을 받지 못한 경우 재시도한다.
+      timer = setTimeout(endSession, 6000);
     });
   }
 
-  function showWarning(remaining) {
-    if (warningShown) return;
-    warningShown = true;
+  async function heartbeat() {
+    const response = await fetch('/api/auth/heartbeat', { method: 'POST', signal: AbortSignal.timeout(8000) });
+    if (response.status === 401 || response.status === 403) {
+      leave();
+      return false;
+    }
+    if (!response.ok || !(await response.json()).ok) throw Error('Session refresh failed');
+    return true;
+  }
 
-    var style = document.createElement('style');
-    style.id  = 'mx-session-style';
-    style.textContent = `
-      .mx-session-overlay {
-        position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
-        z-index:999999;display:flex;align-items:center;justify-content:center;padding:20px;
-        animation:mxFadeIn .18s ease;
+  function recordActivity(now, broadcast) {
+    lastActivity = now;
+    if (broadcast && now - lastBroadcast >= 1000) {
+      lastBroadcast = now;
+      channel?.postMessage({ activity: now });
+    }
+    check();
+  }
+
+  function onActivity() {
+    if (leaving || dialog || !started) return;
+    const now = Date.now();
+    if (now >= lastActivity + timeoutMs - warningMs) return check();
+    recordActivity(now, true);
+    // 입력이 있을 때만 서버 세션을 갱신한다. 무활동 시 주기적으로 연장하지 않는다.
+    if (!heartbeatTimer) {
+      heartbeatTimer = setTimeout(() => {
+        heartbeatTimer = null;
+        if (!leaving && !dialog) heartbeat().catch(() => {});
+      }, 5000);
+    }
+  }
+
+  function showWarning() {
+    clearTimeout(heartbeatTimer);
+    heartbeatTimer = null;
+    dialog = document.createElement('dialog');
+    dialog.className = 'mx-session-dialog';
+    dialog.setAttribute('aria-labelledby', 'mx-session-title');
+    dialog.setAttribute('aria-describedby', 'mx-session-message');
+    dialog.innerHTML = `
+      <h2 id="mx-session-title">로그인 시간이 곧 만료됩니다</h2>
+      <p id="mx-session-message">자동 로그아웃까지 남은 시간입니다.<br>로그인을 연장하시겠습니까?</p>
+      <div id="mx-countdown" role="timer"></div>
+      <p role="alert"></p>
+      <div class="mx-session-btns">
+        <button type="button" class="mx-session-btn-logout">로그아웃</button>
+        <button type="button" class="mx-session-btn-extend" autofocus>로그인 연장</button>
+      </div>`;
+    dialog.oncancel = e => e.preventDefault();
+    dialog.onkeydown = e => e.stopPropagation();
+    dialog.querySelector('.mx-session-btn-logout').onclick = logout;
+    const current = dialog;
+    const extend = dialog.querySelector('.mx-session-btn-extend');
+    extend.onclick = async () => {
+      if (leaving || Date.now() >= lastActivity + timeoutMs) return check();
+      extend.disabled = true;
+      extend.textContent = '연장 중…';
+      const error = current.querySelector('[role=alert]');
+      error.textContent = '';
+      try {
+        if (!await heartbeat() || leaving || current !== dialog) return;
+        closeWarning();
+        recordActivity(Date.now(), true);
+      } catch {
+        error.textContent = '연장하지 못했습니다. 다시 시도해 주세요.';
+        extend.disabled = false;
+        extend.textContent = '로그인 연장';
       }
-      .mx-session-dialog {
-        background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.22);
-        width:100%;max-width:400px;overflow:hidden;padding:32px 28px 24px;text-align:center;
-        animation:mxSlideUp .22s ease;font-family:'Noto Sans KR',sans-serif;
-      }
-      .mx-session-icon { font-size:44px;margin-bottom:12px;display:block; }
-      .mx-session-title { font-size:18px;font-weight:700;color:#111827;margin-bottom:8px; }
-      .mx-session-msg   { font-size:14px;color:#4b5563;line-height:1.6;margin-bottom:8px; }
-      .mx-session-counter { font-size:32px;font-weight:800;color:#dc2626;margin:12px 0; }
-      .mx-session-btns  { display:flex;gap:10px;justify-content:center;margin-top:20px; }
-      .mx-session-btn {
-        padding:11px 26px;border-radius:7px;font-size:14px;font-weight:600;cursor:pointer;
-        border:none;transition:all .14s;font-family:inherit;
-      }
-      .mx-session-btn-extend  { background:#2563eb;color:#fff; }
-      .mx-session-btn-extend:hover  { background:#1d4ed8; }
-      .mx-session-btn-logout  { background:#f3f4f6;color:#374151; }
-      .mx-session-btn-logout:hover  { background:#e5e7eb; }
-    `;
-    if (!document.getElementById('mx-session-style')) document.head.appendChild(style);
+    };
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
 
-    warnDialog = document.createElement('div');
-    warnDialog.className = 'mx-session-overlay';
-
-    var countSec = Math.ceil((LOGOUT_MS - WARN_MS) / 1000); // 60초
-
-    warnDialog.innerHTML = `
-      <div class="mx-session-dialog">
-        <span class="mx-session-icon">⏱️</span>
-        <div class="mx-session-title">세션 만료 경고</div>
-        <div class="mx-session-msg">장시간 활동이 없어 곧 자동 로그아웃됩니다.<br>계속 이용하시겠습니까?</div>
-        <div class="mx-session-counter" id="mx-countdown">${countSec}</div>
-        <div class="mx-session-btns">
-          <button class="mx-session-btn mx-session-btn-logout">로그아웃</button>
-          <button class="mx-session-btn mx-session-btn-extend">계속 이용하기</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(warnDialog);
-
-    // 카운트다운
-    var countEl = document.getElementById('mx-countdown');
-    var interval = setInterval(function() {
-      countSec--;
-      if (countEl) countEl.textContent = countSec;
-      if (countSec <= 0) { clearInterval(interval); }
-    }, 1000);
-
-    warnDialog.querySelector('.mx-session-btn-extend').addEventListener('click', function() {
-      clearInterval(interval);
-      lastActivity = Date.now();
+  function check() {
+    if (!started || leaving) return;
+    clearTimeout(timer);
+    const remaining = lastActivity + timeoutMs - Date.now();
+    if (remaining <= 0) return logout();
+    if (remaining > warningMs) {
       closeWarning();
-      sendHeartbeat();
-    });
-    warnDialog.querySelector('.mx-session-btn-logout').addEventListener('click', function() {
-      clearInterval(interval);
-      doLogout(false);
-    });
-
-    // 1분 뒤 자동 로그아웃
-    warnTimer = setTimeout(function() {
-      clearInterval(interval);
-      doLogout(false);
-    }, LOGOUT_MS - WARN_MS);
+      timer = setTimeout(check, remaining - warningMs);
+      return;
+    }
+    if (!dialog) showWarning();
+    dialog.querySelector('#mx-countdown').textContent = Math.ceil(remaining / 1000) + '초';
+    timer = setTimeout(check, remaining % 1000 || 1000);
   }
 
-  function checkSession() {
-    var idle = Date.now() - lastActivity;
-    if (!warningShown && idle >= WARN_MS) {
-      showWarning(LOGOUT_MS - idle);
+  async function start() {
+    if (started) return;
+    started = true;
+    if ('BroadcastChannel' in window) {
+      channel = new BroadcastChannel('crm-login');
+      channel.onmessage = ({ data }) => {
+        if (data.logout) return leave();
+        if (leaving) return;
+        if (data.activity > lastActivity) recordActivity(data.activity, false);
+      };
     }
-    if (idle >= LOGOUT_MS) {
-      doLogout(false);
+    recordActivity(Date.now(), true);
+    function trackActivity(doc) {
+      if (!doc) return;
+      for (const event of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart']) {
+        doc.addEventListener(event, onActivity, { capture: true, passive: true });
+      }
     }
+    trackActivity(document);
+    // 병원·대행사 등록 모달의 입력 이벤트는 부모 문서로 전달되지 않는다.
+    const frame = document.getElementById('registerFrame');
+    if (frame) {
+      trackActivity(frame.contentDocument);
+      frame.addEventListener('load', () => trackActivity(frame.contentDocument));
+    }
+    window.addEventListener('pageshow', check);
+    document.addEventListener('visibilitychange', check);
+    try {
+      const response = await fetch('/api/auth/config', { cache: 'no-store' });
+      const { sessionTimeoutSec } = await response.json();
+      if (Number.isFinite(sessionTimeoutSec) && sessionTimeoutSec >= 60) {
+        timeoutMs = sessionTimeoutSec * 1000;
+        check();
+      }
+    } catch { /* 서버 기본값 10분 유지 */ }
   }
 
-  setInterval(checkSession, CHECK_INTERVAL);
-  setInterval(sendHeartbeat, HEARTBEAT_INTERVAL);
-
-  // 관리자용 로그아웃 URL 변경
-  global.SessionManager = {
-    setLogoutUrl: function(url) { logoutUrl = url; },
-    setHeartbeatUrl: function(url) { heartbeatUrl = url; },
-    reset: function() { lastActivity = Date.now(); },
-  };
-})(window);
+  window.SessionManager = { start, logout, setLogoutUrl(url) { loginUrl = url; } };
+  if (!document.currentScript.hasAttribute('data-manual')) start();
+})();

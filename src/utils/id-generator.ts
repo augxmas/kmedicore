@@ -1,15 +1,27 @@
-import pool from '../config/database';
+import pool, { getIsSqlite } from '../config/database';
 
 export async function generateCampaignId(): Promise<string> {
+  const today = new Date();
+  const yy = String(today.getFullYear()).slice(-2);
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  const dd = String(today.getDate()).padStart(2, '0');
+  const dateStr = `${yy}${mm}${dd}`;
+  const seqDate = `${today.getFullYear()}-${mm}-${dd}`;
+
+  if (getIsSqlite()) {
+    // The SQLite pool shares a connection. Increment and read in one statement.
+    const [[row]] = await pool.execute<{ last_seq: number }[]>(
+      `INSERT INTO campaign_sequences (seq_date, last_seq) VALUES (?, 1)
+       ON CONFLICT(seq_date) DO UPDATE SET last_seq = last_seq + 1
+       RETURNING last_seq`,
+      [seqDate]
+    );
+    return `${dateStr}_${String(row.last_seq).padStart(4, '0')}`;
+  }
+
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    const today = new Date();
-    const yy = String(today.getFullYear()).slice(-2);
-    const mm = String(today.getMonth() + 1).padStart(2, '0');
-    const dd = String(today.getDate()).padStart(2, '0');
-    const dateStr = `${yy}${mm}${dd}`;
-    const seqDate = `${today.getFullYear()}-${mm}-${dd}`;
 
     await conn.execute(
       `INSERT INTO campaign_sequences (seq_date, last_seq) VALUES (?, 1)

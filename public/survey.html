@@ -63,8 +63,11 @@
       display: flex; gap: 8px; justify-content: center; padding: 16px 24px;
       border-top: 1px solid var(--gray-200); background: #fafafa;
     }
+    .sf-phone {display:flex;align-items:stretch;gap:8px}
+    .sf-phone span {padding:10px 14px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;font-weight:600;color:#334155}
+    .sf-phone input {flex:1;min-width:0}
     .sf-prefilled { background: #f0fdf4 !important; border-color: #86efac !important; }
-    .sf-prefilled-label::after { content: ' ✓ 등록된 정보'; color: #16a34a; font-size: 11px; font-weight: 600; }
+    .sf-prefilled-label::after { content: ' ✓'; color: #16a34a; font-size: 11px; font-weight: 600; }
     .sf-done {
       text-align: center; padding: 60px 20px;
     }
@@ -72,6 +75,9 @@
     .sf-done h2 { font-size: 22px; color: var(--gray-800); margin-bottom: 8px; }
     .sf-done p { color: var(--gray-500); }
   </style>
+  <link rel="stylesheet" href="/css/survey-choices.css">
+  <script src="/js/survey-choices.js?v=locked-phone-1"></script>
+  <script src="/js/survey-memo.js"></script>
 </head>
 <body>
 <div class="sf-wrap">
@@ -80,6 +86,7 @@
   <div class="sf-card" id="sfMain" style="display:none">
     <div class="sf-banner"><img id="sfImage" src="/assets/survey-default.svg" alt=""></div>
     <div class="sf-body">
+      <select id="sfLanguage" class="form-control" aria-label="Language" hidden style="width:auto;margin-bottom:14px"></select>
       <div class="sf-title" id="sfTitle"></div>
       <div class="sf-cats" id="sfCats"></div>
 
@@ -132,6 +139,10 @@
       <div class="sf-step" id="sfStepQuestions">
         <div class="sf-step-title"><span class="sf-step-num" id="sfQStepNum">4</span>문진 답변</div>
         <div id="sfQuestions"></div>
+        <label class="sf-q" id="sfMemoField" style="display:block">
+          <span class="sf-q-text" style="display:block"></span>
+          <textarea id="sfMemo" name="memo" class="form-control" rows="5" style="width:100%"></textarea>
+        </label>
       </div>
 
       <!-- 완료 -->
@@ -160,7 +171,7 @@ const SV_FIELDS_LABELS = {
 const DEFAULT_TERMS = '제 1조 (목적) 본 약관은 본인이 작성하는 사전 문진의 내용 및 제공한 정보가 진료/상담 목적에 한해 사용됨에 동의하는 것을 목적으로 합니다.\n\n제 2조 (수집 정보의 이용) 입력하신 정보는 의료 상담 및 진료 준비 목적으로만 사용되며, 본인의 동의 없이 제3자에게 제공되지 않습니다.';
 const DEFAULT_PRIVACY = '1. 수집 항목: 본 문진에서 선택한 항목에 한합니다.\n2. 보유 기간: 진료 종료 후 의료법에 따른 보존 기간\n3. 거부 권리: 동의를 거부할 수 있으며, 거부 시 문진 작성이 제한될 수 있습니다.';
 
-const SURVEY_ID = location.pathname.split('/').pop();
+const SURVEY_PATH = location.pathname.split('/').filter(Boolean).slice(-2).join('/');
 let survey       = null;
 let stepIndex    = 0;
 let steps        = [];   // ['consent','email','personal','questions']
@@ -226,9 +237,62 @@ function updateQVisibility() {
   });
 }
 
+const languageNames = {ko:'한국어',th:'ไทย',vi:'Tiếng Việt',ar:'العربية',en:'English',zh:'中文',ja:'日本語'};
+let pack = {};
+function t(source) {
+  const key = String(source || '').trim();
+  return Object.hasOwn(pack,key) ? pack[key] : key;
+}
+function escapeSurvey(text) {
+  return String(text || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+}
+function setupLanguages() {
+  const languages = (survey.supported_languages || ['ko']).filter(code => code === 'ko' || survey.translations?.[code]);
+  const choices = [new URLSearchParams(location.search).get('lang'),...(navigator.languages || [navigator.language])];
+  const selected = choices.filter(Boolean).map(code => code.toLowerCase().split('-')[0]).find(code => languages.includes(code)) || 'ko';
+  const selector = document.getElementById('sfLanguage');
+  selector.hidden = languages.length < 2;
+  for (const lang of languages) selector.add(new Option(languageNames[lang],lang));
+  selector.value = selected;
+  const nodes = [];
+  const walker = document.createTreeWalker(document.getElementById('sfMain'),NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (/[가-힣]/.test(node.data)) nodes.push([node,node.data]);
+  }
+  function applyLanguage() {
+    const lang = selector.value;
+    pack = survey.translations?.[lang] || {};
+    document.documentElement.lang = lang;
+    SurveyMemo.localize(document.getElementById('sfMemoField'), lang);
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    for (const [node,source] of nodes) node.data = t(source);
+    document.title = document.getElementById('sfTitle').textContent = t(survey.title);
+    document.getElementById('sfCats').replaceChildren(...survey.categories.map(c => {
+      const tag = document.createElement('span');
+      tag.textContent = t(c);
+      return tag;
+    }));
+    document.getElementById('sfTermsText').textContent = t(survey.terms_text || DEFAULT_TERMS);
+    document.getElementById('sfPrivacyText').textContent = t(survey.privacy_text || DEFAULT_PRIVACY);
+    document.getElementById('sfNextBtn').textContent = t(steps[stepIndex] === 'questions' ? '제출' : '다음');
+    document.querySelectorAll('#sfQuestions .sf-q').forEach((div,i) => {
+      const q = survey.questions[i];
+      div.querySelector('.sf-q-text').firstChild.data = (i+1) + '. ' + t(parseQuestionCSV(q).text);
+      const options = getQOptions(q);
+      div.querySelectorAll('label').forEach((label,j) => { label.lastChild.data = ' ' + t(options[j].label); });
+      const area = div.querySelector('textarea');
+      if (area) area.placeholder = t('답변을 입력하세요');
+    });
+    if (document.getElementById('sfPersonalFields').childElementCount) renderPersonalFields(readPersonalFields());
+  }
+  selector.onchange = applyLanguage;
+  applyLanguage();
+}
+
 async function loadSurvey() {
   try {
-    const r = await fetch(`/api/public/surveys/${SURVEY_ID}`).then(r => r.json());
+    const r = await fetch(`/api/public/surveys/${SURVEY_PATH}`).then(r => r.json());
     if (!r.ok) {
       document.getElementById('sfLoading').innerHTML = `<div class="no-data"><span class="icon">📭</span>${r.error || '문진을 찾을 수 없습니다.'}</div>`;
       return;
@@ -244,12 +308,7 @@ function initFlow() {
   document.getElementById('sfLoading').style.display = 'none';
   document.getElementById('sfMain').style.display = '';
   document.getElementById('sfImage').src = survey.image_path || '/assets/survey-default.svg';
-  document.getElementById('sfTitle').textContent = survey.title;
-  document.getElementById('sfCats').innerHTML = survey.categories.map(c => `<span>${c}</span>`).join('');
-
   if (survey.collects_personal_info) {
-    document.getElementById('sfTermsText').textContent   = survey.terms_text   || DEFAULT_TERMS;
-    document.getElementById('sfPrivacyText').textContent = survey.privacy_text || DEFAULT_PRIVACY;
     steps = ['consent', 'email', 'personal', 'questions'];
     document.getElementById('sfQStepNum').textContent = '4';
   } else {
@@ -257,6 +316,7 @@ function initFlow() {
     document.getElementById('sfQStepNum').textContent = '1';
   }
   renderQuestions();
+  setupLanguages();
   showStep(0);
 }
 
@@ -274,7 +334,7 @@ function showStep(idx) {
   const map = { consent: 'Consent', email: 'Email', personal: 'Personal', questions: 'Questions' };
   document.getElementById('sfStep' + map[stepName]).classList.add('active');
   document.getElementById('sfPrevBtn').style.display = idx > 0 ? '' : 'none';
-  document.getElementById('sfNextBtn').textContent = (stepName === 'questions') ? '제출' : '다음';
+  document.getElementById('sfNextBtn').textContent = t(stepName === 'questions' ? '제출' : '다음');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -288,17 +348,17 @@ function renderQuestions() {
     div.dataset.idx = i;
     div.dataset.required = p.required ? '1' : '0';
     div.dataset.type = q.type;
-    let html = `<div class="sf-q-text">${i+1}. ${p.text}${p.required ? '<span class="sf-q-req">*</span>' : ''}</div>`;
+    let html = `<div class="sf-q-text">${i+1}. ${escapeSurvey(p.text)}${p.required ? '<span class="sf-q-req">*</span>' : ''}</div>`;
     if (q.type === 'objective') {
       const inputType = p.choiceMode === 'multi' ? 'checkbox' : 'radio';
       const opts = getQOptions(q);
       html += `<div class="sf-q-opt">` +
-        opts.map(o => `<label><input type="${inputType}" name="q_${i}" value="${(o.value||'').replace(/"/g,'&quot;')}"> ${o.label}</label>`).join('') +
+        opts.map(o => `<label><input type="${inputType}" name="q_${i}" value="${escapeSurvey(o.value)}"> ${escapeSurvey(o.label)}</label>`).join('') +
         `</div>`;
     } else {
       const ml = p.maxLength > 0 ? ` maxlength="${p.maxLength}"` : '';
       html += `<textarea class="form-control" name="q_${i}" rows="3" placeholder="답변을 입력하세요"${ml}></textarea>`;
-      if (p.maxLength > 0) html += `<div style="text-align:right;font-size:11px;color:var(--gray-400);margin-top:4px"><span class="sfc">0</span> / ${p.maxLength}자</div>`;
+      if (p.maxLength > 0) html += `<div style="text-align:right;font-size:11px;color:var(--gray-400);margin-top:4px"><span class="sfc">0</span> / ${p.maxLength}</div>`;
     }
     div.innerHTML = html;
     box.appendChild(div);
@@ -314,38 +374,143 @@ function renderQuestions() {
   updateQVisibility();
 }
 
-function renderPersonalFields() {
+function readPersonalFields() {
+  const values = {};
+  document.querySelectorAll('#sfPersonalFields input[name^="pi_"]').forEach(input => {
+    if (input.type !== 'radio' || input.checked) values[input.name.slice(3)] = input.value;
+  });
+  return values;
+}
+
+const phoneWarnings = {
+  ko:'국가번호를 제외한 전화번호를 입력해 주세요.',
+  en:'Enter the number without the country calling code.',
+  th:'กรุณากรอกหมายเลขโทรศัพท์โดยไม่ต้องใส่รหัสประเทศ',
+  vi:'Vui lòng nhập số điện thoại không kèm mã quốc gia.',
+  ar:'أدخل رقم الهاتف دون رمز الاتصال الدولي.',
+  zh:'请输入不含国家区号的电话号码。',
+  ja:'国番号を除いた電話番号を入力してください。'
+};
+
+function checkLocalNumber(input) {
+  const prefix = input.dataset.prefix;
+  const local = SurveyChoices.localPhone(input.value, prefix);
+  input.setCustomValidity(local === null ? phoneWarnings[document.documentElement.lang] || phoneWarnings.en : '');
+  if (prefix && local !== null && /^(?:\+|00)/.test(input.value.trim())) input.value = local;
+}
+
+function updatePhonePrefixes() {
+  const country = document.querySelector('#sfPersonalFields [name="pi_nationality"]');
+  const prefix = survey.calling_codes?.[country?.value] || '';
+  document.querySelectorAll('#sfPersonalFields input[type="tel"]:not([readonly])').forEach(input => {
+    const badge = input.previousElementSibling;
+    badge.textContent = prefix;
+    badge.hidden = !prefix;
+    input.dataset.prefix = prefix;
+    input.autocomplete = prefix ? 'tel-national' : 'tel';
+    checkLocalNumber(input);
+  });
+}
+
+document.getElementById('sfPersonalFields').addEventListener('change',event => {
+  if (event.target.name === 'pi_nationality') updatePhonePrefixes();
+});
+
+function formatSurveyBirthDate(value) {
+  const match = value.trim().match(/^(\d{4})(?:[./-](\d{1,2})[./-](\d{1,2})|(\d{2})(\d{2}))$/);
+  if (!match) return value;
+  const year = match[1];
+  const month = (match[2] || match[4]).padStart(2,'0');
+  const day = (match[3] || match[5]).padStart(2,'0');
+  const formatted = [year,month,day].join('-');
+  const date = new Date(formatted);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === formatted ? formatted : value;
+}
+
+function renderPersonalFields(values = existingData) {
   const box = document.getElementById('sfPersonalFields');
-  box.innerHTML = '';
-  const fields = survey.personal_fields || [];
-  fields.forEach(k => {
-    const lab = SV_FIELDS_LABELS[k] || k;
-    const v = existingData[k] || '';
-    const prefilled = !!v;
+  box.replaceChildren();
+  for (const k of SurveyChoices.orderFields(survey.personal_fields || [])) {
+    const lang = document.documentElement.lang;
+    const v = existingData[k] || values[k] || '';
+    const label = document.createElement('label');
+    label.textContent = t(SV_FIELDS_LABELS[k] || k);
+    label.id = 'pi_label_' + k;
+    const original = existingData[k];
+    const prefilled = k === 'gender' ? SurveyChoices.genderCode(original)
+      : k === 'nationality' ? SurveyChoices.countryCode(original) : original;
+    label.className = 'form-label' + (prefilled ? ' sf-prefilled-label' : '');
     const div = document.createElement('div');
     div.className = 'form-group';
-    div.innerHTML = `
-      <label class="form-label ${prefilled ? 'sf-prefilled-label' : ''}">${lab}</label>
-      <input class="form-control ${prefilled ? 'sf-prefilled' : ''}" type="text"
-             name="pi_${k}" value="${v.replace(/"/g,'&quot;')}" placeholder="${lab}">
-    `;
+    div.appendChild(label);
+    if (k === 'gender' || k === 'nationality') {
+      const choice = document.createElement('div');
+      choice.setAttribute('aria-labelledby',label.id);
+      SurveyChoices.mount(choice,k,lang,v);
+      if (prefilled) {
+        choice.querySelectorAll('input[type=radio],input[type=search]').forEach(input => {
+          input.disabled = true;
+          input.classList.add('sf-prefilled');
+        });
+      }
+      if (k === 'nationality') {
+        const input = choice.querySelector('input[type=search]');
+        label.htmlFor = input.id = 'pi_country_search';
+      }
+      div.appendChild(choice);
+    } else {
+      const input = document.createElement('input');
+      input.className = 'form-control' + (prefilled ? ' sf-prefilled' : '');
+      label.htmlFor = input.id = input.name = 'pi_' + k;
+      input.placeholder = label.textContent;
+      input.value = v;
+      input.readOnly = !!prefilled;
+      if (k === 'birth_ymd') {
+        input.dir = 'ltr';
+        input.inputMode = 'numeric';
+        input.autocomplete = 'bday';
+        input.placeholder = 'YYYY-MM-DD';
+        input.value = formatSurveyBirthDate(v);
+        input.addEventListener('blur', () => {
+          input.value = formatSurveyBirthDate(input.value);
+        });
+      }
+      if (k === 'phone' || k === 'mobile') {
+        input.type = 'tel';
+        input.dir = 'ltr';
+        input.autocomplete = 'tel';
+        if (!prefilled) {
+          const group = document.createElement('div');
+          group.className = 'sf-phone';
+          group.dir = 'ltr';
+          const badge = document.createElement('span');
+          badge.id = input.id + '_prefix';
+          input.setAttribute('aria-describedby',badge.id);
+          input.addEventListener('input',()=>checkLocalNumber(input));
+          group.append(badge,input);
+          div.appendChild(group);
+        }
+      }
+      if (!input.parentElement) div.appendChild(input);
+    }
     box.appendChild(div);
-  });
+  }
+  updatePhonePrefixes();
 }
 
 // 이벤트 바인딩
 document.getElementById('sfSendCodeBtn').addEventListener('click', async () => {
   const email = document.getElementById('sfEmail').value.trim();
   const msg = document.getElementById('sfEmailMsg');
-  if (!email) { msg.textContent = '이메일을 입력해주세요.'; msg.style.color = '#ef4444'; return; }
-  msg.textContent = '발송 중…'; msg.style.color = 'var(--gray-500)';
+  if (!email) { msg.textContent = t('이메일을 입력해주세요.'); msg.style.color = '#ef4444'; return; }
+  msg.textContent = t('발송 중…'); msg.style.color = 'var(--gray-500)';
   try {
-    const r = await fetch(`/api/public/surveys/${SURVEY_ID}/send-code`, {
+    const r = await fetch(`/api/public/surveys/${SURVEY_PATH}/send-code`, {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ email }),
     }).then(r => r.json());
-    if (!r.ok) throw new Error(r.error || '발송 실패');
-    msg.textContent = '✓ 인증코드가 발송되었습니다. (10분 유효)';
+    if (!r.ok) throw new Error(document.documentElement.lang === 'ko' ? r.error || '발송 실패' : t('발송 실패'));
+    msg.textContent = t('✓ 인증코드가 발송되었습니다. (10분 유효)');
     msg.style.color = '#16a34a';
     document.getElementById('sfCodeGroup').style.display = '';
     document.getElementById('sfCode').focus();
@@ -358,21 +523,25 @@ document.getElementById('sfVerifyBtn').addEventListener('click', async () => {
   const email = document.getElementById('sfEmail').value.trim();
   const code  = document.getElementById('sfCode').value.trim();
   const msg = document.getElementById('sfCodeMsg');
-  if (!code) { msg.textContent = '인증코드를 입력해주세요.'; msg.style.color = '#ef4444'; return; }
-  msg.textContent = '확인 중…'; msg.style.color = 'var(--gray-500)';
+  if (!code) { msg.textContent = t('인증코드를 입력해주세요.'); msg.style.color = '#ef4444'; return; }
+  msg.textContent = t('확인 중…'); msg.style.color = 'var(--gray-500)';
   try {
-    const r = await fetch(`/api/public/surveys/${SURVEY_ID}/verify-code`, {
+    const r = await fetch(`/api/public/surveys/${SURVEY_PATH}/verify-code`, {
       method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ email, code }),
+      body: JSON.stringify({ email, code, invitation:new URLSearchParams(location.search).get('invitation') }),
     }).then(r => r.json());
-    if (!r.ok) throw new Error(r.error || '확인 실패');
+    if (!r.ok) throw new Error(document.documentElement.lang === 'ko' ? r.error || '확인 실패' : t('확인 실패'));
     verifiedEmail = email;
     visitId       = r.visitId;
     existingData  = r.existing || {};
-    msg.textContent = '✓ 본인확인이 완료되었습니다.'; msg.style.color = '#16a34a';
-    document.getElementById('sfExistingNote').style.display = r.isExisting ? '' : 'none';
+    msg.textContent = t('✓ 본인확인이 완료되었습니다.'); msg.style.color = '#16a34a';
+    document.getElementById('sfExistingNote').style.display = r.isExisting && r.missingFields?.length ? '' : 'none';
     renderPersonalFields();
-    setTimeout(() => showStep(stepIndex + 1), 500);
+    setTimeout(() => {
+      if (steps[stepIndex] !== 'email') return;
+      showStep(stepIndex + 1);
+      document.querySelector('#sfPersonalFields input:not([type=hidden]):not([disabled]):not([readonly])')?.focus({preventScroll:true});
+    }, 500);
   } catch (e) {
     msg.textContent = e.message; msg.style.color = '#ef4444';
   }
@@ -386,13 +555,19 @@ document.getElementById('sfNextBtn').addEventListener('click', async () => {
   const cur = steps[stepIndex];
   if (cur === 'consent') {
     if (!document.getElementById('sfTermsAgree').checked || !document.getElementById('sfPrivacyAgree').checked) {
-      return MxAlert.error('두 항목 모두 동의가 필요합니다.');
+      return MxAlert.error(escapeSurvey(t('두 항목 모두 동의가 필요합니다.')));
     }
     showStep(stepIndex + 1);
   } else if (cur === 'email') {
-    if (!verifiedEmail) return MxAlert.error('이메일 본인확인을 완료해주세요.');
+    if (!verifiedEmail) return MxAlert.error(escapeSurvey(t('이메일 본인확인을 완료해주세요.')));
     showStep(stepIndex + 1);
   } else if (cur === 'personal') {
+    const country = document.getElementById('pi_country_search');
+    if (country && !country.reportValidity()) return;
+    updatePhonePrefixes();
+    for (const input of document.querySelectorAll('#sfPersonalFields input[type="tel"]')) {
+      if (!input.reportValidity()) return;
+    }
     showStep(stepIndex + 1);
   } else if (cur === 'questions') {
     submitSurvey();
@@ -418,32 +593,36 @@ async function submitSurvey() {
       value = div.querySelector('textarea').value.trim();
     }
     if (required && (!value || (Array.isArray(value) && !value.length))) {
-      return MxAlert.error(`${idx+1}번 질문은 필수입니다.`);
+      return MxAlert.error(String(idx+1) + '. ' + escapeSurvey(t('필수 질문입니다.')));
     }
     answers.push({ idx, text: parseQuestionCSV(survey.questions[idx]).text, type, answer: value });
   }
+  const memo = document.getElementById('sfMemo').value.trim();
+  if (memo) answers.push({ idx:survey.questions.length, field:'memo', text:'메모', label:'메모', type:'subjective', answer:memo });
   // 개인정보 수집
   const personal = {};
   if (survey.collects_personal_info) {
-    document.querySelectorAll('#sfPersonalFields input').forEach(inp => {
-      const k = inp.name.replace(/^pi_/, '');
-      const v = inp.value.trim();
-      if (v) personal[k] = v;
-    });
+    for (const [key,value] of Object.entries(readPersonalFields())) {
+      if (existingData[key]) continue;
+      const text = value.trim();
+      if (!text) continue;
+      const prefix = document.getElementById('pi_'+key)?.dataset.prefix;
+      personal[key] = prefix ? prefix + ' ' + text : text;
+    }
   }
   const payload = {
     email: verifiedEmail || null,
     visitId, personal, answers,
   };
   try {
-    const r = await fetch(`/api/public/surveys/${SURVEY_ID}/submit`, {
+    const r = await fetch(`/api/public/surveys/${SURVEY_PATH}/submit`, {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify(payload),
     }).then(r => r.json());
-    if (!r.ok) return MxAlert.error(r.error || '제출 실패');
+    if (!r.ok) return MxAlert.error(document.documentElement.lang === 'ko' ? r.error || '제출 실패' : escapeSurvey(t('제출 실패')));
     showStep(steps.length);  // → Done
   } catch (e) {
-    MxAlert.error('제출 중 오류가 발생했습니다.');
+    MxAlert.error(escapeSurvey(t('제출 중 오류가 발생했습니다.')));
   }
 }
 

@@ -1,14 +1,11 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>전문 외국환자관리 CRM</title><link rel="stylesheet" href="/css/common.css"><script src="/js/alert.js"></script><script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 <style>
-body{margin:0;background:#f6f7f9;color:#18181b;font-family:Arial,sans-serif}.top{height:62px;background:#050505;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 4%;position:sticky;top:0;z-index:1100}.top a{color:#fff;text-decoration:none}.section-tabs{height:62px;display:flex;align-items:flex-end;gap:0;padding:0 5%;background:#f6f7f9;border-bottom:1px solid #d4d4d8;position:sticky;top:62px;z-index:1000;box-shadow:0 5px 10px rgba(0,0,0,.04)}.section-tabs a{padding:18px 32px 14px;color:#52525b;text-decoration:none;font-size:14px;font-weight:700;border-bottom:3px solid transparent}.section-tabs a.active{color:#111;background:#eee;border-bottom-color:#111}.wrap{width:90%;margin:26px auto}.head,.actions,.filters{display:flex;gap:10px;align-items:center;justify-content:space-between}.card{background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:18px;margin-bottom:16px}.filters{justify-content:flex-start;flex-wrap:wrap}.filter-field{display:flex;flex-direction:column;gap:4px}.filter-field label{font-size:11px;font-weight:700}.filters input,.filters select{height:38px;border:1px solid #d4d4d8;border-radius:7px;padding:0 10px}.btn{border:1px solid #d4d4d8;border-radius:7px;padding:9px 14px;background:#fff;color:#18181b;cursor:pointer;text-decoration:none}.black{background:#111!important;color:#fff!important}.red{background:#b91c1c!important;color:#fff!important}.green{background:#15803d!important;color:#fff!important}.table-wrap{overflow:auto;max-height:65vh}table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:13px}th,td{padding:11px;border-bottom:1px solid #e4e4e7;white-space:nowrap;background:#fff}th{background:#fafafa;position:sticky;top:0;z-index:2}.frozen{position:sticky!important;z-index:3;box-shadow:2px 0 3px #0001}.frozen.header{z-index:5}.badge{padding:4px 8px;border-radius:20px;font-size:11px}.pending{background:#fef3c7}.approved{background:#dcfce7}.rejected{background:#fee2e2}.overlay{display:none;position:fixed;inset:0;background:#0008;z-index:1200;align-items:center;justify-content:center}.dialog{background:#fff;border-radius:12px;width:min(920px,95vw);max-height:90vh;overflow:auto;padding:24px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}.field input{width:100%;box-sizing:border-box;border:1px solid #d4d4d8;border-radius:7px;padding:10px}.span2{grid-column:span 2}.muted{color:#71717a;font-size:12px}.column-row{display:grid;grid-template-columns:28px minmax(130px,1fr) 230px 90px;gap:10px;align-items:center;padding:10px;border:1px solid #e4e4e7;border-radius:8px;margin:7px 0;background:#fff}.column-row.dragging{opacity:.45}.drag{cursor:grab;font-size:18px;color:#71717a}.align-options{display:flex;gap:9px;font-size:12px}.align-options label{white-space:nowrap}@media(max-width:720px){.grid{grid-template-columns:1fr}.span2{grid-column:auto}.column-row{grid-template-columns:24px 1fr}.align-options{grid-column:2}.section-tabs a{padding:18px 10px 14px}}
-</style></head>
+body{margin:0;background:#f6f7f9;color:#18181b;font-family:Arial,sans-serif}.top{height:62px;background:#050505;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 4%;position:sticky;top:0;z-index:1100}.top a{color:#fff;text-decoration:none}.section-tabs{height:62px;display:flex;align-items:flex-end;gap:0;padding:0 5%;background:#f6f7f9;border-bottom:1px solid #d4d4d8;position:sticky;top:62px;z-index:1000;box-shadow:0 5px 10px rgba(0,0,0,.04)}.section-tabs a{padding:18px 32px 14px;color:#52525b;text-decoration:none;font-size:14px;font-weight:700;border-bottom:3px solid transparent}.section-tabs a.active{color:#111;background:#eee;border-bottom-color:#111}.wrap{width:90%;margin:26px auto}.head,.actions,.filters{display:flex;gap:10px;align-items:center;justify-content:space-between}.card{background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:18px;margin-bottom:16px}.filters{justify-content:flex-start;flex-wrap:wrap}.filter-field{display:flex;flex-direction:column;gap:4px}.filter-field label{font-size:11px;font-weight:700}.filters input,.filters select{height:38px;border:1px solid #d4d4d8;border-radius:7px;padding:0 10px}.btn{border:1px solid #d4d4d8;border-radius:7px;padding:9px 14px;background:#fff;color:#18181b;cursor:pointer;text-decoration:none}.black{background:#111!important;color:#fff!important}.red{background:#b91c1c!important;color:#fff!important}.green{background:#15803d!important;color:#fff!important}.table-wrap{overflow:auto;max-height:65vh}table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:13px}th,td{padding:11px;border-bottom:1px solid #e4e4e7;white-space:nowrap;background:#fff}th{background:#fafafa;position:sticky;top:0;z-index:2}.badge{padding:4px 8px;border-radius:20px;font-size:11px}.pending{background:#fef3c7}.approved{background:#dcfce7}.rejected{background:#fee2e2}.overlay{display:none;position:fixed;inset:0;background:#0008;z-index:1200;align-items:center;justify-content:center}.dialog{background:#fff;border-radius:12px;width:min(920px,95vw);max-height:90vh;overflow:auto;padding:24px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}.field input{width:100%;box-sizing:border-box;border:1px solid #d4d4d8;border-radius:7px;padding:10px}.span2{grid-column:span 2}.muted{color:#71717a;font-size:12px}.column-row{display:grid;grid-template-columns:28px minmax(130px,1fr) 230px 90px;gap:10px;align-items:center;padding:10px;border:1px solid #e4e4e7;border-radius:8px;margin:7px 0;background:#fff}.column-row.dragging{opacity:.45}.drag{cursor:grab;font-size:18px;color:#71717a}.align-options{display:flex;gap:9px;font-size:12px}.align-options label{white-space:nowrap}@media(max-width:720px){.grid{grid-template-columns:1fr}.span2{grid-column:auto}.column-row{grid-template-columns:24px 1fr}.align-options{grid-column:2}.section-tabs a{padding:18px 10px 14px}}
+</style><link rel="stylesheet" href="/css/supervisor-columns.css"><link rel="stylesheet" href="/css/grid-viewport.css"><script src="/js/grid-freeze.js"></script><script src="/js/supervisor-columns.js"></script><script src="/js/registration-link.js"></script><script defer src="/js/session.js?v=expiry2"></script><script defer src="/js/campaign-review-alerts.js?v=alerts2"></script></head>
 <body><header class="top"><a href="/supervisor/dashboard"><b>SUPERVISOR　모노라마 병원 CRM 시스템</b></a><strong>병원관리</strong><button class="btn" id="logoutBtn">로그아웃</button></header>
 <style>.column-row{grid-template-columns:28px minmax(130px,1fr) 90px 230px 90px}</style>
 <style>
-  .hospital-grid-card{padding:0!important;overflow:hidden}
-  .hospital-grid-header{min-height:76px;padding:0 26px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e4e4e7;background:#fff}
-  .hospital-grid-title{font-size:16px;font-weight:700}
   .column-adjust-btn{color:#2563eb!important;border-color:#93b4ff!important;background:#fff!important}
   .column-adjust-btn:hover{background:#eff6ff!important;border-color:#2563eb!important}
   .filter-actions{margin-left:auto;margin-top:15px;height:38px;display:flex;align-items:center;justify-content:center;gap:10px;align-self:flex-start}
@@ -29,6 +26,8 @@ body{margin:0;background:#f6f7f9;color:#18181b;font-family:Arial,sans-serif}.top
   .register-modal-body iframe{display:block;width:100%;height:100%;border:0;background:#f5f5f5}
   .register-modal-footer{height:68px;min-height:68px;padding:0 22px;border-top:1px solid #e4e4e7;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff}
   .manage-actions{display:flex;align-items:center;gap:5px}
+  .homepage-link.btn{padding:6px 12px;color:#2563eb;border-color:#93b4ff}
+  .homepage-link:hover{background:#eff6ff}
   .manage-actions .btn{padding:6px 9px;font-size:12px}
   .hospital-manage-menu{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:24px 0 8px}
   .reject-reason{width:100%;min-height:130px;box-sizing:border-box;resize:vertical;border:1px solid #d4d4d8;border-radius:8px;padding:12px;font:inherit}
@@ -42,19 +41,16 @@ body{margin:0;background:#f6f7f9;color:#18181b;font-family:Arial,sans-serif}.top
   .hospital-detail-footer{height:68px;min-height:68px;padding:0 22px;border-top:1px solid #e4e4e7;background:#fff;display:flex;align-items:center;justify-content:center;gap:10px}
   .agency-count-btn{min-width:42px;padding:5px 10px;color:#2563eb;border:1px solid #93b4ff;border-radius:15px;background:#eff6ff;cursor:pointer;font-weight:700}
   .relation-table{width:100%;min-width:760px}
-  .relation-table th,.relation-table td{text-align:left}
+  .relation-table td{text-align:left}
   .relation-status{display:inline-block;padding:4px 8px;border-radius:14px;font-size:11px}
   .relation-status.pending{background:#fef3c7}.relation-status.approved{background:#dcfce7}.relation-status.rejected{background:#fee2e2}
   .modal-trigger{display:inline-flex;align-items:center;justify-content:center}
 </style>
 <nav class="section-tabs"><a class="active" href="/supervisor/hospitals">병원관리</a><a href="/supervisor/agencies">대행사관리</a><a href="/supervisor/dashboard">캠페인관리</a><a href="/supervisor/dashboard?tab=stats">현황</a></nav>
 <main class="wrap">
-  <div class="head"><div><h1>병원관리</h1><p class="muted">등록폼으로 접수된 병원과 승인 상태를 관리합니다.</p></div><div class="actions"><a class="btn" href="/supervisor/hospital-form-builder">등록폼 설정</a></div></div>
-  <section class="card"><div class="filters"><div class="filter-field"><label>통합검색</label><input id="keyword" placeholder="병원명 · 사업자번호 · 일련번호"></div><div class="filter-field"><label>상태</label><select id="statusFilter"><option value="">전체</option><option value="pending">승인요청</option><option value="approved">승인</option><option value="rejected">반려</option></select></div><div class="filters" id="dynamicFilters"></div><div class="filter-actions"><button class="btn black" id="searchBtn">조회</button><button type="button" class="btn modal-trigger" id="hospitalRegisterBtn">병원등록</button><button type="button" class="btn column-adjust-btn modal-trigger" id="columnBtn">▦ 컬럼조정</button></div></div></section>
-  <section class="card hospital-grid-card">
-    <div class="hospital-grid-header">
-      <span class="hospital-grid-title">병원 목록</span>
-    </div>
+  <div class="head"><div class="supervisor-heading"><h1>병원관리</h1><p class="muted">등록폼으로 접수된 병원과 승인 상태를 관리합니다.</p></div><div class="actions"><button class="btn" id="registrationLinkBtn" disabled>병원 등록 링크</button><a class="btn" href="/supervisor/hospital-form-builder">등록폼 설정</a></div></div>
+  <section class="card"><div class="filters"><div id="dynamicFilters"></div><div class="filter-actions"><button class="btn black" id="searchBtn">조회</button><button type="button" class="btn modal-trigger" id="hospitalRegisterBtn">병원등록</button><button type="button" class="btn column-adjust-btn modal-trigger" id="columnBtn">▦ 컬럼조정</button></div></div></section>
+  <section class="card supervisor-grid-card">
     <div class="hospital-grid-body">
       <div class="table-wrap" id="tableWrap"><table><thead><tr id="gridHead"></tr></thead><tbody id="gridBody"></tbody></table><p id="empty" class="muted" style="display:none;text-align:center">등록된 병원이 없습니다.</p></div>
     </div>
@@ -68,14 +64,21 @@ body{margin:0;background:#f6f7f9;color:#18181b;font-family:Arial,sans-serif}.top
 <div class="overlay" id="registerOverlay">
   <div class="dialog register-dialog">
     <div class="register-modal-header"><h2>병원등록</h2></div>
-    <div class="register-modal-body"><iframe id="registerFrame" title="병원등록" src="/hospital-register?embed=1"></iframe></div>
+    <div class="register-modal-body"><iframe id="registerFrame" title="병원등록" src="/hospital/register?embed=1"></iframe></div>
     <div class="register-modal-footer">
       <button type="button" class="btn modal-close">닫기</button>
       <button type="button" class="btn black" id="registerSubmitBtn">병원 등록 신청</button>
     </div>
   </div>
 </div>
-<div class="overlay" id="columnOverlay"><div class="dialog" style="max-width:850px"><div class="head"><div><h2>Grid 컬럼조정</h2><p class="muted">컬럼 보이기·숨기기, 드래그 순서, 정렬과 틀고정을 지정하세요.</p></div><button type="button" class="btn modal-close">닫기</button></div><div id="columnList"></div><div class="actions" style="justify-content:flex-end;margin-top:18px"><button class="btn" id="columnResetBtn">초기화</button><button class="btn black" id="columnSaveBtn">적용</button></div></div></div>
+<div class="overlay" id="columnOverlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="columnTitle">
+    <header class="head"><div><h2 id="columnTitle">Grid 컬럼조정</h2><p>표시할 컬럼과 조회조건을 따로 선택하세요. 행을 드래그하면 순서가 변경됩니다.</p></div>
+      <button type="button" class="btn modal-close">닫기</button></header>
+    <div id="columnList" tabindex="-1"></div>
+    <footer class="actions"><button class="btn" id="columnResetBtn">초기화</button><button class="btn black" id="columnSaveBtn">적용</button></footer>
+  </div>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 const labels={company_name:'병원명',company_name_en:'병원명(en)',hospital_id:'병원ID',ceo_name:'대표자',business_no:'사업자등록번호',biz_cert:'사업자등록증',representative_phone:'대표전화',address1:'주소1',address2:'주소2',postal_code:'우편번호',medical_subjects:'진료과목',fax:'팩스',homepage:'홈페이지',serial_no:'일련번호',contact_name:'담당자명',contact_mobile:'담당자 모바일폰',contact_email:'담당자 이메일',agency_count:'대행사(개)',created_at:'등록일',approved_at:'승인일',status:'상태',actions:'관리'};
@@ -85,13 +88,30 @@ let formFields=[],columns=[],gridRows=[],agencyHospitalId=null,agencyCandidates=
 async function api(url,opt){const r=await fetch(url,opt);let d={};try{d=await r.json()}catch{}if(r.status===401){location.href='/supervisor';throw Error('로그인이 필요합니다.')}if(!r.ok)throw Error(d.error||'요청 오류');return d}
 function defaultColumns(){return [...formFields.filter(f=>f.enabled).map(f=>({key:f.field_key,align:'left',frozen:false,visible:true})),...['agency_count','created_at','approved_at','status','actions'].map(key=>({key,align:['agency_count','status','actions'].includes(key)?'center':'left',frozen:false,visible:true}))]}
 function syncColumns(){const base=defaultColumns(),valid=new Set(base.map(c=>c.key));let saved=[];try{const parsed=JSON.parse(localStorage.getItem('hospitalGridColumns')||'[]');saved=Array.isArray(parsed)?parsed:[]}catch{localStorage.removeItem('hospitalGridColumns')}columns=saved.filter(c=>c&&valid.has(c.key)).map(c=>({...c,frozen:Boolean(c.frozen),visible:c.visible!==false,align:['left','center','right'].includes(c.align)?c.align:'left'}));base.forEach(c=>{if(!columns.some(x=>x.key===c.key))columns.push(c)})}
-function cellValue(row,key){if(key==='created_at'||key==='approved_at')return date(row[key]);if(key==='agency_count')return `<button class="agency-count-btn" onclick="openHospitalAgencies(${row.id})">${Number(row.agency_count)||0}</button>`;if(key==='status')return `<span class="badge ${row.status}">${statusLabels[row.status]||row.status}</span>`;if(key==='actions')return `<button class="btn" onclick="openDetail(${row.id},'edit')">관리</button>`;if(key==='biz_cert')return row.biz_cert_path?`<a href="/api/admin/hospitals/${row.id}/biz-cert">다운로드</a>`:'-';if(key==='homepage'&&row[key])return `<a href="${esc(row[key])}" target="_blank">${esc(row[key])}</a>`;return esc(row[key]||'-')}
-function renderGrid(){const shown=columns.filter(c=>c.visible!==false);$('gridHead').innerHTML=shown.map(c=>`<th data-key="${c.key}" class="${c.frozen?'frozen header':''}" style="text-align:${c.align}">${labels[c.key]}</th>`).join('');$('gridBody').innerHTML=gridRows.map(r=>`<tr>${shown.map(c=>`<td data-key="${c.key}" class="${c.frozen?'frozen':''}" style="text-align:${c.align}">${cellValue(r,c.key)}</td>`).join('')}</tr>`).join('');$('empty').style.display=gridRows.length?'none':'block';requestAnimationFrame(applyFrozen)}
-function applyFrozen(){let left=0;columns.filter(c=>c.visible!==false).forEach(c=>{if(!c.frozen)return;document.querySelectorAll(`[data-key="${c.key}"]`).forEach(el=>el.style.left=left+'px');const th=document.querySelector(`th[data-key="${c.key}"]`);left+=th?th.offsetWidth:0})}
-async function loadSettings(){const d=await api('/api/admin/hospital-form-config');formFields=d.data;syncColumns();$('dynamicFilters').innerHTML=formFields.filter(f=>f.searchable).map(f=>`<div class="filter-field"><label>${labels[f.field_key]}</label>${f.field_key==='biz_cert'?`<select data-search-field="${f.field_key}"><option value="">전체</option><option value="yes">첨부</option><option value="no">미첨부</option></select>`:`<input data-search-field="${f.field_key}" placeholder="${labels[f.field_key]} 검색">`}</div>`).join('')}
-async function load(){const q=new URLSearchParams({keyword:$('keyword').value,status:$('statusFilter').value,size:'100'});document.querySelectorAll('[data-search-field]').forEach(x=>{if(x.value)q.set(x.dataset.searchField,x.value)});gridRows=(await api('/api/admin/hospitals?'+q)).data;renderGrid()}
-function renderColumnModal(){ $('columnList').innerHTML=columns.map((c,i)=>`<div class="column-row" draggable="true" data-index="${i}"><span class="drag">☰</span><b>${labels[c.key]}</b><label style="font-size:12px"><input type="checkbox" data-visible ${c.visible!==false?'checked':''}> 보이기</label><span class="align-options">${['left','center','right'].map(a=>`<label><input type="radio" name="align-${i}" value="${a}" ${c.align===a?'checked':''}> ${a==='left'?'좌':a==='center'?'가운데':'우'}</label>`).join('')}</span><label style="font-size:12px"><input type="checkbox" data-frozen ${c.frozen?'checked':''}> 틀고정</label></div>`).join('');let dragged=null;document.querySelectorAll('.column-row').forEach(row=>{row.ondragstart=()=>{dragged=row;row.classList.add('dragging')};row.ondragend=()=>row.classList.remove('dragging');row.ondragover=e=>{e.preventDefault();if(dragged&&dragged!==row){const box=row.getBoundingClientRect(),after=e.clientY>box.top+box.height/2;row.parentNode.insertBefore(dragged,after?row.nextSibling:row)}}})}
-function prepareColumnSettings(){try{if(columns.length){renderColumnModal()}else{loadSettings().then(renderColumnModal).catch(error=>{console.error(error);$('columnList').innerHTML='<p class="muted">컬럼 설정을 불러오지 못했습니다.</p>'})}}catch(error){console.error(error)}}
+function cellValue(row,key){if(key==='created_at'||key==='approved_at')return date(row[key]);if(key==='agency_count')return `<button class="agency-count-btn" onclick="openHospitalAgencies(${row.id})">${Number(row.agency_count)||0}</button>`;if(key==='status')return `<span class="badge ${row.status}">${statusLabels[row.status]||row.status}</span>`;if(key==='actions')return `<button class="btn" onclick="openDetail(${row.id},'edit')">관리</button>`;if(key==='biz_cert')return row.biz_cert_path?`<a href="/api/admin/hospitals/${row.id}/biz-cert">다운로드</a>`:'-';
+  if(key==='homepage'){
+    let url;
+    try { url = new URL(row.homepage); } catch { return '-'; }
+    if(!['http:', 'https:'].includes(url.protocol)) return '-';
+    return `<a class="btn homepage-link" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" title="${esc(url.href)}">바로가기</a>`;
+  }
+  return esc(row[key]||'-');
+}
+function renderGrid(){const shown=columns.filter(c=>c.visible!==false);$('gridHead').innerHTML=shown.map(c=>`<th data-key="${c.key}">${labels[c.key]}</th>`).join('');$('gridBody').innerHTML=gridRows.map(r=>`<tr>${shown.map(c=>`<td data-key="${c.key}" style="text-align:${c.align}">${cellValue(r,c.key)}</td>`).join('')}</tr>`).join('');$('empty').style.display=gridRows.length?'none':'block';freezeGridColumns($('gridHead').closest('table'), frozenColumnCount(shown))}
+async function loadSettings(){
+  const {data, registrationUrl} = await api('/api/admin/hospital-form-config');
+  $('registrationLinkBtn').onclick = () => showRegistrationLink('hospital', registrationUrl);
+  $('registrationLinkBtn').disabled = false;
+  formFields=data; syncColumns();
+  configureSupervisorColumns({
+    labels:labels, fields:data, statuses:statusLabels,
+    defaults:defaultColumns, storageKey:'hospitalGridColumns', getColumns:()=>columns,
+    apply:async next=>{columns=next;renderGrid();await load()}
+  });
+}
+async function load(){const q=supervisorGridQuery();gridRows=(await api('/api/admin/hospitals?'+q)).data;renderGrid()}
+
+
 function openModal(id){const overlay=$(id);if(!overlay)return;overlay.classList.add('open');document.body.style.overflow='hidden'}
 function closeModal(overlay){if(!overlay)return;overlay.classList.remove('open');overlay.style.display='';if(!document.querySelector('.overlay.open'))document.body.style.overflow=''}
 function addressSearch(){new daum.Postcode({oncomplete:d=>{document.querySelector('[name=postal_code]').value=d.zonecode;document.querySelector('[name=address1]').value=d.roadAddress||d.jibunAddress}}).open()}
@@ -106,8 +126,8 @@ async function changeStatus(status,reason=''){const result=await api('/api/admin
 function openRejectModal(){$('rejectReason').value='';$('rejectReasonError').style.display='none';openModal('rejectOverlay');setTimeout(()=>$('rejectReason').focus(),0)}
 async function quickStatus(id,status){let reason='';if(status==='rejected'){reason=(await MxAlert.prompt('반려 사유를 입력하세요.',{title:'병원 반려',multiline:true,confirmText:'반려'})||'').trim();if(!reason)return}const confirmed=await MxAlert.confirm(status==='approved'?'이 병원을 승인하시겠습니까?':'이 병원을 반려하시겠습니까?',{title:status==='approved'?'병원 승인':'병원 반려',type:status==='approved'?'success':'warning',confirmText:status==='approved'?'승인':'반려',confirmColor:status==='approved'?'success':'danger'});if(!confirmed)return;await api('/api/admin/hospitals/'+id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status,reason})});closeModal($('detailOverlay'));load()}
 async function deleteHospital(id){const confirmed=await MxAlert.confirm('이 병원을 삭제하시겠습니까? 삭제한 데이터는 복구할 수 없습니다.',{title:'병원 삭제',type:'warning',confirmText:'삭제',confirmColor:'danger'});if(!confirmed)return;await api('/api/admin/hospitals/'+id,{method:'DELETE'});closeModal($('detailOverlay'));load()}
-$('columnSaveBtn').onclick=()=>{try{const reordered=[];document.querySelectorAll('.column-row').forEach(row=>{const old=columns[Number(row.dataset.index)],checkedAlign=row.querySelector('input[type=radio]:checked'),align=checkedAlign?checkedAlign.value:'left',visible=row.querySelector('[data-visible]').checked,frozen=visible&&row.querySelector('[data-frozen]').checked;reordered.push({...old,align,visible,frozen})});columns=reordered;localStorage.setItem('hospitalGridColumns',JSON.stringify(columns));renderGrid();closeModal($('columnOverlay'))}catch(error){console.error(error);MxAlert.error('컬럼 설정을 적용하지 못했습니다: '+error.message,{title:'컬럼 설정 오류'})}};$('columnResetBtn').onclick=()=>{columns=defaultColumns();localStorage.removeItem('hospitalGridColumns');renderColumnModal()};
-$('detailForm').onsubmit=async e=>{e.preventDefault();await api('/api/admin/hospitals/'+$('hospitalId').value,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});$('detailOverlay').style.display='none';load()};$('approveBtn').onclick=()=>openModal('approveOverlay');$('rejectBtn').onclick=openRejectModal;document.querySelectorAll('.closeBtn').forEach(b=>b.onclick=()=>closeModal(b.closest('.overlay')));$('searchBtn').onclick=load;$('logoutBtn').onclick=async()=>{await fetch('/api/admin/logout',{method:'POST'});location.href='/supervisor'};window.addEventListener('resize',applyFrozen);loadSettings().then(load).catch(e=>MxAlert.error(e.message,{title:'조회 실패'}));
+
+$('detailForm').onsubmit=async e=>{e.preventDefault();await api('/api/admin/hospitals/'+$('hospitalId').value,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});$('detailOverlay').style.display='none';load()};$('approveBtn').onclick=()=>openModal('approveOverlay');$('rejectBtn').onclick=openRejectModal;document.querySelectorAll('.closeBtn').forEach(b=>b.onclick=()=>closeModal(b.closest('.overlay')));$('searchBtn').onclick=load;$('logoutBtn').onclick=async()=>{await SessionManager.logout()};loadSettings().then(load).catch(e=>MxAlert.error(e.message,{title:'조회 실패'}));
 $('approveCancelTop').onclick=$('approveCancelBtn').onclick=()=>closeModal($('approveOverlay'));
 $('approveConfirmBtn').onclick=()=>changeStatus('approved');
 $('rejectCancelTop').onclick=$('rejectCancelBtn').onclick=()=>closeModal($('rejectOverlay'));
@@ -119,9 +139,9 @@ $('agencyCandidateSearchBtn').onclick=renderAgencyCandidates;
 $('agencyCandidateResetBtn').onclick=()=>{$('agencyCandidateKeyword').value='';renderAgencyCandidates();$('agencyCandidateKeyword').focus()};
 $('agencyCandidateKeyword').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();renderAgencyCandidates()}});
 $('deleteBtn').onclick=()=>deleteHospital($('hospitalId').value);
-$('hospitalRegisterBtn').addEventListener('click',()=>{const frame=$('registerFrame');frame.src='/hospital-register?embed=1&v='+Date.now();openModal('registerOverlay')});
+$('hospitalRegisterBtn').addEventListener('click',()=>{const frame=$('registerFrame');frame.src='/hospital/register?embed=1&v='+Date.now();openModal('registerOverlay')});
 $('registerSubmitBtn').addEventListener('click',()=>{$('registerFrame').contentWindow?.postMessage({type:'submit-hospital-registration'},location.origin)});
-$('columnBtn').addEventListener('click',()=>{prepareColumnSettings();openModal('columnOverlay')});
+
 document.querySelectorAll('.modal-close').forEach(button=>button.addEventListener('click',()=>closeModal(button.closest('.overlay'))));
 document.querySelectorAll('.overlay').forEach(overlay=>overlay.addEventListener('click',event=>{if(event.target===overlay)closeModal(overlay)}));
 document.addEventListener('keydown',event=>{if(event.key==='Escape')document.querySelectorAll('.overlay.open').forEach(closeModal)});

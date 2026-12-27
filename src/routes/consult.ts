@@ -1,3 +1,5 @@
+import { notifyConsult } from '../middleware/consult-hospital';
+import { hospitalId, requireHospital } from '../middleware/hospital';
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import pool from '../config/database';
@@ -6,7 +8,7 @@ import { getActor } from '../utils/actor';
 import { sendEmail } from '../services/email.service';
 import { uploadChatFile } from '../middleware/upload';
 import { systemChat, translate } from '../services/llm.service';
-import { broadcastAttachment } from '../realtime/chat';
+import { broadcastAttachment, doctorChatScope, refreshDoctorAccess } from '../realtime/chat';
 import { appendChatTrainingLog } from '../services/chat-log.service';
 
 const router = Router();
@@ -19,7 +21,22 @@ function chatUpload(req: Request, res: Response, next: Function) {
   });
 }
 
+async function customerAppointments(req: Request, customerId: number | null) {
+  if (!customerId) return [];
+  const doctor = sessRole(req) === 'doctor' ? sessId(req) : null;
+  const [rows] = await pool.execute<any[]>(
+    `SELECT ap.status, DATE_FORMAT(ap.start_at,'%Y-%m-%d %H:%i') AS start_at,
+            DATE_FORMAT(ap.end_at,'%H:%i') AS end_at, d.name AS doctor_name
+       FROM appointments ap JOIN doctors d ON d.id=ap.doctor_id AND d.advertiser_id=ap.advertiser_id
+      WHERE ap.advertiser_id=? AND ap.customer_id=? AND ap.is_deleted=0
+        AND d.hospital_id=? AND (? IS NULL OR d.id=?)
+      ORDER BY ap.start_at DESC LIMIT 50`,
+    [adv(req),customerId,hospitalId(req),doctor,doctor]);
+  return rows;
+}
+
 const viewer = requireRole('advertiser', 'manager', 'doctor');
+router.use(viewer,requireHospital);
 const scheduler = requireRole('advertiser', 'manager');
 
 function adv(req: Request): number { return (req.session as any).advertiser.id; }
@@ -31,25 +48,25 @@ function sessName(req: Request): string { return (req.session as any).user?.name
 // 전체 상담수, 채팅중(대화 open) 상담수
 router.get('/dashboard-stats', viewer, async (req: Request, res: Response) => {
   const a = adv(req);
-  let where = 'WHERE p.advertiser_id=? AND p.is_deleted=0';
-  const params: any[] = [a];
-  if (sessRole(req) === 'doctor') { where += ' AND p.assigned_doctor_id=?'; params.push(sessId(req)); }
+  let where = 'WHERE p.advertiser_id=? AND p.hospital_id=? AND p.is_deleted=0';
+  const params: any[] = [a,hospitalId(req)];
+  if (sessRole(req) === 'doctor') { where += " AND (p.assigned_doctor_id=? OR (p.status='new' AND p.assigned_doctor_id IS NULL))"; params.push(sessId(req)); }
   const [rows] = await pool.execute<any[]>(
     `SELECT COUNT(*) AS total,
-            COALESCE(SUM(cc.status='open'),0) AS chatting
+            COALESCE(SUM(p.status='new'),0) AS pending, COALESCE(SUM(cc.status='open'),0) AS chatting
        FROM consult_posts p
        LEFT JOIN chat_conversations cc ON cc.id = p.conversation_id
        ${where}`, params);
   const r: any = rows[0] || {};
-  res.json({ ok: true, total: Number(r.total) || 0, chatting: Number(r.chatting) || 0 });
+  res.json({ ok: true, pending:Number(r.pending)||0, total: Number(r.total) || 0, chatting: Number(r.chatting) || 0 });
 });
 
 // ── 게시글 목록 ─────────────────────────────────────────────
 router.get('/posts', viewer, async (req: Request, res: Response) => {
   const a = adv(req);
-  let where = 'WHERE p.advertiser_id=? AND p.is_deleted=0';
-  const params: any[] = [a];
-  if (sessRole(req) === 'doctor') { where += ' AND p.assigned_doctor_id=?'; params.push(sessId(req)); }
+  let where = 'WHERE p.advertiser_id=? AND p.hospital_id=? AND p.is_deleted=0';
+  const params: any[] = [a,hospitalId(req)];
+  if (sessRole(req) === 'doctor') { where += " AND (p.assigned_doctor_id=? OR (p.status='new' AND p.assigned_doctor_id IS NULL))"; params.push(sessId(req)); }
   if (req.query.status) { where += ' AND p.status=?'; params.push(String(req.query.status)); }
   if (req.query.q) { where += ' AND (p.title LIKE ? OR p.author_email LIKE ?)'; params.push(`%${req.query.q}%`, `%${req.query.q}%`); }
 
@@ -62,7 +79,7 @@ router.get('/posts', viewer, async (req: Request, res: Response) => {
             p.assigned_doctor_id, p.handling_manager_id, p.conversation_id,
             d.name AS doctor_name, m.name AS manager_name,
             (SELECT cv.name FROM customer_visits cv INNER JOIN campaigns c ON c.id=cv.campaign_id
-              WHERE c.advertiser_id=p.advertiser_id AND cv.email=p.author_email AND cv.name IS NOT NULL
+              WHERE c.advertiser_id=p.advertiser_id AND c.hospital_id=p.hospital_id AND cv.email=p.author_email AND cv.name IS NOT NULL
               ORDER BY cv.visited_at DESC LIMIT 1) AS author_name,
             DATE_FORMAT(p.created_at,'%Y-%m-%d %H:%i') AS created_at,
             (SELECT COUNT(*) FROM consult_answers ca WHERE ca.post_id=p.id AND ca.is_deleted=0) AS answer_count
@@ -84,10 +101,14 @@ router.get('/posts/:id', viewer, async (req: Request, res: Response) => {
        LEFT JOIN doctors d ON d.id=p.assigned_doctor_id
        LEFT JOIN managers m ON m.id=p.handling_manager_id
        LEFT JOIN chat_conversations cc ON cc.id=p.conversation_id
-      WHERE p.id=? AND p.advertiser_id=? AND p.is_deleted=0`, [id, a]);
+      WHERE p.id=? AND p.advertiser_id=? AND p.hospital_id=? AND p.is_deleted=0`, [id, a,hospitalId(req)]);
   if (!rows.length) return res.status(404).json({ error: '상담글을 찾을 수 없습니다.' });
   const post = rows[0];
   if (sessRole(req) === 'doctor' && post.assigned_doctor_id !== sessId(req)) {
+    if (post.status==='new' && post.assigned_doctor_id==null) {
+      const {id,title,body,created_at,status,author_email}=post;
+      return res.json({ok:true,previewOnly:true,post:{id,title,body,created_at,status,author_email},answers:[]});
+    }
     return res.status(403).json({ error: '배정된 상담만 볼 수 있습니다.' });
   }
   delete post.password_hash;
@@ -106,8 +127,10 @@ router.get('/posts/:id', viewer, async (req: Request, res: Response) => {
 router.get('/posts/:id/history', viewer, async (req: Request, res: Response) => {
   const a = adv(req); const id = parseInt(req.params.id);
   const [pr] = await pool.execute<any[]>(
-    'SELECT author_email, hospital_patient_id, customer_id FROM consult_posts WHERE id=? AND advertiser_id=? AND is_deleted=0', [id, a]);
+    'SELECT author_email, hospital_patient_id, customer_id, assigned_doctor_id FROM consult_posts WHERE id=? AND advertiser_id=? AND hospital_id=? AND is_deleted=0', [id, a,hospitalId(req)]);
   if (!pr.length) return res.status(404).json({ error: '상담글을 찾을 수 없습니다.' });
+  if (sessRole(req)==='doctor' && pr[0].assigned_doctor_id!==sessId(req))
+    return res.status(403).json({error:'배정된 상담의 이력만 볼 수 있습니다.'});
   const { author_email, hospital_patient_id, customer_id } = pr[0];
 
   const [visits] = await pool.execute<any[]>(
@@ -117,20 +140,11 @@ router.get('/posts/:id/history', viewer, async (req: Request, res: Response) => 
        FROM customer_visits cv INNER JOIN campaigns c ON c.id=cv.campaign_id
        LEFT JOIN doctors d ON d.id=cv.doctor_id
        LEFT JOIN managers m ON m.id=cv.manager_id
-      WHERE c.advertiser_id=? AND (cv.email=? OR (? IS NOT NULL AND cv.hospital_patient_id=?))
+      WHERE c.advertiser_id=? AND c.hospital_id=? AND (cv.email=? OR (? IS NOT NULL AND cv.hospital_patient_id=?))
       ORDER BY cv.visited_at DESC LIMIT 100`,
-    [a, author_email, hospital_patient_id, hospital_patient_id]);
+    [a,hospitalId(req), author_email, hospital_patient_id, hospital_patient_id]);
 
-  let appts: any[] = [];
-  if (customer_id) {
-    const [ap] = await pool.execute<any[]>(
-      `SELECT ap.status, DATE_FORMAT(ap.start_at,'%Y-%m-%d %H:%i') AS start_at,
-              DATE_FORMAT(ap.end_at,'%H:%i') AS end_at, d.name AS doctor_name
-         FROM appointments ap LEFT JOIN doctors d ON d.id=ap.doctor_id
-        WHERE ap.advertiser_id=? AND ap.customer_id=? AND ap.is_deleted=0
-        ORDER BY ap.start_at DESC LIMIT 50`, [a, customer_id]);
-    appts = ap;
-  }
+  const appts = await customerAppointments(req,customer_id);
   res.json({ ok: true, email: author_email, hospital_patient_id, visits, appointments: appts });
 });
 
@@ -142,7 +156,7 @@ router.post('/posts/:id/translate', viewer, async (req: Request, res: Response) 
             p.conversation_id, cc.customer_lang
        FROM consult_posts p
        LEFT JOIN chat_conversations cc ON cc.id=p.conversation_id
-      WHERE p.id=? AND p.advertiser_id=? AND p.is_deleted=0`, [id, a]);
+      WHERE p.id=? AND p.advertiser_id=? AND p.hospital_id=? AND p.is_deleted=0`, [id, a,hospitalId(req)]);
   if (!rows.length) return res.status(404).json({ error: '상담글을 찾을 수 없습니다.' });
   const post = rows[0];
   if (sessRole(req) === 'doctor' && post.assigned_doctor_id !== sessId(req)) {
@@ -180,23 +194,31 @@ router.post('/posts/:id/assign', scheduler, async (req: Request, res: Response) 
   const a = adv(req); const id = parseInt(req.params.id);
   const handle = req.body.handle; // 'manager' | 'doctor' | 'both'
   const doctorId = req.body.doctor_id ? parseInt(req.body.doctor_id) : null;
-  const [pr] = await pool.execute<any[]>('SELECT id FROM consult_posts WHERE id=? AND advertiser_id=? AND is_deleted=0', [id, a]);
+  const [pr] = await pool.execute<any[]>('SELECT id, conversation_id FROM consult_posts WHERE id=? AND advertiser_id=? AND hospital_id=? AND is_deleted=0', [id, a,hospitalId(req)]);
   if (!pr.length) return res.status(404).json({ error: '상담글을 찾을 수 없습니다.' });
 
   const sets: string[] = ['status=?']; const vals: any[] = ['assigned'];
   if (handle === 'manager' || handle === 'both') {
     // 처리 담당자 = 현재 담당자(매니저) 또는 광고주
     const mid = sessRole(req) === 'manager' ? sessId(req) : (req.body.manager_id ? parseInt(req.body.manager_id) : null);
+    if (mid) {
+      const [staff]=await pool.execute<any[]>("SELECT id FROM managers WHERE id=? AND advertiser_id=? AND hospital_id=? AND is_deleted=0 AND status='active'",[mid,a,hospitalId(req)]);
+      if (!staff.length) return res.status(400).json({error:'해당 병원 담당자가 아닙니다.'});
+    }
     sets.push('handling_manager_id=?'); vals.push(mid);
   }
   if (handle === 'doctor' || handle === 'both') {
     if (!doctorId) return res.status(400).json({ error: '지정할 의사를 선택하세요.' });
-    const [dr] = await pool.execute<any[]>('SELECT id FROM doctors WHERE id=? AND advertiser_id=? AND is_deleted=0', [doctorId, a]);
+    const [dr] = await pool.execute<any[]>('SELECT id FROM doctors WHERE id=? AND advertiser_id=? AND hospital_id=? AND is_deleted=0 AND status=\'active\'', [doctorId, a,hospitalId(req)]);
     if (!dr.length) return res.status(400).json({ error: '의사를 찾을 수 없습니다.' });
     sets.push('assigned_doctor_id=?'); vals.push(doctorId);
   }
-  vals.push(id, a);
-  await pool.execute(`UPDATE consult_posts SET ${sets.join(', ')} WHERE id=? AND advertiser_id=?`, vals);
+  vals.push(id, a,hospitalId(req));
+  await pool.execute(`UPDATE consult_posts SET ${sets.join(', ')} WHERE id=? AND advertiser_id=? AND hospital_id=?`, vals);
+  if (doctorId && (handle==='doctor' || handle==='both') && pr[0].conversation_id) {
+    refreshDoctorAccess(req.app.get('io'), pr[0].conversation_id, doctorId);
+  }
+  notifyConsult(req,hospitalId(req));
   res.json({ ok: true });
 });
 
@@ -204,9 +226,9 @@ router.post('/posts/:id/assign', scheduler, async (req: Request, res: Response) 
 async function ensureConversation(a: number, post: any): Promise<number> {
   if (post.conversation_id) return post.conversation_id;
   const [r]: any = await pool.execute(
-    `INSERT INTO chat_conversations (advertiser_id, post_id, customer_email, customer_id, hospital_patient_id)
-     VALUES (?,?,?,?,?)`,
-    [a, post.id, post.author_email, post.customer_id, post.hospital_patient_id]);
+    `INSERT INTO chat_conversations (hospital_id, advertiser_id, post_id, customer_email, customer_id, hospital_patient_id)
+     VALUES (?,?,?,?,?,?)`,
+    [post.hospital_id,a, post.id, post.author_email, post.customer_id, post.hospital_patient_id]);
   const convId = r.insertId;
   await pool.execute('UPDATE consult_posts SET conversation_id=? WHERE id=?', [convId, post.id]);
   return convId;
@@ -220,7 +242,7 @@ router.post('/posts/:id/answer', viewer, async (req: Request, res: Response) => 
   const role = sessRole(req);
   const authorType = role === 'doctor' ? 'doctor' : 'manager';
 
-  const [pr] = await pool.execute<any[]>('SELECT * FROM consult_posts WHERE id=? AND advertiser_id=? AND is_deleted=0', [id, a]);
+  const [pr] = await pool.execute<any[]>('SELECT * FROM consult_posts WHERE id=? AND advertiser_id=? AND hospital_id=? AND is_deleted=0', [id, a,hospitalId(req)]);
   if (!pr.length) return res.status(404).json({ error: '상담글을 찾을 수 없습니다.' });
   const post = pr[0];
   const authorId = role === 'advertiser' ? (post.handling_manager_id || 0) : sessId(req);
@@ -233,7 +255,7 @@ router.post('/posts/:id/answer', viewer, async (req: Request, res: Response) => 
   let answerLang = 'ko';
   if (req.body.translate_to_customer) {
     const [langRows] = await pool.execute<any[]>(
-      'SELECT customer_lang FROM chat_conversations WHERE id=? AND advertiser_id=?', [convId, a]);
+      'SELECT customer_lang FROM chat_conversations WHERE id=? AND advertiser_id=? AND hospital_id=?', [convId, a,hospitalId(req)]);
     answerLang = String(langRows[0]?.customer_lang || post.lang || 'en').toLowerCase().slice(0, 8);
     if (answerLang !== 'ko') {
       const result = await translate(body, answerLang, {
@@ -258,14 +280,15 @@ router.post('/posts/:id/answer', viewer, async (req: Request, res: Response) => 
     'INSERT INTO consult_answers (advertiser_id, post_id, author_type, author_id, body, chat_link_token) VALUES (?,?,?,?,?,?)',
     [a, id, authorType, authorId, body, chatToken]);
   await pool.execute('UPDATE consult_posts SET status=?, answered_at=NOW() WHERE id=?', ['answered', id]);
+  notifyConsult(req,hospitalId(req));
 
   // 통보 메일 (비치명적)
   try {
     const base = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
     const [chatLangRows] = await pool.execute<any[]>('SELECT customer_lang FROM chat_conversations WHERE id=?', [convId]);
     const chatLang = ['ko', 'th'].includes(String(chatLangRows[0]?.customer_lang || '').toLowerCase()) ? String(chatLangRows[0].customer_lang).toLowerCase() : 'en';
-    const chat_url = `${base}/consult-chat?h=${a}&p=${id}&t=${chatToken}&lang=${encodeURIComponent(chatLang)}`;
-    const [adv0] = await pool.execute<any[]>('SELECT company_name FROM advertisers WHERE id=?', [a]);
+    const chat_url = `${base}/consult-chat?h=${encodeURIComponent(res.locals.hospitalSerial)}&p=${id}&t=${chatToken}&lang=${encodeURIComponent(chatLang)}`;
+    const [adv0] = await pool.execute<any[]>('SELECT company_name FROM hospitals WHERE id=?', [hospitalId(req)]);
     await sendEmail({
       templateKey: 'consult_answered', to: post.author_email,
       vars: { name: '고객', title: post.title, hospital_name: adv0[0]?.company_name || '병원', chat_url },
@@ -279,7 +302,8 @@ router.post('/posts/:id/answer', viewer, async (req: Request, res: Response) => 
 // ── 상담 종결 ───────────────────────────────────────────────
 router.post('/posts/:id/close', scheduler, async (req: Request, res: Response) => {
   const a = adv(req); const id = parseInt(req.params.id);
-  const [r]: any = await pool.execute('UPDATE consult_posts SET status=? WHERE id=? AND advertiser_id=? AND is_deleted=0', ['closed', id, a]);
+  const [r]: any = await pool.execute('UPDATE consult_posts SET status=? WHERE id=? AND advertiser_id=? AND hospital_id=? AND is_deleted=0', ['closed', id, a,hospitalId(req)]);
+  notifyConsult(req,hospitalId(req));
   if (!r.affectedRows) return res.status(404).json({ error: '상담글을 찾을 수 없습니다.' });
   res.json({ ok: true });
 });
@@ -287,29 +311,39 @@ router.post('/posts/:id/close', scheduler, async (req: Request, res: Response) =
 // ── 대화 목록 (채팅 콘솔) ───────────────────────────────────
 router.get('/conversations', viewer, async (req: Request, res: Response) => {
   const a = adv(req);
-  let where = 'WHERE cc.advertiser_id=?';
-  const params: any[] = [a];
+  let where = 'WHERE cc.advertiser_id=? AND cc.hospital_id=?';
+  const params: any[] = [a,hospitalId(req)];
   if (sessRole(req) === 'doctor') {
-    where += ` AND EXISTS (SELECT 1 FROM chat_participants cp WHERE cp.conversation_id=cc.id AND cp.participant_type='doctor' AND cp.participant_id=?)`;
-    params.push(sessId(req));
+    where += ' AND ' + doctorChatScope;
+    params.push(sessId(req), sessId(req));
   }
   const [rows] = await pool.execute<any[]>(
     `SELECT cc.id, cc.customer_email, cc.hospital_patient_id, cc.status, cc.post_id,
             DATE_FORMAT(cc.last_message_at,'%Y-%m-%d %H:%i') AS last_message_at,
-            p.title AS post_title,
+            p.title AS post_title, d.name AS doctor_name,
             DATE_FORMAT(COALESCE(p.created_at, cc.created_at),'%Y-%m-%d') AS registered_at,
             (SELECT original_text FROM chat_messages m WHERE m.conversation_id=cc.id ORDER BY m.id DESC LIMIT 1) AS last_text,
             (SELECT COUNT(*) FROM chat_messages m WHERE m.conversation_id=cc.id) AS msg_count
        FROM chat_conversations cc
-       LEFT JOIN consult_posts p ON p.id=cc.post_id
+       LEFT JOIN consult_posts p ON p.id=cc.post_id AND p.hospital_id=cc.hospital_id AND p.advertiser_id=cc.advertiser_id
+       LEFT JOIN doctors d ON d.id=p.assigned_doctor_id AND d.hospital_id=cc.hospital_id AND d.advertiser_id=cc.advertiser_id
        ${where} ORDER BY COALESCE(cc.last_message_at, cc.created_at) DESC LIMIT 200`, params);
   res.json({ ok: true, data: rows });
 });
 
 // ── 대화 메시지 히스토리 ────────────────────────────────────
-router.get('/conversations/:id/messages', viewer, async (req: Request, res: Response) => {
+async function checkDoctorChat(req: Request, res: Response, next: Function) {
+  if (sessRole(req) !== 'doctor') return next();
+  const [rows] = await pool.execute<any[]>(
+    'SELECT 1 FROM chat_conversations cc WHERE cc.id=? AND cc.advertiser_id=? AND cc.hospital_id=? AND ' + doctorChatScope,
+    [Number(req.params.id), adv(req), hospitalId(req), sessId(req), sessId(req)]);
+  if (!rows.length) return res.status(403).json({error:'담당 의사로 배정된 대화만 이용할 수 있습니다.'});
+  next();
+}
+
+router.get('/conversations/:id/messages', viewer, checkDoctorChat, async (req: Request, res: Response) => {
   const a = adv(req); const id = parseInt(req.params.id);
-  const [cc] = await pool.execute<any[]>('SELECT id FROM chat_conversations WHERE id=? AND advertiser_id=?', [id, a]);
+  const [cc] = await pool.execute<any[]>('SELECT id FROM chat_conversations WHERE id=? AND advertiser_id=? AND hospital_id=?', [id, a,hospitalId(req)]);
   if (!cc.length) return res.status(404).json({ error: '대화를 찾을 수 없습니다.' });
   const [rows] = await pool.execute<any[]>(
     `SELECT m.id, m.sender_type, m.sender_id, m.original_text, m.original_lang,
@@ -322,17 +356,11 @@ router.get('/conversations/:id/messages', viewer, async (req: Request, res: Resp
 });
 
 // ── 대화 상대 고객 정보 (기본정보 + 의료기록) ──────────────
-router.get('/conversations/:id/customer', viewer, async (req: Request, res: Response) => {
+router.get('/conversations/:id/customer', viewer, checkDoctorChat, async (req: Request, res: Response) => {
   const a = adv(req); const id = parseInt(req.params.id);
   const [cc] = await pool.execute<any[]>(
-    'SELECT id, customer_email, hospital_patient_id, customer_id FROM chat_conversations WHERE id=? AND advertiser_id=?', [id, a]);
+    'SELECT id, customer_email, hospital_patient_id, customer_id FROM chat_conversations WHERE id=? AND advertiser_id=? AND hospital_id=?', [id, a,hospitalId(req)]);
   if (!cc.length) return res.status(404).json({ error: '대화를 찾을 수 없습니다.' });
-  // 의사는 참여한 대화만
-  if (sessRole(req) === 'doctor') {
-    const [p] = await pool.execute<any[]>(
-      "SELECT 1 FROM chat_participants WHERE conversation_id=? AND participant_type='doctor' AND participant_id=?", [id, sessId(req)]);
-    if (!p.length) return res.status(403).json({ error: '참여한 대화만 볼 수 있습니다.' });
-  }
   const conv = cc[0];
   const email = conv.customer_email;
   const hpid = conv.hospital_patient_id;
@@ -340,7 +368,7 @@ router.get('/conversations/:id/customer', viewer, async (req: Request, res: Resp
   const [basicRows] = await pool.execute<any[]>(
     `SELECT cv.name, cv.email, cv.mobile, cv.nationality, cv.gender, cv.birth_ymd, cv.hospital_patient_id
        FROM customer_visits cv INNER JOIN campaigns c ON c.id=cv.campaign_id
-      WHERE c.advertiser_id=? AND cv.email=? ORDER BY cv.visited_at DESC LIMIT 1`, [a, email]);
+      WHERE c.advertiser_id=? AND c.hospital_id=? AND cv.email=? ORDER BY cv.visited_at DESC LIMIT 1`, [a,hospitalId(req),email]);
 
   const [visits] = await pool.execute<any[]>(
     `SELECT cv.name, cv.visit_type, cv.payment_amount,
@@ -349,19 +377,10 @@ router.get('/conversations/:id/customer', viewer, async (req: Request, res: Resp
        FROM customer_visits cv INNER JOIN campaigns c ON c.id=cv.campaign_id
        LEFT JOIN doctors d ON d.id=cv.doctor_id
        LEFT JOIN managers m ON m.id=cv.manager_id
-      WHERE c.advertiser_id=? AND (cv.email=? OR (? IS NOT NULL AND cv.hospital_patient_id=?))
-      ORDER BY cv.visited_at DESC LIMIT 100`, [a, email, hpid, hpid]);
+      WHERE c.advertiser_id=? AND c.hospital_id=? AND (cv.email=? OR (? IS NOT NULL AND cv.hospital_patient_id=?))
+      ORDER BY cv.visited_at DESC LIMIT 100`, [a,hospitalId(req), email, hpid, hpid]);
 
-  let appts: any[] = [];
-  if (conv.customer_id) {
-    const [ap] = await pool.execute<any[]>(
-      `SELECT ap.status, DATE_FORMAT(ap.start_at,'%Y-%m-%d %H:%i') AS start_at,
-              DATE_FORMAT(ap.end_at,'%H:%i') AS end_at, d.name AS doctor_name
-         FROM appointments ap LEFT JOIN doctors d ON d.id=ap.doctor_id
-        WHERE ap.advertiser_id=? AND ap.customer_id=? AND ap.is_deleted=0
-        ORDER BY ap.start_at DESC LIMIT 50`, [a, conv.customer_id]);
-    appts = ap;
-  }
+  const appts = await customerAppointments(req,conv.customer_id);
   res.json({
     ok: true, registered: basicRows.length > 0,
     basic: basicRows[0] || { email }, hospital_patient_id: hpid,
@@ -377,17 +396,17 @@ router.post('/conversations/open', scheduler, async (req: Request, res: Response
   if (!email) return res.status(400).json({ error: '고객 이메일이 필요합니다.' });
   // 기존 열린 대화 재사용
   const [ex] = await pool.execute<any[]>(
-    "SELECT id FROM chat_conversations WHERE advertiser_id=? AND customer_email=? AND status='open' ORDER BY id DESC LIMIT 1", [a, email]);
+    "SELECT id FROM chat_conversations WHERE advertiser_id=? AND hospital_id=? AND customer_email=? AND status='open' ORDER BY id DESC LIMIT 1", [a,hospitalId(req),email]);
   let convId: number;
   let hpid: string | null = null;
   const [cv] = await pool.execute<any[]>(
     `SELECT cv.hospital_patient_id, cv.id FROM customer_visits cv INNER JOIN campaigns c ON c.id=cv.campaign_id
-      WHERE c.advertiser_id=? AND cv.email=? ORDER BY cv.visited_at DESC LIMIT 1`, [a, email]);
+      WHERE c.advertiser_id=? AND c.hospital_id=? AND cv.email=? ORDER BY cv.visited_at DESC LIMIT 1`, [a,hospitalId(req),email]);
   if (cv.length) hpid = cv[0].hospital_patient_id;
   if (ex.length) { convId = ex[0].id; }
   else {
     const [r]: any = await pool.execute(
-      'INSERT INTO chat_conversations (advertiser_id, customer_email, hospital_patient_id) VALUES (?,?,?)', [a, email, hpid]);
+      'INSERT INTO chat_conversations (hospital_id, advertiser_id, customer_email, hospital_patient_id) VALUES (?,?,?,?)', [hospitalId(req),a, email, hpid]);
     convId = r.insertId;
   }
   const role = sessRole(req); const authorType = role === 'doctor' ? 'doctor' : 'manager';
@@ -398,10 +417,10 @@ router.post('/conversations/open', scheduler, async (req: Request, res: Response
 });
 
 // ── 채팅 파일 업로드 (스탭) ─────────────────────────────────
-router.post('/conversations/:id/upload', viewer, chatUpload, async (req: Request, res: Response) => {
+router.post('/conversations/:id/upload', viewer, checkDoctorChat, chatUpload, async (req: Request, res: Response) => {
   const a = adv(req); const cid = parseInt(req.params.id);
   if (!req.file) return res.status(400).json({ error: '파일이 없습니다.' });
-  const [cc] = await pool.execute<any[]>('SELECT id FROM chat_conversations WHERE id=? AND advertiser_id=?', [cid, a]);
+  const [cc] = await pool.execute<any[]>('SELECT id FROM chat_conversations WHERE id=? AND advertiser_id=? AND hospital_id=?', [cid, a,hospitalId(req)]);
   if (!cc.length) return res.status(404).json({ error: '대화를 찾을 수 없습니다.' });
   const role = sessRole(req); const uploaderType = role === 'doctor' ? 'doctor' : 'manager';
   const rel = `uploads/active/${a}/chat/${req.file.filename}`;
@@ -428,7 +447,7 @@ router.post('/conversations/:id/upload', viewer, chatUpload, async (req: Request
     senderId: sessId(req),
     attachment: { id: att.insertId, name: req.file.originalname, path: '/' + rel, mime: req.file.mimetype },
   });
-  const io = req.app.get('io'); if (io) broadcastAttachment(io, a, cid, payload);
+  const io = req.app.get('io'); if (io) broadcastAttachment(io, hospitalId(req), cid, payload);
   res.json({ ok: true });
 });
 
@@ -445,9 +464,9 @@ router.post('/system-chat', viewer, async (req: Request, res: Response) => {
   if (!clean.length || clean[clean.length - 1].role !== 'user') {
     return res.status(400).json({ error: '마지막 메시지는 사용자 입력이어야 합니다.' });
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
   try {
-    const out = await systemChat(a, { type: role === 'doctor' ? 'doctor' : (role === 'manager' ? 'manager' : 'advertiser'), id: sessId(req) }, null, clean, today);
+    const out = await systemChat(a, { type: role === 'doctor' ? 'doctor' : (role === 'manager' ? 'manager' : 'advertiser'), id: sessId(req), hospitalId:(req.session as any).selectedHospital?.id }, null, clean, today, ()=>req.app.get('io')?.to('consult:'+hospitalId(req)).emit('schedule:changed'));
     res.json({ ok: true, answer: out.answer });
   } catch (e) { console.error('[consult] system-chat', (e as any)?.message); res.status(500).json({ error: 'LLM 처리에 실패했습니다.' }); }
 });

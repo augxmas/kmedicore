@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kmedicare | 해외 환자 관리 CRM</title>
+<meta name="description" content="해외 마케팅부터 AI 다국어 상담, 예약과 내원, 귀국 후 사후 관리까지 병원과 대행사가 함께 관리하는 Kmedicare입니다.">
+<link rel="canonical" href="https://kmedicore.kr/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23D4B483' d='M11 1h10v10h10v10H21v10H11V21H1V11h10z'/%3E%3C/svg%3E">
+<style>
+:root{
+  --navy:#14213D;
+  --gold:#D4B483;
+  --bronze:#805C28;
+  --muted:#4B566D;
+  --line:#DFE3EA;
+  --cream:#F7EFDF;
+  --mist:#F0F3F8;
+}
+*{box-sizing:border-box}html{scroll-padding-top:98px}body{margin:0;font:16px/1.7 system-ui,"Malgun Gothic",sans-serif;letter-spacing:-.035em;color:var(--navy);word-break:keep-all;overflow-wrap:anywhere}
+.wrap{width:min(1140px,90%);margin:auto}header{background:white;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line)}
+nav,.row,.logo,.actions,.status,summary{display:flex;align-items:center}nav,.row,.status{justify-content:space-between}nav{min-height:80px;gap:20px}
+a{text-decoration:none;color:inherit}a:hover,summary:hover{color:var(--bronze)}.logo{gap:10px;font:bold 25px Arial;letter-spacing:-1px}.logo i{background:var(--gold);width:30px;height:30px;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);transform:rotate(12deg)}
+.links a{margin:0 16px;font-weight:600}.button{display:inline-block;padding:13px 23px;border:1px solid #bac2ce;border-radius:10px;font-weight:700;background:white}.primary{background:var(--gold);border-color:var(--gold);color:var(--navy)}.primary:hover{background:var(--navy);border-color:var(--navy);color:white}nav .button{padding:8px 18px;font-size:15px}
+.hero{color:white;background:linear-gradient(90deg,#101c37fa,#14213de6 37%,transparent 66%),url("global-care.jpg") center 36%/cover}
+.logins,.languages{display:flex;gap:9px}
+.logins .button{white-space:nowrap}
+.hero small,.hero em{color:var(--gold)}
+.hero small:before{content:"";display:inline-block;width:36px;height:2px;background:currentColor;margin-right:12px;vertical-align:middle}
+.hero .copy p{color:#f5f6fa;max-width:455px}
+.hero .button{color:white;background:#14213d80;border-color:#ffffffad}
+.hero .primary{color:var(--navy);background:var(--gold);border-color:var(--gold)}
+.hero .button:hover{background:white;color:var(--bronze)}
+#translation{background:linear-gradient(120deg,#f9f7f2,#e6ebf4)}
+#translation .row{gap:6%}
+#translation h2{margin-bottom:18px}
+.languages{margin-top:24px;flex-wrap:wrap}
+.languages button{font:inherit;font-size:15px;cursor:pointer;border:1px solid #bbc4d2;background:white;color:var(--navy);border-radius:24px;padding:8px 15px}
+.languages button[aria-pressed=true]{background:var(--navy);color:white;border-color:var(--navy)}
+.hero .row{padding:88px 0 94px;gap:3%}.copy{width:53%}small,summary span{color:var(--bronze);letter-spacing:.12em;font:bold 13px Arial}
+h1,h2,h3,h4,p{margin:0}h1{font-size:clamp(38px,4.3vw,65px);letter-spacing:-.065em;line-height:1.24;margin:20px 0 24px}em{color:var(--navy);font-style:normal}.copy p{font-size:19px;color:var(--muted);max-width:490px}.actions{gap:12px;margin-top:32px;flex-wrap:wrap}
+.panel{width:44%;position:relative;background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 26px 65px #14213d1c;padding:28px;margin:0 3% 24px 0}
+.status{border-bottom:1px solid var(--line);padding-bottom:18px;font-size:18px}.status span,.flow b{color:var(--bronze);background:var(--cream);border-radius:30px;padding:4px 12px;font-size:13px}
+.bubble{padding:14px 18px;background:var(--mist);width:fit-content;max-width:98%;margin:20px 0;border-radius:2px 16px 16px 16px}
+.bubble div{font-size:14px;border-top:1px solid #14213d18;padding-top:6px;margin-top:6px;color:var(--muted)}.reply{margin-left:auto;background:var(--navy);color:white;border-radius:16px 2px 16px 16px}.reply div{color:#f3dfbf;border-color:#ffffff38}
+.date{display:flex;align-items:center;gap:14px;background:white;border:1px solid var(--line);box-shadow:0 14px 34px #14213d16;margin:25px -61px -54px auto;padding:14px 20px;border-radius:15px;width:fit-content;font-size:14px}.date b{font-size:19px;background:var(--cream);color:var(--navy);border-radius:50%;padding:4px 12px}
+section.wrap{padding:78px 0}h2{font-size:clamp(28px,3vw,40px);line-height:1.35;letter-spacing:-.05em;margin:10px 0 34px}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}.photo{display:block;aspect-ratio:1.55;border-radius:16px;background:url("patient-journey.jpg") left top/201% auto;color:white;padding:12px 18px;font:bold 17px Arial;text-shadow:0 1px 6px #101b33;box-shadow:inset 0 50px 60px -45px #101b33aa;margin-bottom:20px}
+.steps div:nth-child(2) .photo{background-position:right top}
+.steps div:nth-child(3) .photo{background-position:left bottom}
+.steps div:nth-child(4) .photo{background-position:right bottom}.steps h3{margin:10px 0;font-size:21px}.steps p,article{color:var(--muted)}
+#guide{max-width:910px}details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}summary{gap:24px;padding:22px 0;cursor:pointer;font-weight:700;font-size:20px;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:'+';margin-left:auto;font:26px Arial}details[open] summary:after{content:'−'}article{padding:0 0 28px;line-height:1.9}article h3,article h4{margin:25px 0 8px;color:var(--navy)}article p,li{margin:10px 0}article ol,ul{padding-left:24px}pre,.scroll{overflow:auto}pre{background:var(--mist);padding:16px;font-size:14px}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;border:1px solid var(--line)}th{background:var(--mist)}
+footer{background:var(--navy);color:#fff;padding:50px 0}footer .row{gap:22px;flex-wrap:wrap}footer a{margin-right:18px}footer a:hover{color:var(--gold)}
+@media(max-width:1100px){.links{display:none}.hero .row{padding:66px 0}.hero .copy{width:48%}.hero .copy p{font-size:17px}.steps{grid-template-columns:1fr 1fr}.date{margin-right:-32px}}
+@media(max-width:820px){
+.hero{background:var(--navy)}
+.hero:before{content:"";display:block;height:clamp(220px,60vw,380px);background:linear-gradient(transparent 68%,var(--navy)),url("global-care.jpg") 88% 30%/cover}
+.hero .row{padding:0 0 40px}.hero .copy,.copy,.panel{width:100%}
+#translation .row{display:block}.panel{padding:20px;margin:32px 0 16px}
+.hero h1{margin:10px 0 16px}.actions{margin-top:22px}
+}
+@media(max-width:640px){
+html{scroll-padding-top:120px}nav{padding:12px 0;flex-direction:column;gap:10px}.logo{font-size:21px}.logo i{width:24px;height:24px}.logins{width:100%}.logins .button{flex:1;text-align:center;padding:7px 3px;font-size:14px}
+.hero .copy p,.copy p{font-size:16px}h1{font-size:clamp(30px,8.5vw,40px)}.button{padding:12px 10px;font-size:14px}.steps{grid-template-columns:1fr}section.wrap{padding:44px 0}.date{margin-right:-20px}.bubble{font-size:14px}summary{font-size:17px;gap:12px}footer a{font-size:14px}.languages button{padding:6px 10px;font-size:14px}
+}
+h2,.copy p{text-wrap:balance}
+.guide-art{display:block;flex:none;width:62px;aspect-ratio:1;background:url("guide-art.jpg") var(--tile)/400% 200% no-repeat}
+#guide summary{padding:12px 0;gap:18px}
+.guide-figure{display:flex;align-items:center;gap:4%;margin:0 0 28px;padding:24px 4%;background:linear-gradient(115deg,#f9f6ef,#f0f3f8);border-radius:18px;color:var(--navy)}
+.guide-figure .guide-art{width:23%;mix-blend-mode:multiply}
+.guide-figure figcaption{flex:1;min-width:0;font-size:14px;line-height:1.65}
+.guide-figure strong{display:block;font-size:19px;margin-bottom:14px}
+.diagram{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.diagram span{background:white;padding:7px 12px;border:1px solid var(--line);border-radius:8px;font-weight:600}
+.diagram b{color:var(--bronze);font-size:18px}
+#finance .diagram span:last-child{background:var(--navy);color:white}
+.conversion{margin-bottom:10px}
+.conversion b{display:inline-block;min-width:80px}
+.conversion div{display:flex;align-items:center;gap:10px;font-weight:700}
+.conversion meter{flex:1;min-width:0;height:22px;appearance:none;background:none}
+.conversion meter::-webkit-meter-bar{background:#dce0e8;border:none;height:10px}
+.conversion meter::-webkit-meter-optimum-value{background:var(--navy);border-radius:6px}
+.conversion meter::-moz-meter-bar{background:var(--navy)}
+@media(max-width:900px){
+  #guide summary{gap:10px;font-size:16px}
+  summary .guide-art{width:46px}
+  .guide-figure{display:block;padding:16px}
+  .guide-figure .guide-art{width:144px;margin:auto}
+  .guide-figure strong{font-size:17px;text-align:center;text-wrap:balance}
+  .diagram{flex-direction:column;gap:4px}
+  .diagram b{line-height:1;transform:rotate(90deg)}
+  #finance .diagram b{transform:none}
+  .diagram span{width:100%;text-align:center}
+}
+#campaigns{background:var(--navy);color:white}
+#campaigns small{color:var(--gold)}
+#campaigns h2{margin-bottom:20px}
+#campaigns p{color:#e2e7f0;line-height:1.85}
+.campaign-layout{display:grid;grid-template-columns:1.12fr 1fr;gap:6%;align-items:center}
+.campaign-layout h3{margin:28px 0 8px;font-size:21px}
+.form-demo{color:var(--navy);background:white;padding:clamp(18px,3vw,32px);border-radius:20px;min-width:0}
+.form-demo h3{margin:0}
+.form-demo label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.form-demo select{font:inherit;font-size:15px;background:white;color:var(--navy);border:1px solid #bac2ce;border-radius:8px;padding:6px 10px}
+.form-demo .status{flex-wrap:wrap;gap:10px}
+.field-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px 18px;margin:20px 0}
+.field-settings label{font-size:15px}
+.preview-sheet{background:var(--mist);border-radius:12px;padding:18px}
+.preview-sheet strong{display:block;margin-bottom:10px;font-size:18px}
+.preview-sheet div{background:white;border:1px solid var(--line);border-radius:7px;padding:7px 12px;font-size:15px;margin-top:6px}
+.preview-sheet b{color:#a14128}
+.demo-note{display:block;margin-top:12px;color:var(--muted);font-size:13px}
+.results{border-top:1px solid #ffffff38;margin-top:44px;padding-top:30px;display:flex;gap:5%;align-items:center}
+.results h3{font-size:21px;margin-bottom:6px}
+.results a{color:var(--gold);font-weight:700;white-space:nowrap}
+@media(max-width:900px){
+  .campaign-layout,.results{display:block}
+  .form-demo{margin-top:28px}
+  .results a{display:inline-block;margin-top:14px}
+}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="주요 메뉴">
+<a class="logo" href="#top"><i></i>Kmedicare</a>
+<div class="links"><a href="#journey">서비스 소개</a><a href="#translation">AI 다국어 상담</a><a href="#campaigns">다국어 캠페인</a><a href="#guide">이용 가이드</a></div>
+<div class="logins"><a class="button" href="/admin">대행사 로그인</a><a class="button primary" href="/hospital">병원관계자 로그인</a></div>
+</nav></header>
+<main id="top">
+<div class="hero"><div class="wrap row">
+<div class="copy"><small>GLOBAL PATIENT CARE</small>
+<h1>해외 마케팅부터<br><em>귀국 후 관리까지</em></h1>
+<p>해외 환자의 첫 문의부터 예약과 진료, 귀국 후 상담까지. 병원과 대행사가 AI 다국어 번역으로 환자와 소통합니다.</p>
+<div class="actions"><a class="button primary" href="/hospital/register">병원 등록 신청 ↗</a><a class="button" href="/admin/register">대행사 가입 신청 ↗</a></div>
+</div>
+</div></div>
+<section id="journey" class="wrap"><small>PATIENT JOURNEY</small><h2>국경을 넘어 이어지는 환자 관리</h2>
+<div class="steps">
+<div><span aria-hidden="true" class="photo">01</span><h3><a href="#campaigns">해외 마케팅 ↗</a></h3><p>어떤 채널에서 시작한 문의가 실제 내원으로 이어졌는지 비교합니다.</p></div>
+<div><span aria-hidden="true" class="photo">02</span><h3><a href="#ai">다국어 상담 ↗</a></h3><p>환자는 모국어로 질문하고 담당자는 원문과 AI 번역을 함께 확인합니다.</p></div>
+<div><span aria-hidden="true" class="photo">03</span><h3><a href="#features">예약과 진료 ↗</a></h3><p>환자의 체류 일정에 맞춰 예약을 조율하고 의료진에게 문진 내용을 전달합니다.</p></div>
+<div><span aria-hidden="true" class="photo">04</span><h3><a href="#process">귀국 후 관리 ↗</a></h3><p>환자가 귀국한 뒤에도 상담 기록을 보며 경과를 확인하고 후속 진료를 안내합니다.</p></div>
+</div></section>
+<div id="translation"><section class="wrap row">
+<div class="copy"><small>AI TRANSLATION</small>
+<h2>서로의 언어로 나누는 상담</h2>
+<p>환자는 모국어로 질문하고, 의료진은 한국어로 답합니다. 언어를 선택해 AI가 번역한 상담 예시를 확인해 보세요.</p>
+<div class="languages" role="group" aria-label="상담 예시 언어">
+<button lang="en" aria-pressed="true">English</button>
+<button lang="ja" aria-pressed="false">日本語</button>
+<button lang="th" aria-pressed="false">ไทย</button>
+<button lang="vi" aria-pressed="false">Tiếng Việt</button>
+</div></div>
+<div class="panel" aria-live="polite">
+<div class="status"><strong>다국어 상담 예시</strong><span>✦ AI 번역</span></div>
+<div class="bubble"><span lang="en">Can I visit next Friday?</span><div>다음 주 금요일에 방문할 수 있나요?</div></div>
+<div class="bubble reply">네, 오전 10시에 예약 가능합니다.<div lang="en">Yes, we have a slot at 10 AM.</div></div>
+<div class="date"><b>✓</b> 금요일 오전 10시 · 예약 확정</div>
+</div>
+</section></div>
+<div id="campaigns"><section class="wrap" aria-labelledby="campaign-title">
+<div class="campaign-layout">
+<div>
+<small>GLOBAL CAMPAIGNS</small>
+<h2 id="campaign-title">한 번에 6개 언어로<br>캠페인을 등록하세요</h2>
+<p>한국어로 캠페인명과 설명을 작성하면 AI가 태국어, 베트남어, 아랍어, 영어, 중국어, 일본어로 번역합니다. 담당자는 번역문을 검토하고 언어별로 이미지와 영상을 지정해 하나의 캠페인으로 동시에 등록할 수 있습니다.</p>
+<h3>병원에 맞는 환자정보 수집 폼</h3>
+<p>개발자의 도움 없이 병원별로 필요한 항목을 직접 선택할 수 있습니다. 예를 들어 이름과 이메일은 필수로, 휴대전화는 선택으로 설정하고 국적은 제외할 수 있습니다. 항목마다 입력 안내 문구와 기본값도 지정할 수 있습니다.</p>
+</div>
+<div class="form-demo">
+<div class="status"><h3>수집 폼 설정 체험</h3>
+<select id="preview-language" aria-label="환자용 폼 미리보기 언어">
+<option value="th">태국어</option><option value="vi">베트남어</option><option value="ar">아랍어</option>
+<option value="en">영어</option><option value="zh">중국어</option><option value="ja">일본어</option>
+</select></div>
+<div class="field-settings"></div>
+<div class="preview-sheet" aria-live="polite" aria-atomic="true"></div>
+<span class="demo-note">언어와 수집 항목을 바꿔 보세요. 별표(*)는 필수 항목입니다. 이 예시에서는 개인정보를 수집하지 않습니다.</span>
+</div></div>
+<div class="results"><div><h3>캠페인 유입부터 환자 전환까지 성과 측정</h3>
+<p>캠페인별 유입 건수를 클릭하면 해당 고객 목록과 병원 환자 ID 등록 여부를 확인할 수 있습니다. 대시보드에서는 전체 기간과 이번 달의 유입 건수 중 환자 ID가 등록된 비율을 비교할 수 있습니다.</p></div>
+<a href="#marketing">채널별 성과 비교 예시 ↗</a></div>
+</section></div>
+<section id="guide" class="wrap"><small>SERVICE GUIDE</small><h2>Kmedicare 이용 가이드</h2>
+<!-- GUIDE -->
+</section></main>
+<footer><div class="wrap row"><strong>Kmedicare</strong><div><a href="/hospital">병원관계자 로그인</a><a href="/admin">대행사 로그인</a><a href="#top">맨 위로 ↑</a></div></div></footer>
+<script>
+const campaignExample = {
+  th:['ขอรับคำปรึกษา','ชื่อ','อีเมล','โทรศัพท์มือถือ','สัญชาติ'],
+  vi:['Đăng ký tư vấn','Họ và tên','Email','Số điện thoại di động','Quốc tịch'],
+  ar:['طلب استشارة','الاسم','البريد الإلكتروني','رقم الهاتف المحمول','الجنسية'],
+  en:['Request a consultation','Name','Email','Mobile phone','Nationality'],
+  zh:['预约咨询','姓名','电子邮箱','手机号码','国籍'],
+  ja:['相談のお申し込み','氏名','メールアドレス','携帯電話番号','国籍']
+};
+const previewLanguage = document.getElementById('preview-language');
+const previewSheet = document.querySelector('.preview-sheet');
+const settings = document.querySelector('.field-settings');
+const choices = ['이름','이메일','휴대전화','국적'].map((name,i)=>{
+  const label = document.createElement('label');
+  const select = document.createElement('select');
+  select.add(new Option('필수','required'));
+  select.add(new Option('선택','optional'));
+  select.add(new Option('제외','off'));
+  select.value = ['required','required','optional','off'][i];
+  label.append(name,select);
+  settings.append(label);
+  return select;
+});
+function updateCampaignExample(){
+  const lang = previewLanguage.value;
+  const [title,...fields] = campaignExample[lang];
+  previewSheet.lang = lang;
+  previewSheet.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const heading = document.createElement('strong');
+  heading.textContent = title;
+  previewSheet.replaceChildren(heading);
+  choices.forEach((select,i)=>{
+    if(select.value === 'off') return;
+    const field = document.createElement('div');
+    field.textContent = fields[i];
+    if(select.value === 'required'){
+      const star = document.createElement('b');
+      star.textContent = ' *';
+      field.append(star);
+    }
+    previewSheet.append(field);
+  });
+}
+document.querySelector('.form-demo').addEventListener('change',updateCampaignExample);
+updateCampaignExample();
+const phrases = {
+  en:['Can I visit next Friday?', 'Yes, we have a slot at 10 AM.'],
+  ja:['来週の金曜日に伺えますか？', 'はい、午前10時にご予約いただけます。'],
+  th:['วันศุกร์หน้าเข้าพบคุณหมอได้ไหมคะ', 'ได้ค่ะ นัดเวลา 10 โมงเช้าได้ค่ะ'],
+  vi:['Thứ Sáu tuần sau tôi đến khám được không?', 'Được ạ, bạn có thể đặt lịch lúc 10 giờ sáng.']
+};
+const languages = document.querySelectorAll('.languages button');
+languages.forEach(button=>button.addEventListener('click',()=>{
+  languages.forEach(option=>option.setAttribute('aria-pressed', String(button===option)));
+  document.querySelectorAll('.bubble [lang]').forEach((line,i)=>{
+    line.lang=button.lang;
+    line.textContent=phrases[button.lang][i];
+  });
+}));
+function reveal(hash){
+  const item=document.getElementById(hash.slice(1));
+  if(item instanceof HTMLDetailsElement){item.open=true;item.scrollIntoView();}
+}
+document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',()=>reveal(link.hash)));
+window.addEventListener('hashchange',()=>reveal(location.hash));
+reveal(location.hash);
+</script>
+</body>
+</html>

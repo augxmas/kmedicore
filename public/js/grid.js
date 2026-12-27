@@ -48,7 +48,7 @@ class DataGrid {
   // 저장된 순서대로 컬럼 키 배열 반환 (저장 안 된 새 컬럼은 끝에 추가)
   _columnOrder() {
     const allKeys = this.columns.map(c => c.key);
-    if (!this.gridId) return allKeys;
+    if (this.supervisorColumns || !this.gridId) return allKeys;
     let saved = [];
     try { saved = JSON.parse(localStorage.getItem('grid_order_' + this.gridId) || '[]'); } catch {}
     const ordered = (Array.isArray(saved) ? saved : []).filter(k => allKeys.includes(k));
@@ -65,26 +65,6 @@ class DataGrid {
     this.columns.forEach(c => { map[c.key] = c; });
     return this._columnOrder().filter(k => !this.hiddenCols.has(k)).map(k => map[k]);
   }
-  // 틀고정 정보: { keys: Set<frozenKey>, lefts: {key: pxOffset}, lastKey }
-  _freezeInfo() {
-    const vis = this._visibleColumns();
-    const info = { keys: new Set(), lefts: {}, lastKey: null };
-    if (!this.frozenKey) return info;
-    const parseW = (w) => {
-      if (!w) return 100;  // 폭 미지정 시 기본값
-      const m = String(w).match(/(\d+)/);
-      return m ? parseInt(m[1]) : 100;
-    };
-    let offset = 0;
-    for (const c of vis) {
-      info.keys.add(c.key);
-      info.lefts[c.key] = offset;
-      info.lastKey = c.key;
-      if (c.key === this.frozenKey) break;
-      offset += parseW(this._widthOf(c));
-    }
-    return info;
-  }
   _alignOf(col) {
     return this.alignMap[col.key] || col.align || 'center';
   }
@@ -98,16 +78,10 @@ class DataGrid {
       localStorage.setItem(wKey, JSON.stringify(this.widthMap));
     } catch {}
   }
-  _applyFreezeStyles(cell, col, info, isHeader) {
-    if (!info.keys.has(col.key)) return;
-    cell.classList.add('frozen-col');
-    cell.style.left = info.lefts[col.key] + 'px';
-    if (col.key === info.lastKey) cell.classList.add('frozen-last');
-    if (isHeader) cell.classList.add('frozen-th');
-  }
 
   // ── 렌더링 ──────────────────────────────────────────────────
   _render() {
+    this.table?.freezeObserver?.disconnect();
     this.container.innerHTML = '';
     // Table wrapper
     const wrap = document.createElement('div');
@@ -120,16 +94,22 @@ class DataGrid {
     // Header
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    const freezeInfo = this._freezeInfo();
-    for (const col of this._visibleColumns()) {
+    const visible = this._visibleColumns();
+    this.frozenCount = this.supervisorColumns
+      ? frozenColumnCount(visible)
+      : visible.findIndex(c => c.key === this.frozenKey) + 1;
+    for (const col of visible) {
       const th = document.createElement('th');
-      th.innerHTML = `${col.label}<span class="sort-icon"><span class="sort-icon-asc">▲</span><span class="sort-icon-desc">▼</span></span>`;
+      if (col.sortable === false) {
+        th.textContent = col.label;
+        th.style.cursor = 'default';
+      } else {
+        th.addEventListener('click', () => this._onSort(col.key, th));
+        th.innerHTML = `${col.label}<span class="sort-icon"><span class="sort-icon-asc">▲</span><span class="sort-icon-desc">▼</span></span>`;
+      }
       const w = this._widthOf(col);
       if (w) th.style.width = w;
-      th.style.textAlign = 'center';  // 헤더는 항상 가운데 정렬
       th.dataset.key = col.key;
-      th.addEventListener('click', () => this._onSort(col.key, th));
-      this._applyFreezeStyles(th, col, freezeInfo, true);
       // 폭 조정 핸들
       const resizer = document.createElement('div');
       resizer.className = 'col-resizer';
@@ -147,6 +127,7 @@ class DataGrid {
     table.appendChild(tbody);
     wrap.appendChild(table);
     this.container.appendChild(wrap);
+    freezeGridColumns(table, this.frozenCount);
 
     // Footer
     const footer = document.createElement('div');
@@ -260,12 +241,12 @@ class DataGrid {
       return;
     }
 
-    const bodyFreezeInfo = this._freezeInfo();
+    const visible = this._visibleColumns();
     for (const row of this.data) {
       const tr = document.createElement('tr');
       if (row._subtotal) tr.classList.add('subtotal-row');
       tr.dataset.id = row.id || '';
-      for (const col of this._visibleColumns()) {
+      for (const col of visible) {
         const td = document.createElement('td');
         td.style.textAlign = this._alignOf(col);
         const raw = row[col.key];
@@ -279,7 +260,6 @@ class DataGrid {
         } else {
           td.textContent = raw !== null && raw !== undefined ? raw : '';
         }
-        this._applyFreezeStyles(td, col, bodyFreezeInfo, false);
         tr.appendChild(td);
       }
       if (!row._subtotal) {
@@ -293,6 +273,7 @@ class DataGrid {
       }
       this.tbody.appendChild(tr);
     }
+    freezeGridColumns(this.table, this.frozenCount);
   }
 
   // ── 페이지네이션 ────────────────────────────────────────────
@@ -365,16 +346,83 @@ class DataGrid {
   }
 
   // ── 컬럼조정 외부 트리거 ─────────────────────────────────────
+  applySupervisorColumns(settings) {
+    const definitions = new Map(this.columns.map(c => [c.key, c]));
+    this.columns = settings.map(({ key, align, frozen }) => ({ ...definitions.get(key), align, frozen }));
+    this.supervisorColumns = true;
+    this.hiddenCols = new Set(settings.filter(c => !c.visible).map(c => c.key));
+    this._applyVisibility();
+  }
+
   openColumnPicker() { this._openColumnPicker(); }
   bindColumnPickerButton(elOrSelector) {
     const el = typeof elOrSelector === 'string' ? document.querySelector(elOrSelector) : elOrSelector;
     if (!el) return;
-    el.addEventListener('click', () => this._openColumnPicker());
+    const toolbar = el.closest('.toolbar') || el.parentElement;
+    this.filterSearch = toolbar.querySelector('button[id$="SearchBtn"], #searchBtn');
+    this.columnFilters = new Map();
+    if (typeof dashboardFilters !== 'undefined') {
+      toolbar.querySelectorAll('[data-extra-filter]').forEach(field => field.remove());
+      dashboardFilters.create(this, toolbar);
+      const reset = toolbar.querySelector('button[id$="ResetBtn"], #resetBtn');
+      if (reset) {
+        toolbar._filterListener?.abort();
+        toolbar._filterListener = new AbortController();
+        reset.addEventListener('click', () => {
+          for (const input of this.filterInputs) if (input.parentElement.dataset.extraFilter) input.value = '';
+        }, { capture:true, signal:toolbar._filterListener.signal });
+      }
+    }
+    this.filterInputs = [...toolbar.querySelectorAll('input[id], select[id]')]
+      .filter(input => input.parentElement.querySelector('label'));
+    this.defaultHiddenFilters = [];
+    if (typeof dashboardFilters !== 'undefined') {
+      for (const input of this.filterInputs) {
+        const extra = input.parentElement.dataset.extraFilter;
+        if (extra) this.defaultHiddenFilters.push(input.id);
+        const key = extra || dashboardFilters.native[input.id];
+        if (key && this.columns.some(c => c.key === key && !c.hideInPicker)) this.columnFilters.set(key, input);
+      }
+    }
+    this.otherFilters = this.filterInputs.filter(input => ![...this.columnFilters.values()].includes(input));
+    const oldKey = 'grid_filters_' + (window.GRID_USER_ID || 'anon') + '_' + this.gridId;
+    this.filterKey = window.GRID_FILTER_USER ? 'grid_filters_' + window.GRID_FILTER_USER + '_' + this.gridId : oldKey;
+    let saved;
+    try {
+      saved = JSON.parse(localStorage.getItem(this.filterKey));
+      if (!Array.isArray(saved)) {
+        const previous = JSON.parse(localStorage.getItem(oldKey));
+        if (Array.isArray(previous)) saved = previous.concat(this.defaultHiddenFilters);
+      }
+    } catch {}
+    this._setFilters(Array.isArray(saved) ? saved : this.defaultHiddenFilters, false);
+    el.onclick = () => this._openColumnPicker();
+  }
+
+  _setFilters(hidden, save = true) {
+    if (!this.filterInputs) return;
+    let cleared = false;
+    for (const input of this.filterInputs) {
+      const hide = hidden.includes(input.id);
+      if (hide && !input.parentElement.hidden) cleared = true;
+      input.parentElement.hidden = hide;
+      if (hide) input.value = '';
+    }
+    if (save) {
+      try { localStorage.setItem(this.filterKey, JSON.stringify(hidden)); } catch {}
+      if (cleared) this.filterSearch?.click();
+    }
   }
 
   // ── 검색 ───────────────────────────────────────────────────
   search(params) {
-    this.searchParams = params;
+    this.searchParams = { ...params };
+    for (const input of this.filterInputs || []) {
+      const key = input.parentElement.dataset.extraFilter;
+      if (key && !input.parentElement.hidden && input.value.trim()) {
+        this.searchParams['filter_' + key] = input.value.trim();
+      }
+    }
     this.currentPage  = 1;
     this.load();
   }
@@ -394,7 +442,7 @@ class DataGrid {
   }
 
   // ── 컬럼조정 모달 (체크박스 + 드래그 순서 변경) ───────────
-  _openColumnPicker() {
+  _openColumnPicker(scrollTop = 0) {
     const ov = document.createElement('div');
     ov.className = 'overlay visible';
     ov.style.zIndex = '9800';
@@ -424,43 +472,65 @@ class DataGrid {
       const isFrozen = (k === currentFreeze);
       const lockBg = isFrozen ? 'background:#fef9c3;color:#a16207;border-color:#facc15' : 'background:#fff;color:var(--gray-400)';
       const cur = this._alignOf(c);
-      return `<label class="col-picker-item" draggable="true" data-col-key="${c.key}"
-                style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--gray-200);border-radius:6px;background:#fff;cursor:grab">
+      const filter = this.columnFilters?.get(c.key);
+      return `<div class="col-picker-item" draggable="true" data-col-key="${c.key}"
+                style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 10px;border:1px solid var(--gray-200);border-radius:6px;background:#fff;cursor:grab">
          <span style="color:var(--gray-400);cursor:grab;user-select:none" title="드래그하여 순서 변경">⋮⋮</span>
-         <input type="checkbox" data-col-key="${c.key}" ${!this.hiddenCols.has(c.key) ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--primary)">
-         <span style="font-size:13px">${labelOf(c)}</span>
-         <span style="font-size:11px;color:var(--gray-400);font-family:monospace">${c.key}</span>
-         <span style="margin-left:auto;display:inline-flex;gap:2px">${alignBtn(c.key,'left',cur)}${alignBtn(c.key,'center',cur)}${alignBtn(c.key,'right',cur)}</span>
+         <label style="display:flex;align-items:center;gap:6px;font-size:13px;flex:1;min-width:105px">
+           <input type="checkbox" data-col-key="${c.key}" ${!this.hiddenCols.has(c.key) ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--primary)">
+           ${labelOf(c)}
+         </label>
+         ${filter ? `<label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
+           <input type="checkbox" data-filter-id="${filter.id}" ${filter.parentElement.hidden ? '' : 'checked'}> 조회조건</label>` : ''}
+         <span style="display:inline-flex;gap:2px">${alignBtn(c.key,'left',cur)}${alignBtn(c.key,'center',cur)}${alignBtn(c.key,'right',cur)}</span>
          <button type="button" data-freeze-key="${c.key}"
            title="${isFrozen ? '틀고정 해제' : '이 컬럼까지 좌측 틀고정'}"
            style="border:1px solid var(--gray-200);border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;min-width:64px;text-align:center;white-space:nowrap;${lockBg}">${isFrozen ? '🔒 고정됨' : '🔒 고정'}</button>
-       </label>`;
+       </div>`;
     }).join('');
     ov.innerHTML = `
-      <div class="overlay-dialog" style="max-width:480px;width:95%;display:flex;flex-direction:column;overflow:hidden">
+      <div class="overlay-dialog" role="dialog" aria-label="컬럼 조정" style="max-width:600px;width:95%;max-height:min(90dvh,100%);display:flex;flex-direction:column;overflow:hidden">
         <div class="overlay-header" style="background:var(--primary);border-bottom:none;justify-content:center;position:relative;flex-shrink:0">
           <span class="overlay-title" style="color:#fff">컬럼 조정</span>
           <button class="overlay-close" style="position:absolute;right:20px;color:rgba(255,255,255,.85)">✕</button>
         </div>
-        <div class="overlay-body" style="flex:1;min-height:0;overflow-y:auto;padding:16px 20px">
+        <div class="overlay-body" style="flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 20px">
+          ${this.otherFilters?.length ? `
+            <fieldset style="border:1px solid var(--gray-200);padding:12px;border-radius:8px;margin:0 0 14px;font-size:13px">
+              <legend>조회조건</legend>
+              <div style="display:flex;flex-wrap:wrap;gap:10px 16px">
+                ${this.otherFilters.map(input => `<label><input type="checkbox" data-filter-id="${input.id}"
+                  ${input.parentElement.hidden ? '' : 'checked'}> ${input.parentElement.querySelector('label').textContent}</label>`).join('')}
+              </div>
+            </fieldset>` : ''}
           <div style="font-size:12px;color:var(--gray-500);margin-bottom:10px">
-            표시할 컬럼을 선택하고 <strong>⋮⋮ 핸들</strong>을 잡아 끌어서 순서를 바꿀 수 있습니다. 변경사항은 자동 저장됩니다.
+            왼쪽에서 표시할 컬럼을, <strong>조회조건</strong>에서 검색할 항목을 선택하세요. ⋮⋮로 순서를 바꿀 수 있으며 변경사항은 자동 저장됩니다.
           </div>
           <div id="colPickerList" style="display:flex;flex-direction:column;gap:6px">${itemsHtml}</div>
         </div>
-        <div class="overlay-footer" style="flex-shrink:0;justify-content:space-between">
+        <div class="overlay-footer" style="flex-shrink:0;flex-wrap:wrap;justify-content:space-between">
           <div style="display:flex;gap:6px">
             <button class="btn btn-ghost btn-sm" data-act="all">전체 선택</button>
             <button class="btn btn-ghost btn-sm" data-act="none">전체 해제</button>
           </div>
-          <button class="btn btn-primary btn-sm" data-act="reset">기본값 (순서·표시 초기화)</button>
+          <button class="btn btn-primary btn-sm" data-act="reset">기본값으로 초기화</button>
         </div>
       </div>
     `;
     document.body.appendChild(ov);
 
     const list = ov.querySelector('#colPickerList');
-    const close = () => ov.remove();
+    const body = ov.querySelector('.overlay-body');
+    body.scrollTop = scrollTop;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const close = () => {
+      document.body.style.overflow = previousOverflow;
+      ov.remove();
+    };
+    const filters = [...ov.querySelectorAll('[data-filter-id]')];
+    filters.forEach(cb => cb.onchange = () =>
+      this._setFilters(filters.filter(x => !x.checked).map(x => x.dataset.filterId)));
     ov.querySelector('.overlay-close').addEventListener('click', close);
     ov.addEventListener('click', e => { if (e.target === ov) close(); });
 
@@ -482,6 +552,7 @@ class DataGrid {
     ov.querySelector('[data-act="all"]').addEventListener('click',   () => setAll(true));
     ov.querySelector('[data-act="none"]').addEventListener('click',  () => setAll(false));
     ov.querySelector('[data-act="reset"]').addEventListener('click', () => {
+      this._setFilters(this.defaultHiddenFilters || []);
       this.hiddenCols.clear();
       this.frozenKey = null;
       this.alignMap = {};
@@ -508,9 +579,10 @@ class DataGrid {
           if (this.frozenKey) localStorage.setItem('grid_freeze_' + this.gridId, this.frozenKey);
           else localStorage.removeItem('grid_freeze_' + this.gridId);
         } catch {}
+        const offset = body.scrollTop;
         close();
         this._applyVisibility();
-        this._openColumnPicker();
+        this._openColumnPicker(offset);
       });
     });
 
@@ -523,9 +595,10 @@ class DataGrid {
         const a = btn.dataset.align;
         this.alignMap[k] = a;
         if (this.gridId) try { localStorage.setItem('grid_align_' + this.gridId, JSON.stringify(this.alignMap)); } catch {}
+        const offset = body.scrollTop;
         close();
         this._applyVisibility();
-        this._openColumnPicker();
+        this._openColumnPicker(offset);
       });
     });
 

@@ -1,0 +1,170 @@
+﻿/* 목록 탭에서만 상단 영역과 페이지 이동 버튼을 제외한 높이를 표에 배분한다. */
+body.dashboard,
+body:has(
+  main.wrap .supervisor-grid-card,
+  .tab-content.active > .supervisor-grid-card,
+  #tab-advertisers.active .table-wrap
+) {
+  display: flex;
+  flex-direction: column;
+  max-height: 100dvh;
+
+  & > :is(header, nav),
+  & .stat-block,
+  & .toolbar,
+  & .grid-footer {
+    flex-shrink: 0;
+  }
+
+  & > :is(.container, main.wrap),
+  & .container > .card,
+  & .container :is(.tab-content, .surveys-sub, .settle-sub, .consult-sub).active,
+  & #tab-advertisers > .card,
+  & .supervisor-grid-card,
+  & .hospital-grid-body,
+  & .container div:has(> .table-wrap) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* 조회 조건이 화면보다 길어져도 표와 하단 버튼을 잘라내지 않는다. */
+  & .supervisor-grid-card {
+    overflow: visible;
+  }
+  & .supervisor-grid-card .table-wrap {
+    border-radius: 11px;
+  }
+  & :is(.supervisor-grid-card, .active) .table-wrap,
+  & #resourceGrid {
+    overflow: auto;
+    max-height: none;
+    min-height: 100px;
+  }
+
+  /* 통계 카드가 여러 줄로 늘어나 결과 목록을 밀어내지 않도록 한다. */
+  & .stat-block .status-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  @media (max-height: 740px), (max-width: 768px) {
+    & .container:has(> .stat-block) {
+      padding-block: 10px;
+    }
+    & .stat-card, & .grid-footer {
+      padding-block: 6px;
+    }
+  }
+
+}
+
+/* 관리자·병원 대시보드는 목록이 로드되기 전부터 탭과 조회 영역을 유지한다. */
+body.dashboard {
+  height: 100dvh;
+}
+.dashboard .tab-nav[data-tab-group] {
+  flex: none;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.dashboard .tab-nav-main,
+.dashboard .tab-config-btn {
+  flex: none;
+}
+.dashboard #statBar {
+  max-height: 22dvh;
+  overflow: auto;
+}
+.dashboard .toolbar,
+.dashboard .sch-toolbar,
+.dashboard #resourceUploadForm {
+  flex: none;
+  max-height: 24dvh;
+  overflow: auto;
+}
+.dashboard #campaignChannelList,
+.dashboard #consulttab-chat > div,
+.dashboard #schBody {
+  min-height: 0;
+  overflow: auto;
+}
+.dashboard #calendarRoot,
+.dashboard .sch-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* 달력은 날짜 라벨과 시간 축이 같은 스크롤 영역을 사용한다. */
+.dashboard #schBody :is(.sch-month, .sch-grid, .sch-cols) {
+  overflow: visible;
+}
+.dashboard #schBody .sch-month { min-width: 560px; }
+.dashboard #schBody .sch-grid { min-width: min-content; }
+.dashboard #schBody :is(.sch-mh, .sch-colhd, .sch-gutter > :first-child) {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.dashboard #schBody .sch-gutter {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+}
+.dashboard #schBody .sch-gutter > :first-child { background: var(--gray-50); }
+
+@media (max-height: 800px), (max-width: 768px) {
+  .dashboard #statBar { max-height: 16dvh; padding-block: 6px; }
+  .dashboard #statBlock { margin-bottom: 8px; }
+  .dashboard .stat-block-header { padding-block: 5px; }
+  .dashboard .toolbar, .dashboard #resourceUploadForm {
+    max-height: 20dvh;
+    padding-block: 10px;
+  }
+  .dashboard .grid-footer {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .dashboard .grid-footer > * { flex: none; }
+}
+@media (max-height: 650px) {
+  .dashboard > .header, .dashboard .header-info {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .dashboard .header-info > * { flex: none; }
+  .dashboard .tab-btn { padding-block: 7px; }
+  .dashboard .tab-nav[data-tab-group$="-sub"] { margin-top: 4px; }
+  .dashboard #statBar { max-height: 12dvh; }
+  .dashboard .toolbar { max-height: 16dvh; }
+}
+
+/* 데이터 정렬과 관계없이 헤더 라벨 자체를 열 중앙에 둔다. */
+table thead th {
+  text-align: center;
+}
+table.data-table thead th,
+.supervisor-grid-card table.data-table thead th {
+  padding-inline: 20px;
+}
+.supervisor-grid-card table.data-table thead th.frozen-last {
+  border-right: 0;
+  box-shadow: inset -2px 0 var(--gray-400), 6px 0 8px -4px rgba(0,0,0,.12);
+}
+table.data-table thead th .sort-icon {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  line-height: 1;
+  font-size: 10px;
+}
+
+#resourceGrid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}

@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
   <link rel="shortcut icon" href="/favicon.ico">
+  <script>if (/^\/admin(?:\/|$)/i.test(location.pathname)) document.documentElement.dataset.theme = 'admin';</script>
   <link rel="stylesheet" href="/css/common.css">
   <style>
     .container { width: 90%; max-width: none; }
@@ -48,7 +49,7 @@
       cursor: pointer;
       transition: all .14s;
     }
-    .stat-block-toggle:hover { background: #eff6ff; color: var(--primary); border-color: var(--primary); }
+    .stat-block-toggle:hover { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
     .stat-block-toggle-icon { transition: transform .2s; }
     .stat-block.collapsed .stat-block-toggle-icon { transform: rotate(180deg); }
     .stat-block.collapsed .status-bar { display: none !important; }
@@ -60,7 +61,7 @@
       cursor:pointer; transition:all .15s; user-select:none;
     }
     .stat-card:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.12); border-color:var(--primary); }
-    .stat-card.active { border-color:var(--primary); background:#eff6ff; }
+    .stat-card.active { border-color:var(--primary); background:var(--primary-soft); }
     .stat-card .num { font-size:26px; font-weight:800; color:var(--primary); }
     .stat-card .lbl { font-size:12px; color:var(--gray-500); margin-top:4px; }
     .stat-card.s-입금전   .num { color:#92400e; }
@@ -143,13 +144,13 @@
       padding:12px;
       border:1px dashed #93c5fd;
       border-radius:8px;
-      background:#eff6ff;
+      background:var(--primary-soft);
     }
     .campaign-preview-hidden-title {
       margin-bottom:8px;
       font-size:12px;
       font-weight:800;
-      color:#1d4ed8;
+      color:var(--primary-d);
     }
     .campaign-preview-hidden-list {
       display:grid;
@@ -184,8 +185,8 @@
     }
     #campaignFormPreviewOverlay .overlay-header {
       flex:0 0 auto;
-      background:#2563eb;
-      border-bottom-color:#1d4ed8;
+      background:var(--primary);
+      border-bottom-color:var(--primary-d);
       justify-content:center;
       text-align:center;
     }
@@ -239,8 +240,8 @@
     }
     .channel-choice:has(input:checked) {
       border-color:var(--primary);
-      background:#eff6ff;
-      color:#1d4ed8;
+      background:var(--primary-soft);
+      color:var(--primary-d);
     }
     .channel-master-grid {
       display:grid;
@@ -271,7 +272,34 @@
       color:var(--gray-500);
       line-height:1.5;
     }
+    .grid-filter-fields { flex-wrap:wrap; max-width:100%; }
+    .grid-filter-fields:not(:has(> div:not([hidden]))) { display:none; }
+    [data-extra-filter] input, [data-extra-filter] select { width:150px; }
+    #staffPatientsOverlay [data-extra-filter] label { display:block; font-size:12px; margin-bottom:4px; }
+    #staffPatientsOverlay [data-extra-filter] :is(input,select) { padding:6px 10px; border:1px solid var(--gray-300); border-radius:6px; }
+    #campaignBell b { background:#dc2626;color:#fff;border-radius:12px;padding:2px 6px; }
+    #campaignAlerts { position:absolute;right:0;top:calc(100% + 10px);width:min(355px,88vw);max-height:55vh;overflow:auto;
+      border:1px solid var(--gray-200);border-radius:12px;background:white;color:#334155;box-shadow:0 10px 30px #0002;overflow-wrap:anywhere; }
+    #campaignAlerts :is(div,p) { padding:14px;border-bottom:1px solid var(--gray-200); }
+    #campaignAlerts strong { display:block;color:var(--primary);margin-bottom:5px; }
+    #campaignAlerts small { display:block;color:#64748b;margin-top:5px; }
+    @media(max-width:720px) { #campaignAlerts { position:fixed;top:100px;right:12px; } }
+    #hdrHospital {
+      min-width: 130px; max-width: 240px; height: 34px; padding: 0 8px;
+      border: 1px solid var(--gray-300); border-radius: 6px; background: white;
+      color: var(--primary); font: inherit; font-weight: 600; cursor: pointer;
+    }
+    #doctorAlerts button {display:block;width:100%;padding:12px 14px;background:var(--primary-soft);border:0;border-bottom:1px solid var(--gray-200);color:var(--primary);text-align:left;cursor:pointer;font-weight:600}
+    #doctorAlerts button:hover {text-decoration:underline}
+    #consultAlert[hidden] {display:none}
+    #consultAlert {width:100%;background:var(--primary-soft);color:var(--primary);padding:14px;border:0;text-align:left;font-weight:700;cursor:pointer}
+    #consultAlert::after {content:'상담 보기 ›';float:right;font-weight:500}
+    #consultAlert:hover {text-decoration:underline}
+    #hdrHospital:disabled { color: var(--gray-500); cursor: default; }
     @media (max-width: 720px) {
+      .header { height: auto; min-height: 60px; padding: 8px 12px; flex-wrap: wrap; gap: 6px; }
+      .header-info { flex-wrap: wrap; gap: 8px; }
+      #hdrLastLogin:empty { display: none; }
       .collect-option-top { align-items:flex-start; flex-direction:column; }
       .collect-option-fields { grid-template-columns:1fr; }
       .campaign-preview-hidden-item { grid-template-columns:1fr; }
@@ -282,7 +310,7 @@
       padding:16px; cursor:pointer; transition:all .15s;
     }
     .adtype-card:hover { border-color:var(--primary); }
-    .adtype-card.selected { border-color:var(--primary); background:#eff6ff; }
+    .adtype-card.selected { border-color:var(--primary); background:var(--primary-soft); }
     .adtype-card input[type=checkbox] { display:none; }
     .adtype-card .icon { font-size:24px; margin-bottom:8px; display:block; }
     .adtype-card .name { font-weight:700; font-size:14px; margin-bottom:4px; }
@@ -293,7 +321,7 @@
       text-align:center; cursor:pointer; transition:border-color .15s,background .15s,color .15s;
     }
     .localized-image-drop:hover, .localized-image-drop.is-over {
-      border-color:var(--primary); background:#eff6ff; color:#1d4ed8;
+      border-color:var(--primary); background:var(--primary-soft); color:var(--primary-d);
     }
     .localized-image-drop.has-file { border-style:solid; border-color:var(--success); color:var(--success); }
     .localized-image-drop-title { display:block; font-size:13px; font-weight:800; }
@@ -304,25 +332,71 @@
     .resource-grid td { padding:9px; border-bottom:1px solid var(--gray-100); vertical-align:middle; }
     .resource-thumb { width:72px; height:54px; object-fit:cover; border-radius:6px; border:1px solid var(--gray-200); background:#f8fafc; }
     .resource-tags { display:flex; flex-wrap:wrap; gap:4px; }
-    .resource-tag { padding:2px 6px; border-radius:10px; background:#eff6ff; color:#1d4ed8; font-size:10px; }
+    .resource-tag { padding:2px 6px; border-radius:10px; background:var(--primary-soft); color:var(--primary-d); font-size:10px; }
     .resource-upload-drop { min-height:76px; display:flex; align-items:center; justify-content:center; padding:10px; border:2px dashed var(--gray-300); border-radius:8px; background:#fff; text-align:center; color:var(--gray-500); cursor:pointer; transition:.15s; }
-    .resource-upload-drop:hover, .resource-upload-drop.is-over { border-color:var(--primary); background:#eff6ff; color:#1d4ed8; }
+    .resource-upload-drop:hover, .resource-upload-drop.is-over { border-color:var(--primary); background:var(--primary-soft); color:var(--primary-d); }
     .resource-upload-drop.has-file { border-style:solid; border-color:var(--success); color:var(--success); }
     .resource-tag-editor { min-height:44px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 8px; border:1px solid var(--gray-300); border-radius:6px; background:#fff; }
-    .resource-tag-editor:focus-within { border-color:var(--primary); box-shadow:0 0 0 2px rgba(37,99,235,.1); }
-    .resource-tag-chip { display:inline-flex; align-items:center; gap:5px; padding:4px 8px; border-radius:14px; background:#e0e7ff; color:#3730a3; font-size:11px; font-weight:700; }
+    .resource-tag-editor:focus-within { border-color:var(--primary); box-shadow:0 0 0 2px rgba(var(--primary-rgb),.1); }
+    .resource-tag-chip { display:inline-flex; align-items:center; gap:5px; padding:4px 8px; border-radius:14px; background:var(--primary-gradient-end); color:#3730a3; font-size:11px; font-weight:700; }
     .resource-tag-chip button { padding:0; border:0; background:transparent; color:#6366f1; cursor:pointer; font-size:13px; line-height:1; }
     .resource-tag-input { flex:1; min-width:90px; border:0; outline:0; padding:4px; font-size:12px; background:transparent; }
   </style>
+  <link rel="stylesheet" href="/css/grid-viewport.css?v=dashboard2">
+  <style>
+    table.data-table thead th .sort-icon { display: none; }
+    #gridContainer .data-table :is(th, td) { white-space: nowrap; padding-inline: 8px; }
+    #noticeOverlay .nt-layout { display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start; }
+    .nt-popup-settings { display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 7px;font-size:13px;color:#334155; }
+    .nt-popup-settings label,.nt-popup-settings .nt-dates { display:flex;gap:6px;align-items:center;white-space:nowrap; }
+    .nt-popup-settings .nt-dates { flex-wrap:wrap; }
+    .sv-language-row {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+    #svLanguages label {display:flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid var(--gray-200);border-radius:6px;cursor:pointer;font-size:13px}
+    #svLanguages label:has(:checked) {border-color:var(--primary);color:var(--primary)}
+    #sv_preview,#sv_viewContent {overflow-wrap:anywhere}
+    #ntPosition { display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px; }
+    .nt-popup-settings .form-check { cursor:pointer;margin:0; }
+    .nt-popup-settings input[type=date] { font:inherit;padding:6px;border:1px solid var(--gray-300);border-radius:6px;max-width:100%;background:white;color:inherit; }
+    #ntPeriodClear { background:transparent;border:0;cursor:pointer;color:var(--primary);font-size:12px;text-decoration:underline; }
+    #ntLive { position:sticky;top:0;border:1px solid var(--gray-200);border-radius:10px;overflow:hidden;background:white; }
+    #ntLiveHead { display:flex;justify-content:space-between;align-items:center;padding:14px 14px 8px;font-size:14px; }
+    #ntLiveStatus { font-size:12px;color:#475569; }
+    #ntRetry[hidden] { display:none; }
+    #ntLiveTabs { display:flex;gap:6px;flex-wrap:wrap;padding:6px 14px 14px; }
+    #ntLiveTabs button { background:white;border:1px solid #cbd5e1;padding:6px 9px;border-radius:6px;color:#334155;font-size:13px;cursor:pointer; }
+    #ntLiveTabs [aria-pressed=true] { background:var(--primary);color:white;border-color:var(--primary); }
+    #ntLiveFrame { width:100%;height:clamp(260px,48vh,560px);display:block;border:0;border-top:1px solid var(--gray-200); }
+    @media(max-width:900px){ #noticeOverlay .nt-layout { grid-template-columns:minmax(0,1fr); } #ntLive { position:static; } }
+    #ciGridContainer .data-table { table-layout:fixed; }
+    #ciGridContainer .data-table :is(th, td) { white-space:nowrap; padding-inline:7px; }
+    #ciGridContainer .data-table td:not(.no-data) { overflow:hidden; text-overflow:ellipsis; }
+    #ciGridContainer :is(.note-cell, .patient-id-cell) { vertical-align:middle; }
+    #ciGridContainer .ci-campaign { display:block; overflow:hidden; text-overflow:ellipsis; }
+    #gridContainer .campaign-id, #ciGridContainer .campaign-id { margin-left: 8px; font: 11px monospace; color: var(--gray-400); }
+  </style>
+  <link rel="stylesheet" href="/css/survey-choices.css">
+  <script src="/js/survey-choices.js?v=country-first-1"></script>
+  <script src="/js/survey-memo.js"></script>
+  <script src="/js/patients.js?v=patient-id-1"></script>
+  <link rel="stylesheet" href="/css/patients.css?v=cell-1">
 </head>
-<body>
+<body class="dashboard">
 <!-- Header -->
 <header class="header">
   <a class="header-logo" id="hdrLogo" href="/dashboard">병원 CRM 시스템</a>
   <div class="header-info">
+    <select id="hdrHospital" aria-label="현재 관리 병원" hidden disabled></select>
     <span class="company" id="hdrCompany"></span>
     <span class="username" id="hdrName"></span>
     <span class="last-login" id="hdrLastLogin"></span>
+    <div style="position:relative">
+      <button type="button" class="btn btn-ghost btn-sm" id="campaignBell" aria-controls="campaignAlerts" aria-expanded="false" title="상담 요청 및 캠페인 상태 알림">🔔 알림 <b hidden aria-live="polite"></b></button>
+      <aside id="campaignAlerts" aria-label="알림 목록" hidden>
+        <section id="doctorAlerts"></section>
+        <button type="button" id="consultAlert" hidden></button>
+        <section id="campaignAlertList"><p>새로운 캠페인 상태 변경이 없습니다.</p></section>
+      </aside>
+    </div>
     <button class="btn btn-ghost btn-sm" id="profileBtn" title="내 정보 수정" style="font-size:18px;padding:4px 10px">⚙️</button>
     <button class="btn btn-ghost btn-sm" id="logoutBtn">로그아웃</button>
   </div>
@@ -722,7 +796,7 @@
             <button class="btn btn-ghost btn-sm" id="surveyResetBtn">초기화</button>
           </div>
           <div class="toolbar-group" style="margin-left:auto">
-            <button class="btn btn-primary btn-sm" id="surveyNewBtn">+ 문진 등록</button>
+            <button class="btn btn-primary btn-sm" id="surveyNewBtn" style="display:none">+ 문진 등록</button>
             <button class="btn btn-ghost btn-sm" id="surveyColPickerBtn" title="컬럼 조정">⚙ 컬럼조정</button>
           </div>
         </div>
@@ -733,7 +807,7 @@
       <div class="surveys-sub" id="surveytab-customers">
         <div class="toolbar">
           <div class="toolbar-group">
-            <div><label>이메일 검색</label><input type="text" id="svCustKeyword" placeholder="이메일"></div>
+            <div><label>이름·이메일 검색</label><input type="text" id="svCustKeyword" placeholder="이름 또는 이메일"></div>
           </div>
           <div class="toolbar-group">
             <button class="btn btn-primary btn-sm" id="svCustSearchBtn">🔍 조회</button>
@@ -995,7 +1069,8 @@
               </div>
             </div>
             <div style="flex:1;overflow-y:auto;padding:12px;background:#fafafa" id="ccMsgs"></div>
-            <div style="font-size:11px;color:var(--gray-400);padding:2px 10px"> 💡 <b>@시스템</b> 으로 시작하면 시스템(LLM)에 질문합니다. 결과는 나만 보이며, [공유] 시 고객에게 전달됩니다.</div>
+            <section id="ccPlan" aria-live="polite" hidden style="padding:12px 16px;background:var(--primary-soft);border-top:1px solid var(--primary);font-size:13px;line-height:1.65;max-height:45%;overflow:auto"></section>
+            <div style="font-size:11px;color:var(--gray-400);padding:2px 10px"> 💡 <b>@시스템</b> 으로 시작하면 AI에 질문합니다. 답변은 직원에게만 보이며, 예약 변경과 환자 안내는 확인 후 진행됩니다.</div>
             <div style="display:flex;gap:8px;padding:6px 10px 8px;border-top:1px solid var(--gray-100)">
               <input type="text" class="form-control" id="ccInput" placeholder="메시지 입력 (시스템 질문은 @시스템 으로 시작)" style="flex:1" disabled>
               <button class="btn btn-ghost btn-sm" id="ccFileBtn" disabled>📎</button>
@@ -1014,7 +1089,7 @@
 <!-- 상담글 상세 오버레이 -->
 <div class="overlay" id="consultPostOverlay">
   <div class="overlay-dialog" style="max-width:680px;width:97%">
-    <div class="overlay-header" style="background:#2563eb;justify-content:center;position:relative"><span class="overlay-title" id="cpTitle" style="color:#fff">상담 상세</span><button class="overlay-close" data-cp-close style="position:absolute;right:14px;color:#fff">✕</button></div>
+    <div class="overlay-header" style="background:var(--primary);justify-content:center;position:relative"><span class="overlay-title" id="cpTitle" style="color:#fff">상담 상세</span><button class="overlay-close" data-cp-close style="position:absolute;right:14px;color:#fff">✕</button></div>
     <div class="overlay-body" id="cpBody" style="padding:18px 22px;max-height:70vh;overflow:auto"></div>
   </div>
 </div>
@@ -1022,7 +1097,7 @@
 <!-- 자료실 이미지 보기 -->
 <div class="overlay" id="campaignResourcePickerOverlay" style="z-index:9600">
   <div class="overlay-dialog" style="max-width:920px;width:96%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden">
-    <div class="overlay-header" style="flex:0 0 auto;position:relative;justify-content:center;background:#2563eb;color:#fff"><span class="overlay-title" style="color:#fff">자료실 이미지 선택</span><button class="overlay-close" id="campaignResourcePickerClose" style="position:absolute;right:18px;color:#fff">✕</button></div>
+    <div class="overlay-header" style="flex:0 0 auto;position:relative;justify-content:center;background:var(--primary);color:#fff"><span class="overlay-title" style="color:#fff">자료실 이미지 선택</span><button class="overlay-close" id="campaignResourcePickerClose" style="position:absolute;right:18px;color:#fff">✕</button></div>
     <div style="flex:0 0 auto;padding:12px 18px;border-bottom:1px solid var(--gray-200);display:flex;gap:8px"><input class="form-control" id="campaignResourcePickerSearch" placeholder="설명 또는 Tag 검색"><button class="btn btn-primary btn-sm" id="campaignResourcePickerSearchBtn">조회</button></div>
     <div class="overlay-body" id="campaignResourcePickerGrid" style="overflow-y:auto;min-height:0;flex:1;background:#f8fafc"></div>
     <div class="overlay-footer" style="flex:0 0 auto;justify-content:center"><button class="btn btn-ghost" id="campaignResourcePickerCancel">닫기</button></div>
@@ -1032,7 +1107,7 @@
 <!-- 자료실 이미지 보기 -->
 <div class="overlay" id="resourceViewOverlay">
   <div class="overlay-dialog" style="max-width:900px;width:96%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden">
-    <div class="overlay-header" style="flex:0 0 auto;position:relative;justify-content:center;background:#2563eb;color:#fff;border-bottom-color:#1d4ed8"><span class="overlay-title" style="color:#fff;text-align:center">자료실 이미지</span><button class="overlay-close" id="resourceViewClose" style="position:absolute;right:18px;color:#fff">✕</button></div>
+    <div class="overlay-header" style="flex:0 0 auto;position:relative;justify-content:center;background:var(--primary);color:#fff;border-bottom-color:var(--primary-d)"><span class="overlay-title" style="color:#fff;text-align:center">자료실 이미지</span><button class="overlay-close" id="resourceViewClose" style="position:absolute;right:18px;color:#fff">✕</button></div>
     <div class="overlay-body" style="overflow-y:auto;min-height:0;flex:1;text-align:center;background:#f8fafc"><img id="resourceViewImage" alt="자료실 이미지" style="max-width:100%;height:auto;object-fit:contain;border-radius:8px"><div id="resourceViewDimensions" style="margin-top:10px;font-size:12px;font-weight:700;color:var(--primary)">크기 확인 중...</div><div id="resourceViewDescription" style="margin-top:12px;text-align:left;white-space:pre-wrap;color:var(--gray-700)"></div></div>
     <div class="overlay-footer" style="flex:0 0 auto;justify-content:center"><button class="btn btn-outline" id="resourceViewCopy">URL 복사</button><button class="btn btn-ghost" id="resourceViewCloseBtn">닫기</button></div>
   </div>
@@ -1041,7 +1116,7 @@
 <!-- 자료실 이미지 관리 -->
 <div class="overlay" id="resourceManageOverlay">
   <div class="overlay-dialog" style="max-width:760px;width:96%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden">
-    <div class="overlay-header" style="flex:0 0 auto;position:relative;justify-content:center;background:#2563eb;color:#fff;border-bottom-color:#1d4ed8"><span class="overlay-title" style="color:#fff;text-align:center">자료실 이미지 수정</span><button class="overlay-close" id="resourceManageClose" style="position:absolute;right:18px;color:#fff">✕</button></div>
+    <div class="overlay-header" style="flex:0 0 auto;position:relative;justify-content:center;background:var(--primary);color:#fff;border-bottom-color:var(--primary-d)"><span class="overlay-title" style="color:#fff;text-align:center">자료실 이미지 수정</span><button class="overlay-close" id="resourceManageClose" style="position:absolute;right:18px;color:#fff">✕</button></div>
     <form id="resourceManageForm" enctype="multipart/form-data" style="display:flex;flex-direction:column;min-height:0;flex:1">
       <div class="overlay-body" style="overflow-y:auto;min-height:0;flex:1">
         <input type="hidden" id="resourceManageId">
@@ -1102,6 +1177,13 @@
       <button class="overlay-close" id="surveyViewClose">✕</button>
     </div>
     <div class="overlay-body" style="padding:0;background:#f3f4f6">
+      <div style="position:sticky;top:0;z-index:1;padding:14px 20px;background:white;border-bottom:1px solid var(--gray-200)">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <strong style="font-size:13px">언어별 미리보기</strong>
+          <div id="svViewTabs" class="sv-language-row" role="group" aria-label="작성자가 선택한 언어" style="margin:0"></div>
+        </div>
+        <small id="svViewStatus" role="status" style="color:var(--gray-500)"></small>
+      </div>
       <div id="sv_viewContent" style="padding:20px"></div>
     </div>
     <div class="overlay-footer">
@@ -1132,6 +1214,9 @@
             </div>
             <div class="sv-block-body">
               <div class="form-group">
+                <div class="form-label">지원 언어</div>
+                <div class="sv-language-row" id="svLanguages" role="group" aria-label="지원 언어"></div>
+                <div style="font-size:12px;color:var(--gray-500);margin-bottom:14px">한국어로 작성한 뒤 미리보기에서 언어를 선택하면 AI 번역을 확인할 수 있습니다.</div>
                 <label class="form-label" for="sv_title">문진 제목 <span class="required">*</span></label>
                 <input class="form-control" id="sv_title" maxlength="300" placeholder="예: 쌍커풀 수술 사전 문진">
               </div>
@@ -1211,6 +1296,8 @@
               <div id="sv_questionsEmpty" style="text-align:center;padding:24px 16px;color:var(--gray-400);font-size:13px;background:#fafafa;border:1px dashed var(--gray-300);border-radius:8px">
                 상단의 <strong style="color:var(--primary)">+ 객관식</strong> / <strong style="color:var(--primary)">+ 주관식</strong> 버튼을 눌러 질문을 추가하세요.
               </div>
+              <div id="svFixedMemo"></div>
+              <small style="color:var(--gray-500)">모든 문진에 자동으로 포함되며 응답자가 선택적으로 작성합니다.</small>
             </div>
           </div>
 
@@ -1219,6 +1306,7 @@
         <!-- 우측: 실시간 미리보기 -->
         <div style="padding:18px 24px;background:#f9fafb">
           <div style="font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">👁️ 사용자 화면 미리보기</div>
+          <div id="svPreviewTabs" class="sv-language-row"></div>
           <div id="sv_preview" style="background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:24px;min-height:400px;box-shadow:0 1px 4px rgba(0,0,0,.04)">
             <!-- 실시간 렌더링 -->
           </div>
@@ -1284,34 +1372,48 @@
 
 <!-- 공지사항 작성/수정 오버레이 -->
 <div class="overlay" id="noticeOverlay">
-  <div class="overlay-dialog" style="max-width:840px;width:95%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden">
+  <div class="overlay-dialog" style="max-width:1260px;width:95%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden">
     <div class="overlay-header" style="flex:0 0 auto;position:relative;top:auto">
       <span class="overlay-title" id="noticeTitle">공지사항 작성</span>
       <button class="overlay-close" id="noticeClose">✕</button>
     </div>
     <div class="overlay-body" style="flex:1 1 auto;min-height:0;overflow-y:auto">
+      <div class="nt-layout">
+      <div>
       <input type="hidden" id="nt_id">
-      <div class="form-group" style="padding:12px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff">
-        <label class="form-label">지원 언어 <span class="required">*</span></label>
-        <div id="ntLanguages" style="display:flex;gap:7px;flex-wrap:wrap">
-          <label class="collect-item"><input type="checkbox" value="ko" checked><span>한국어</span></label>
-          <label class="collect-item"><input type="checkbox" value="th"><span>태국어</span></label>
-          <label class="collect-item"><input type="checkbox" value="vi"><span>베트남어</span></label>
-          <label class="collect-item"><input type="checkbox" value="ar"><span>아랍어</span></label>
-          <label class="collect-item"><input type="checkbox" value="en" checked><span>영어</span></label>
-          <label class="collect-item"><input type="checkbox" value="zh"><span>중국어</span></label>
-          <label class="collect-item"><input type="checkbox" value="ja"><span>일본어</span></label>
+      <fieldset class="form-group" style="border:0;padding:0">
+        <legend class="form-label">지원 언어</legend>
+        <div id="ntLanguages" style="display:flex;flex-wrap:wrap;gap:8px">
+          <label class="collect-item"><input type="checkbox" value="ko" checked disabled>한국어</label>
+          <label class="collect-item"><input type="checkbox" value="th">태국어</label>
+          <label class="collect-item"><input type="checkbox" value="vi">베트남어</label>
+          <label class="collect-item"><input type="checkbox" value="ar">아랍어</label>
+          <label class="collect-item"><input type="checkbox" value="en" checked>영어</label>
+          <label class="collect-item"><input type="checkbox" value="zh">중국어</label>
+          <label class="collect-item"><input type="checkbox" value="ja">일본어</label>
         </div>
-        <div style="font-size:11px;color:var(--gray-500);margin-top:6px">한국어와 영어는 항상 포함되며 사용자 브라우저 언어에 맞춰 노출됩니다.</div>
-      </div>
+        <p style="font-size:12px;color:var(--gray-500);margin-top:7px">원문 입력을 잠시 멈추면 AI가 선택한 언어로 번역합니다. 언어 버튼을 눌러 제목과 내용을 확인하세요.</p>
+      </fieldset>
       <div class="form-group">
         <label class="form-label" for="nt_title">제목 <span class="required">*</span></label>
         <input class="form-control" id="nt_title" maxlength="300" placeholder="공지 제목">
       </div>
-      <label class="form-check" style="margin-bottom:14px;font-size:13px;color:var(--gray-600)">
-        <input type="checkbox" id="nt_pinned"> 상단 고정
-      </label>
-
+      <div class="nt-popup-settings">
+        <div id="ntPosition" role="group" aria-label="팝업 위치">
+          <span>팝업 위치</span>
+          <label class="form-check"><input type="checkbox" value="top-left">좌상단</label>
+          <label class="form-check"><input type="checkbox" value="center" checked>정중앙</label>
+          <label class="form-check"><input type="checkbox" value="top-right">우상단</label>
+        </div>
+        <div class="nt-dates" role="group" aria-label="공지 기간">
+          <label for="ntFrom">공지 기간</label>
+          <input type="date" id="ntFrom" aria-label="공지 시작일">
+          <span>~</span>
+          <input type="date" id="ntTo" aria-label="공지 종료일">
+          <button type="button" id="ntPeriodClear">기간 지우기</button>
+        </div>
+      </div>
+      <p id="ntPeriodHint" style="font-size:12px;color:var(--gray-500);margin:0 0 14px"></p>
       <label class="form-label">내용</label>
       <div class="wyswyg-toolbar" id="ntToolbar">
         <select id="ntFormat" title="문단 형식">
@@ -1350,56 +1452,22 @@
       </div>
       <div id="ntEditor" class="wyswyg-editor" contenteditable="true" style="min-height:280px"></div>
       <textarea id="ntSource" class="wyswyg-source" style="display:none;min-height:280px"></textarea>
-      <div style="margin-top:16px;padding:12px;border:1px solid var(--gray-200);border-radius:8px;background:#fafcff">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><div><b style="color:var(--primary)">AI 공지사항 번역</b><div style="font-size:11px;color:var(--gray-500);margin-top:3px">HTML 형식을 유지한 채 선택 언어로 번역합니다.</div></div><button class="btn btn-outline btn-sm" type="button" id="ntTranslateBtn">번역 생성·확인</button></div>
-        <div id="ntTranslations" style="display:grid;gap:8px"></div>
+      </div>
+      <section id="ntLive" aria-label="언어별 미리보기">
+        <div id="ntLiveHead"><strong>언어별 미리보기</strong><span id="ntLiveStatus" role="status"></span>
+          <button class="btn btn-outline btn-sm" type="button" id="ntRetry" hidden>번역 재시도</button>
+        </div>
+        <div id="ntLiveTabs" role="group" aria-label="미리보기 언어"></div>
+        <iframe id="ntLiveFrame" sandbox="" title="작성 중인 공지사항"></iframe>
+      </section>
       </div>
     </div>
-    <div class="overlay-footer" style="flex:0 0 auto;position:relative;justify-content:center;background:#fff">
-      <button class="btn btn-danger" id="noticeDeleteBtn" style="display:none;position:absolute;left:28px">🗑️ 삭제</button>
+    <div class="overlay-footer" style="flex:0 0 auto;flex-wrap:wrap;justify-content:center;background:#fff">
+      <button class="btn btn-danger" id="noticeDeleteBtn" style="display:none">🗑️ 삭제</button>
+      <button class="btn btn-outline" id="noticePreviewBtn" type="button">미리보기</button>
       <button class="btn btn-outline" id="noticeDraftBtn">임시저장</button>
       <button class="btn btn-ghost" id="noticeCancelBtn">취소</button>
       <button class="btn btn-primary" id="noticeSaveBtn">저장</button>
-    </div>
-  </div>
-</div>
-
-<!-- 공지사항 보기 모달 -->
-<div class="overlay" id="noticeViewOverlay">
-  <div class="overlay-dialog" style="max-width:840px;width:95%">
-    <div class="overlay-header">
-      <span class="overlay-title" id="nvTitle">공지사항</span>
-      <button class="overlay-close" id="nvClose">✕</button>
-    </div>
-    <div class="overlay-body">
-      <input type="hidden" id="nv_id">
-      <div id="nvMeta" style="font-size:12px;color:var(--gray-500);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--gray-200)"></div>
-
-      <!-- 보기 모드 -->
-      <div id="nvViewArea">
-        <div id="nvBody" class="wyswyg-readonly"></div>
-      </div>
-
-      <!-- 편집 모드 (인라인) -->
-      <div id="nvEditArea" style="display:none">
-        <div class="form-group">
-          <label class="form-label" for="nvTitleInput">제목 <span class="required">*</span></label>
-          <input class="form-control" id="nvTitleInput" maxlength="300">
-        </div>
-        <label class="form-check" style="margin-bottom:14px;font-size:13px;color:var(--gray-600)">
-          <input type="checkbox" id="nvPinnedInput"> 상단 고정
-        </label>
-        <label class="form-label">내용 (HTML 소스)</label>
-        <textarea id="nvBodyEdit" class="wyswyg-source" style="min-height:280px;width:100%"></textarea>
-        <div style="font-size:11px;color:var(--gray-500);margin-top:6px">※ HTML 코드를 직접 입력하세요. 미리보기는 저장 후 보기 모드에서 확인됩니다.</div>
-      </div>
-    </div>
-    <div class="overlay-footer">
-      <button class="btn btn-danger" id="nvDeleteBtn" style="display:none;margin-right:auto">🗑️ 삭제</button>
-      <button class="btn btn-ghost" id="nvCloseBtn">닫기</button>
-      <button class="btn btn-ghost" id="nvCancelEditBtn" style="display:none">편집 취소</button>
-      <button class="btn btn-primary" id="nvEditBtn">수정</button>
-      <button class="btn btn-primary" id="nvSaveBtn" style="display:none">저장</button>
     </div>
   </div>
 </div>
@@ -1603,7 +1671,7 @@
 <!-- 고객 시술정보 입력 오버레이 -->
 <div class="overlay" id="treatmentOverlay">
   <div class="overlay-dialog" style="max-width:520px;width:95%">
-    <div class="overlay-header" style="justify-content:center;position:relative;background:#2563eb">
+    <div class="overlay-header" style="justify-content:center;position:relative;background:var(--primary)">
       <span class="overlay-title" id="treatmentTitle" style="color:#fff">시술 정보 입력</span>
       <button class="overlay-close" id="treatmentClose" style="position:absolute;right:20px;color:#fff">✕</button>
     </div>
@@ -1884,6 +1952,7 @@
           <input class="form-control" type="number" name="discount_rate" id="fc_discount_rate" min="0" max="100" step="0.1" inputmode="decimal" placeholder="예: 10">
         </div>
 
+        <p id="campaignEditNotice" hidden style="padding:12px;background:#eff6ff;color:#1e40af;border-radius:8px"></p>
         <!-- 광고 기간 -->
         <div class="form-row" style="margin-bottom:20px">
           <div class="form-group">
@@ -2024,7 +2093,7 @@
           수집항목 <span style="font-weight:400;color:var(--gray-500);font-size:11px">(광고 클릭 시 GET 파라미터로 전달받을 항목)</span>
         </div>
         <div class="collect-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:20px">
-          <label class="collect-item"><input type="checkbox" name="collect_items" value="user_id"><span>ID</span><span class="info-icon" data-label="ID (user_id)" data-info="유입자의 ID/계정 식별자 (예: 회원 ID, 로그인 ID).&#10;API 파라미터: user_id&#10;(DB의 PK와 충돌을 피하기 위해 내부 키는 user_id)">ⓘ</span></label>
+          <label class="collect-item"><input type="checkbox" name="collect_items" value="user_id"><span>환자 ID</span><span class="info-icon" data-label="환자 ID (user_id)" data-info="값이 입력된 유입 건은 환자 전환으로 집계됩니다.&#10;API 파라미터: user_id&#10;(DB의 PK와 충돌을 피하기 위해 내부 키는 user_id)">ⓘ</span></label>
           <label class="collect-item"><input type="checkbox" name="collect_items" value="hospital_patient_id"><span>병원ID(환자일련번호)</span><span class="info-icon" data-label="병원ID (hospital_patient_id)" data-info="병원에서 관리하는 환자 일련번호.&#10;고객정보 그리드에서 직접 클릭하여 입력 가능 (수집 안 해도 됨).&#10;API 파라미터: hospital_patient_id">ⓘ</span></label>
           <label class="collect-item"><input type="checkbox" name="collect_items" value="nationality"><span>국적</span><span class="info-icon" data-label="국적 (nationality)" data-info="유입자의 국적 (예: KR, JP, US 또는 한국, 일본 등).&#10;API 파라미터: nationality">ⓘ</span></label>
           <label class="collect-item"><input type="checkbox" name="collect_items" value="channel"><span>채널</span><span class="info-icon" data-label="채널 (channel)" data-info="어느 기관·사이트로부터 유입되는 것인지를 확인합니다.&#10;API 파라미터: channel">ⓘ</span></label>
@@ -2068,8 +2137,9 @@
         </div><!-- /formFieldsWrapper -->
       </form>
     </div>
-    <div class="overlay-footer">
+    <div class="overlay-footer" style="flex-wrap:wrap">
       <button class="btn btn-ghost" id="newCampaignCancel">취소</button>
+      <button class="btn btn-outline" type="button" id="campaignDraftBtn" title="현재 브라우저에 입력 내용과 첨부 파일 저장">임시저장</button>
       <button class="btn btn-secondary" id="previewCampaignFormBtn">미리보기</button>
       <button class="btn btn-primary" id="submitCampaignBtn" disabled>캠페인 등록</button>
     </div>
@@ -2095,7 +2165,7 @@
 <!-- 이메일 발송 모달 -->
 <div class="overlay" id="emailComposerOverlay" style="z-index:9300">
   <div class="overlay-dialog" style="max-width:620px;width:96%">
-    <div class="overlay-header" style="background:#2563eb;justify-content:center;position:relative">
+    <div class="overlay-header" style="background:var(--primary);justify-content:center;position:relative">
       <span class="overlay-title" style="color:#fff">✉ 이메일 발송</span>
       <button class="overlay-close" id="ecClose" style="position:absolute;right:14px;color:#fff">✕</button>
     </div>
@@ -2120,31 +2190,52 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="/js/alert.js"></script>
-<script src="/js/session.js"></script>
+<script src="/js/session.js?v=expiry2"></script>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/js/grid.js"></script>
-<script src="/js/schedule.js"></script>
+<script src="/js/dashboard-filters.js?v=survey-serial-1"></script>
+<script src="/js/grid-freeze.js"></script>
+<script src="/js/grid.js?v=freeze1"></script>
+<script src="/js/schedule.js?v=doctor-alert1"></script>
+<script src="/js/campaign-drafts.js"></script>
+<script src="/js/campaign-status.js?v=doctor-alert1"></script>
+<script src="/js/notice-live.js"></script>
 <script>
   let currentUser = null;
+  // A different tab may change the shared session's selected hospital.
+  const dashboardFetch = window.fetch.bind(window);
+  window.fetch = (resource,init) => {
+    const url = new URL(resource instanceof Request ? resource.url : resource,location.href);
+    if (url.origin === location.origin && /^\/api\/(consult|patients|campaigns\/(?:customers(?:-by-name)?|customer-visits)|surveys|notices|staff|schedule|holidays)(\/|$)/.test(url.pathname)) {
+      const headers = new Headers(init?.headers || (resource instanceof Request ? resource.headers : undefined));
+      headers.set('X-Hospital-Id',String(currentUser?.selected_hospital?.id || 0));
+      return dashboardFetch(resource,{...init,headers});
+    }
+    return dashboardFetch(resource,init);
+  };
   let grid = null;
   let editingCampaignId = null;
+  let loginPath = /^\/hospital\//i.test(location.pathname) ? '/hospital' : '/admin';
+  SessionManager.setLogoutUrl(loginPath);
 
   // ── 인증 확인 ───────────────────────────────────────────────
   async function checkAuth() {
     const res  = await fetch('/api/auth/me');
     const data = await res.json();
-    if (!data.ok) { window.location.href = '/admin'; return; }
+    if (!data.ok) { window.location.href = loginPath; return; }
     currentUser = data.user;
-    if (currentUser.role === 'advertiser' && !currentUser.selected_hospital) {
-      window.location.href = '/admin';
-      return;
-    }
+    document.getElementById('surveyNewBtn').style.display = canWriteSurvey() ? '' : 'none';
+    loginPath = ['doctor', 'manager'].includes(currentUser.role) ? '/hospital' : '/admin';
+    SessionManager.setLogoutUrl(loginPath);
+    document.getElementById('hdrLogo').href = loginPath + '/dashboard';
+    if (currentUser.role === 'advertiser' && !await initHospitalSelect()) return;
     window.GRID_USER_ID = currentUser.id;  // 그리드 폭 저장을 계정별로 분리
+    window.GRID_FILTER_USER = [currentUser.id, currentUser.role, currentUser.user_id].join('_');
     // 역할 기반 탭 노출 (data-role 지정된 탭만 필터링)
     const myRole = currentUser.role || 'advertiser';
     // 좌상단: 소속기관명 / 우상단: 역할(관리자·의사·담당자)
     const roleLabel = { advertiser: '관리자', doctor: '의사', manager: '담당자' }[myRole] || '관리자';
-    if (currentUser.company_name) document.getElementById('hdrLogo').textContent = currentUser.selected_hospital?.company_name || currentUser.company_name;
+    document.getElementById('hdrLogo').textContent = currentUser.selected_hospital?.company_name ||
+      (myRole === 'advertiser' ? currentUser.company_name : '병원 미지정');
     document.getElementById('hdrCompany').textContent = roleLabel;
     document.getElementById('hdrName').textContent = (currentUser.name || currentUser.contact_name || '') + '님';
     document.querySelectorAll('.tab-btn[data-role]').forEach(b => {
@@ -2153,6 +2244,68 @@
     loadStats();
     initGrid();
     initStatBlockToggle();
+    const socket = typeof io === 'function' ? io() : null;
+    ccSocket = socket;
+    const updateConsultCount = watchCampaignStatuses({
+      socket, advertiserId: currentUser.id, role:currentUser.role,
+      onChange(changed, rows) {
+        grid.load();
+        if (currentDashTab === 'campaigns') renderCampaignStats(rows);
+        const detail = document.getElementById('detailOverlay');
+        const id = detail.dataset.campaignId;
+        if (!changed.has(id) || !detail.classList.contains('visible')) return;
+        fetch('/api/campaigns/' + encodeURIComponent(id), {cache:'no-store'})
+          .then(response => response.json()).then(result => {
+            if (result.ok && detail.dataset.campaignId === id && detail.classList.contains('visible')) {
+              openDetailOverlay(result.data);
+            }
+          }).catch(() => MxAlert.toast('캠페인 상세를 다시 열어 주세요.', 'warning'));
+      }
+    });
+    watchConsultRequests(socket,updateConsultCount);
+  }
+
+  async function initHospitalSelect() {
+    const select = document.getElementById('hdrHospital');
+    select.hidden = false;
+    select.add(new Option('병원 조회 중…', ''));
+    try {
+      const res = await fetch('/api/auth/agency-hospitals');
+      const { data: hospitals, selected_hospital_id } = await res.json();
+      if (!res.ok || !Array.isArray(hospitals)) throw Error();
+      const selected = hospitals.find(h => String(h.id) === String(selected_hospital_id));
+      currentUser.selected_hospital = selected || null;
+      if (hospitals.length && !selected_hospital_id) {
+        window.location.replace('/admin');
+        return false;
+      }
+      select.replaceChildren();
+      if (!selected) select.add(new Option(hospitals.length ? '관리 병원 선택' : '연계 병원 없음', ''));
+      for (const h of hospitals) select.add(new Option(h.company_name, h.id));
+      select.value = selected ? String(selected.id) : '';
+      select.title = selected?.company_name || select.selectedOptions[0].text;
+      select.disabled = !hospitals.length;
+      select.onchange = async () => {
+        if (!select.value) return;
+        select.disabled = true;
+        try {
+          const result = await fetch('/api/auth/select-agency-hospital', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ hospital_id: Number(select.value) }),
+          });
+          const data = await result.json();
+          if (!result.ok || !data.ok) throw Error(data.error || '병원을 변경하지 못했습니다.');
+          window.location.reload();
+        } catch (error) {
+          select.value = selected ? String(selected.id) : '';
+          select.disabled = false;
+          alert(error.message);
+        }
+      };
+    } catch {
+      select.replaceChildren(new Option('병원 조회 실패', ''));
+    }
+    return true;
   }
 
   // 통계 블록 펼치기/접기 (계정별 저장)
@@ -2178,10 +2331,13 @@
 
   // ── 통계 ────────────────────────────────────────────────────
   async function loadStats() {
-    const res  = await fetch('/api/campaigns?size=1000');
+    const res  = await fetch('/api/campaigns/statuses', {cache:'no-cache'});
     const data = await res.json();
     if (!data.ok) return;
-    const all = data.data || [];
+    if (currentDashTab === 'campaigns') renderCampaignStats(data.data || []);
+  }
+
+  function renderCampaignStats(all) {
     const statusList = ['입금전','입금확인','광고중','광고종료','취소'];
     const counts = {};
     statusList.forEach(s => counts[s] = 0);
@@ -2486,7 +2642,7 @@
   }
 
   // ── Grid 초기화 ─────────────────────────────────────────────
-  const campaignEditRows = new Map();
+
   function initGrid() {
     grid = new DataGrid({
       gridId:     'campaigns',
@@ -2495,8 +2651,20 @@
       excelUrl:   '/api/campaigns/excel/download',
       pageSize:   10,
       columns: [
-        { key: 'campaign_name', label: '캠페인명', width: '220px',
-          render: (v, row) => `<div style="line-height:1.35">${v || ''}<div style="font-size:11px;color:var(--gray-400);font-family:monospace">${row.id || ''}</div></div>` },
+        { key: 'campaign_name', label: '캠페인명', width: '250px',
+          render: (v, row) => {
+            const cell = document.createElement('span');
+            cell.title = String(v || '');
+            const chars = Array.from(cell.title);
+            cell.textContent = chars.length > 10 ? chars.slice(0, 10).join('') + '…' : cell.title;
+            const id = document.createElement('span');
+            id.className = 'campaign-id';
+            const review = row.pending_edit ? '수정 승인 대기' : ({approve:'수정 승인',reject:'수정 반려'})[row.edit_decision];
+            id.textContent = (row.id || '') + (review ? ' · ' + review : '');
+            cell.title += review ? ' · ' + review : '';
+            cell.append(id);
+            return cell;
+          } },
         { key: 'status', label: '상태', width: '80px', align:'center',
           render: v => `<span class="badge badge-${v}">${v}</span>` },
         { key: 'customer_count', label: '유입고객', width: '90px', align:'center', sortType:'number',
@@ -2507,6 +2675,11 @@
             return `<button class="btn btn-ghost btn-sm" style="font-size:12px;padding:3px 10px;font-weight:700;${tone}" title="유입 고객 ${n}명 조회"
               onclick="event.stopPropagation();gotoCustomersByCampaign(decodeURIComponent('${enc}'))">${n}</button>`;
           } },
+        { key:'patient_count', label:'전환환자', width:'100px', align:'center', sortType:'number' },
+        { key:'conversion_rate', label:'전환율', width:'96px', align:'center', sortType:'number',
+          render:v=>`<span title="환자 ID가 등록된 유입 건수 ÷ 전체 유입 건수">${Number(v||0).toFixed(1)}%</span>` },
+        ...[['popup_views','팝업 노출'], ['popup_clicks','팝업 클릭'], ['popup_leads','팝업 신청'], ['popup_patients','팝업 환자 전환']]
+          .map(([key,label]) => ({ key, label, width: key === 'popup_patients' ? '120px' : '90px', align:'center', sortType:'number' })),
         { key: 'collect_items', label: '수집항목(건)', width: '100px', align:'center',
           render: (v, row) => {
             const items = String(v || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -2515,47 +2688,47 @@
             return `<button class="btn btn-ghost btn-sm" style="font-size:12px;padding:3px 10px;font-weight:700;${tone}"
               onclick="event.stopPropagation();openCollectItemsModal('${row.id}','${(row.campaign_name||'').replace(/'/g,"&#39;")}','${items.join(',')}')">${n}</button>`;
           } },
-        { key: 'has_image',  label: '이미지',  width: '75px', align:'center',
+        { key: 'has_image',  label: '이미지',  width: '110px', align:'center',
           render: (v, row) => {
             if (!v) return '';
             if (!row.image_url) return '<span style="color:var(--success);font-size:11px">●파일</span>';
             const enc = encodeURIComponent(row.image_url);
             const w = Number(row.image_width) || 0, h = Number(row.image_height) || 0;
-            return `<div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap">
+            return `<div style="display:flex;gap:4px;justify-content:center;flex-wrap:nowrap">
               <button class="btn btn-ghost btn-sm" style="font-size:11px;padding:2px 7px" onclick="event.stopPropagation();openMediaPreview('image',decodeURIComponent('${enc}'),${w},${h})">보기</button>
               <button class="btn btn-ghost btn-sm" style="font-size:11px;padding:2px 7px;background:#eff6ff;color:#1d4ed8;font-weight:700" onclick="event.stopPropagation();copyCampaignImageUrl('${row.id}')">URL</button>
             </div>`;
           }},
-        { key: 'has_html',   label: 'HTML',    width: '75px', align:'center',
+        { key: 'has_html',   label: 'HTML',    width: '80px', align:'center',
           render: (v, row) => {
             if (!v) return '';
             if (!row.html_url) return '<span style="color:var(--success);font-size:11px">●파일</span>';
             const enc = encodeURIComponent(row.html_url);
             return `<button class="btn btn-ghost btn-sm" style="font-size:11px;padding:2px 7px" onclick="event.stopPropagation();openMediaPreview('html',decodeURIComponent('${enc}'),0,0)">🔍 보기</button>`;
           }},
-        { key: 'has_youtube',label: 'YouTube', width: '75px', align:'center',
+        { key: 'has_youtube',label: 'YouTube', width: '90px', align:'center',
           render: (v, row) => {
             if (!v || !row.youtube_url) return v ? '<span style="color:var(--success);font-size:11px">●</span>' : '';
             const enc = encodeURIComponent(row.youtube_url);
             return `<button class="btn btn-ghost btn-sm" style="font-size:11px;padding:2px 7px;color:#dc2626" onclick="event.stopPropagation();openMediaPreview('youtube',decodeURIComponent('${enc}'),0,0)">▶ 보기</button>`;
           }},
-        { key: 'created_at', label: '등록일', width: '100px',
+        { key: 'created_at', label: '등록일', width: '165px',
           render: v => v ? v.split('T')[0] : '' },
-        { key: 'from_date', label: '시작일', width: '100px',
+        { key: 'from_date', label: '시작일', width: '105px',
           render: v => v ? v.split('T')[0] : '' },
-        { key: 'to_date',   label: '종료일', width: '100px',
+        { key: 'to_date',   label: '종료일', width: '105px',
           render: v => v ? v.split('T')[0] : '' },
-        { key: 'discount_rate', label: '할인율(%)', width: '80px', align:'right', sortType:'number',
+        { key: 'discount_rate', label: '할인율(%)', width: '92px', align:'right', sortType:'number',
           render: v => Number(v || 0).toLocaleString('ko-KR') },
         { key: 'total_fee', label: '광고료(원)', width: '110px', align:'right', sortType:'number',
           render: v => Number(v).toLocaleString('ko-KR') },
-        { key: 'payment_confirmed_at', label: '입금확인일', width: '110px',
+        { key: 'payment_confirmed_at', label: '입금확인일', width: '165px',
           render: v => v ? v.split('T')[0] : '' },
-        { key: '_edit', label: '수정', width: '80px', align:'center', hideInPicker: true, sortType: 'string',
+        { key: '_edit', label: '관리', width: '92px', align:'center', hideInPicker: true, sortType: 'string',
           render: (_v, row) => {
-            campaignEditRows.set(String(row.id), row);
+
             return `<button class="btn btn-ghost btn-sm" style="font-size:11px;padding:3px 10px;background:#eff6ff;color:#1d4ed8;font-weight:700"
-              onclick="event.stopPropagation();openEditFormById('${row.id}')">수정</button>`;
+              onclick="event.stopPropagation();openEditFormById('${row.id}')">상세보기</button>`;
           } },
       ],
       onRowDblClick: openDetailOverlay,
@@ -2758,19 +2931,21 @@
       document.getElementById('resourceSearchLanguage').value = '';
       loadResourceLibrary();
     });
-    document.getElementById('resourceUploadForm').addEventListener('submit', async e => {
+    const uploadForm = document.getElementById('resourceUploadForm');
+    uploadForm.addEventListener('submit', async e => {
       e.preventDefault();
       const button = document.getElementById('resourceUploadBtn');
+      if (button.disabled) return;
       const file = document.getElementById('resourceImage').files[0];
       if (!file) return MxAlert.error('업로드할 이미지를 선택하세요.');
       button.disabled = true; button.textContent = '업로드 중...';
       try {
         addResourceUploadTags(document.getElementById('resourceTagInput').value);
         document.getElementById('resourceTagInput').value = '';
-        const res = await fetch('/api/resources', { method:'POST', body:new FormData(e.currentTarget) });
+        const res = await fetch('/api/resources', { method:'POST', body:new FormData(uploadForm) });
         const data = await resourceResponseJson(res);
         if (!res.ok || !data.ok) throw new Error(data.error || '이미지 업로드에 실패했습니다.');
-        e.currentTarget.reset();
+        uploadForm.reset();
         resourceUploadTags = []; renderResourceUploadTags(); setResourceImageFile(null);
         await loadResourceLibrary();
         if (window.blueToast) blueToast('자료실에 이미지를 등록했습니다.');
@@ -2874,7 +3049,8 @@
       renderTabDashboard(tab);   // 탭별 상단 현황 dashboard 전환
       if (tab === 'customers') {
         initCustomerGrid();
-        if (!customerGrid.data.length && customerGrid.totalCount === 0) customerGrid.load();
+        if (document.getElementById('subtab-byname').classList.contains('active')) byNameGrid?.load();
+        else customerGrid.load();
       } else if (tab === 'staff') {
         initDoctorsGrid();
         if (!doctorsGrid.data.length && doctorsGrid.totalCount === 0) doctorsGrid.load();
@@ -2923,11 +3099,46 @@
     const r = await fetch(`/api/consult${path}`, { method, headers: body?{'Content-Type':'application/json'}:{}, body: body?JSON.stringify(body):undefined });
     const d = await r.json().catch(()=>({})); if(!r.ok||!d.ok) throw new Error(d.error||'요청 실패'); return d;
   }
+  function watchConsultRequests(socket,updateCount) {
+    const hospital = currentUser.selected_hospital;
+    const badge = document.getElementById('consultAlert');
+    if (!hospital?.serial_no || !badge) return;
+    let last, revision=0;
+    async function refresh(changed=false) {
+      const version=++revision;
+      try {
+        const data=await cApi('GET','/dashboard-stats');
+        if (revision!==version) return;
+        const count=Number(data.pending)||0;
+        updateCount(count);
+        if (last!==undefined && count>last) consultToast('새 상담 요청이 접수되었습니다.');
+        if (consultGrid && (changed || last!==count)) consultGrid.load();
+        if (changed && chatConsoleInited) loadConversations();
+        last=count;
+      } catch { if (revision===version && last===undefined) updateCount(0); }
+    }
+    badge.onclick=()=>{
+      document.getElementById('cbStatus').value='new';
+      document.getElementById('cbQ').value='';
+      const ready=!!consultGrid;
+      document.querySelector('[data-tab="consult"]').click();
+      document.querySelector('[data-consulttab="board"]').click();
+      if (ready) document.getElementById('cbSearch').click();
+    };
+    socket?.on('consult:changed',event=>{
+      if (Number(event.hospitalId)===Number(hospital.id)) refresh(true);
+    });
+    socket?.on('connect',()=>refresh(true));
+    document.addEventListener('visibilitychange',()=>{ if (!document.hidden) refresh(); });
+    setInterval(()=>{ if (!document.hidden) refresh(); },30000);
+    refresh();
+  }
+
   function initConsult(){
     if (consultInited) { return; }
     consultInited = true;
     ccRole = (currentUser && currentUser.role) || 'advertiser';
-    document.getElementById('consultPublicLink').textContent = `/consult?h=${currentUser.id||currentUser.user_id||''}`;
+    document.getElementById('consultPublicLink').textContent = `/consult?h=${encodeURIComponent(currentUser.selected_hospital.serial_no)}`;
     document.getElementById('copyConsultLinkBtn').onclick = async () => {
       const path = document.getElementById('consultPublicLink').textContent;
       const fullUrl = new URL(path, window.location.origin).href;
@@ -2953,6 +3164,12 @@
     consultGrid = new DataGrid({
       gridId:'consult_posts', container:'#consultGrid', fetchUrl:'/api/consult/posts', pageSize:15,
       columns:[
+        { key:'_consult',label:'상담',width:'108px',align:'center',render:(_,row)=>{
+          const button=document.createElement('button');
+          button.type='button'; button.className='btn btn-primary btn-sm';
+          button.textContent='상담 열기'; button.onclick=()=>openConsultPost(row.id);
+          return button;
+        }},
         { key:'author_name', label:'작성자', width:'110px', render:v=>cEsc(v||'-') },
         { key:'author_email', label:'이메일', width:'200px', render:v=>cEsc(v||'') },
         { key:'title', label:'제목', width:'220px', render:v=>cEsc(v||'') },
@@ -2964,8 +3181,8 @@
       ],
       onRowDblClick: row => openConsultPost(row.id),
     });
-    consultGrid.load();
-    document.getElementById('cbSearch').onclick = ()=> consultGrid.load({ status: document.getElementById('cbStatus').value, q: document.getElementById('cbQ').value.trim() });
+    document.getElementById('cbSearch').onclick = ()=> consultGrid.search({ status: document.getElementById('cbStatus').value, q: document.getElementById('cbQ').value.trim() });
+    document.getElementById('cbSearch').click();
 
     // 서브탭
     const btns = document.querySelectorAll('.tab-btn[data-consulttab]');
@@ -2994,6 +3211,15 @@
     try{
       const d = await cApi('GET', `/posts/${id}`);
       const p = d.post; let hist = { visits:[], appointments:[] };
+      if (d.previewOnly) {
+        document.getElementById('cpTitle').textContent='상담 요청';
+        document.getElementById('cpBody').innerHTML=`<strong>${cEsc(p.title)}</strong>
+          <p>${cEsc(p.author_email)} · ${cEsc(p.created_at)}</p>
+          <div style="white-space:pre-wrap;overflow-wrap:anywhere;margin:18px 0">${cEsc(p.body)}</div>
+          <small>담당 의사로 배정되면 답변을 등록할 수 있습니다.</small>`;
+        openOverlay('consultPostOverlay');
+        return;
+      }
       const chatTok = (d.answers||[]).map(a=>a.chat_link_token).filter(Boolean).pop();  // 채팅 링크 토큰
       try{ hist = await cApi('GET', `/posts/${id}/history`); }catch{}
       const lmsg = await fetchDoctorsOptions();
@@ -3049,13 +3275,14 @@
         try{ const tr=await cApi('POST',`/posts/${id}/translate`,{mode:'answer',text}); const box=byId('cpAnswerPreview'); box.textContent=tr.translated_text; box.style.display='block'; }
         catch(e){ MxAlert.error(e.message); } finally { btn.disabled=false; btn.textContent='🌐 번역 미리보기'; }
       };
+      if (byId('cpDoctor') && p.assigned_doctor_id) byId('cpDoctor').value=String(p.assigned_doctor_id);
       if (byId('cpHandleMgr')) byId('cpHandleMgr').onclick = ()=> doAssign(id,{handle:'manager'});
       if (byId('cpAssignDoc')) byId('cpAssignDoc').onclick = ()=>{ const dv=byId('cpDoctor').value; if(!dv) return MxAlert.error('의사를 선택하세요.'); doAssign(id,{handle:'doctor',doctor_id:dv}); };
       byId('cpAnswerBtn').onclick = async ()=>{ const body=byId('cpAnswer').value.trim(); if(!body) return MxAlert.error('답변을 입력하세요.');
         try{ const result=await cApi('POST',`/posts/${id}/answer`,{body,translate_to_customer:byId('cpTranslateAnswer').checked}); consultToast(result.translated?'고객 언어로 번역하여 답변을 등록했습니다.':'답변이 등록되었습니다.'); closeOverlay('consultPostOverlay'); consultGrid.load(); }catch(e){ MxAlert.error(e.message); } };
       if (byId('cpClose')) byId('cpClose').onclick = async ()=>{ try{ await cApi('POST',`/posts/${id}/close`); consultToast('종결되었습니다.'); closeOverlay('consultPostOverlay'); consultGrid.load(); }catch(e){ MxAlert.error(e.message); } };
       if (byId('cpOpenChat')) byId('cpOpenChat').onclick = ()=>{ closeOverlay('consultPostOverlay'); document.querySelector('.tab-btn[data-consulttab="chat"]').click(); setTimeout(()=>ccOpenConversation(p.conversation_id),200); };
-      if (byId('cpChatLink')) byId('cpChatLink').onclick = ()=>{ const h=currentUser.id||currentUser.user_id||''; const lang=['ko','th'].includes(String(p.customer_lang||'').toLowerCase())?String(p.customer_lang).toLowerCase():'en'; const url=`${location.origin}/consult-chat?h=${h}&p=${id}&t=${chatTok}&lang=${encodeURIComponent(lang)}`; (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>consultToast('채팅 링크가 복사되었습니다.')).catch(()=>{ MxAlert.alert(url,{title:'🔗 채팅 링크 (복사)'}); }); };
+      if (byId('cpChatLink')) byId('cpChatLink').onclick = ()=>{ const h=encodeURIComponent(currentUser.selected_hospital.serial_no); const lang=['ko','th'].includes(String(p.customer_lang||'').toLowerCase())?String(p.customer_lang).toLowerCase():'en'; const url=`${location.origin}/consult-chat?h=${h}&p=${id}&t=${chatTok}&lang=${encodeURIComponent(lang)}`; (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>consultToast('채팅 링크가 복사되었습니다.')).catch(()=>{ MxAlert.alert(url,{title:'🔗 채팅 링크 (복사)'}); }); };
     }catch(e){ MxAlert.error(e.message); }
   }
   async function doAssign(id, payload){ try{ await cApi('POST',`/posts/${id}/assign`,payload); consultToast('배정되었습니다.'); openConsultPost(id); consultGrid.load(); }catch(e){ MxAlert.error(e.message); } }
@@ -3068,7 +3295,21 @@
     loadConversations();
   }
   function ccConnect(){
-    ccSocket = io();
+    ccSocket = ccSocket || io();
+    ccSocket.on('chat:plan',({conversationId,plan})=>{
+      if (ccConvId===conversationId && ['doctor','manager'].includes(ccRole)) renderChatPlan(plan);
+    });
+    ccSocket.on('connect',()=>{if(ccConvId) ccSocket.emit('chat:join',{conversationId:ccConvId});});
+    ccSocket.on('chat:unassigned', ({conversationId})=>{
+      if (conversationId!==ccConvId) return;
+      ccConvId=null;
+      ccClearMsgs();
+      document.getElementById('ccTitle').textContent='담당 의사가 변경되었습니다.';
+      document.getElementById('ccCustomer').replaceChildren();
+      document.getElementById('ccInput').value='';
+      ['ccInput','ccSend','ccFileBtn'].forEach(x=>document.getElementById(x).disabled=true);
+      loadConversations();
+    });
     ccSocket.on('chat:history', d=>{ if(d.conversationId===ccConvId){ ccClearMsgs(); d.messages.forEach(ccRender); ccSocket.emit('chat:read',{conversationId:ccConvId}); } });
     ccSocket.on('chat:message', m=>{ if(m.conversation_id===ccConvId){ ccRender(m); ccSocket.emit('chat:read',{conversationId:ccConvId}); } loadConversations(); });
     ccSocket.on('chat:system-msg', m=>{ if(m.conversation_id===ccConvId) ccRender(m); });
@@ -3080,7 +3321,8 @@
     try{ const d=await cApi('GET','/conversations'); const box=document.getElementById('convList');
       box.innerHTML = d.data.length ? d.data.map(c=>`<div class="conv-item ${c.id===ccConvId?'active':''}" data-id="${c.id}">
         <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cEsc(c.post_title||'(제목 없음)')}</div>
-        <div style="font-size:11px;color:var(--gray-400)">등록일 ${c.registered_at||'-'}</div></div>`).join('') : '<div style="padding:14px;color:var(--gray-400);font-size:12px">대화가 없습니다.</div>';
+        <div style="font-size:11px;color:var(--gray-400)">등록일 ${c.registered_at||'-'}</div>
+        <div style="font-size:12px">담당 의사 · ${cEsc(c.doctor_name||'미지정')}</div></div>`).join('') : '<div style="padding:14px;color:var(--gray-400);font-size:12px">대화가 없습니다.</div>';
       box.querySelectorAll('.conv-item').forEach(el=>el.onclick=()=>ccOpenConversation(+el.dataset.id));
     }catch(e){ /* ignore */ }
   }
@@ -3094,7 +3336,51 @@
     loadCustomerInfo(id);
   }
   let ccMsgEls = {};
-  function ccClearMsgs(){ document.getElementById('ccMsgs').innerHTML=''; ccMsgEls={}; }
+  function renderChatPlan(plan) {
+    const box=document.getElementById('ccPlan');
+    box.replaceChildren();
+    box.hidden=!plan;
+    if (!plan) return;
+    const add=(tag,text)=>{
+      const item=document.createElement(tag);
+      item.textContent=text;
+      box.append(item);
+      return item;
+    };
+    if (plan.state!=='pending') {
+      add('strong',plan.state==='sent'?(plan.change?'예약 변경 및 채팅 안내 완료':'채팅 안내 완료'):'초안 취소 · 기존 일정 유지');
+      add('div',plan.state==='sent'?plan.after:plan.before);
+      return;
+    }
+    add('strong',plan.doctor+' 의사 · '+plan.type+' · '+(plan.change?'변경 확인':'안내 확인'));
+    if (plan.change) add('div','기존 일정  '+plan.before);
+    add('div',(plan.change?'변경 일정  ':'예약 일정  ')+plan.after);
+    if (!plan.change && plan.emailAt) add('strong','기존 이메일 안내 기록 · '+plan.emailAt);
+    if (!plan.change && plan.chatSent) add('div','이 예약의 채팅 안내 기록이 있습니다. 중복 발송에 유의하세요.');
+    if (plan.evidence?.length) {
+      add('div','직원 메시지 · '+plan.evidence[0]);
+      add('div','환자 답변 · '+plan.evidence[1]);
+    }
+    add('div','환자에게 보낼 채팅 메시지');
+    const preview=add('div',plan.notice);
+    preview.style.cssText='padding:8px;background:white;border-radius:6px;margin:4px 0 10px';
+    const buttons=add('div','');
+    buttons.style.cssText='display:flex;justify-content:flex-end;gap:8px';
+    const cid=ccConvId;
+    for (const confirm of [false,true]) {
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.className='btn btn-sm '+(confirm?'btn-primary':'btn-outline');
+      btn.textContent=confirm?(plan.change?'변경 및 통보':plan.chatSent?'채팅으로 다시 통보':'채팅으로 통보'):'취소';
+      btn.onclick=()=>{
+        if (!ccSocket?.connected || cid!==ccConvId) return MxAlert.error('채팅 연결을 확인해 주세요.');
+        buttons.querySelectorAll('button').forEach(b=>b.disabled=true);
+        ccSocket.emit('chat:plan-decision',{conversationId:cid,id:plan.id,confirm});
+      };
+      buttons.append(btn);
+    }
+  }
+  function ccClearMsgs(){ renderChatPlan(null); document.getElementById('ccMsgs').innerHTML=''; ccMsgEls={}; }
   // 첨부 렌더 — 이미지는 인라인 썸네일(클릭 시 원본), 그 외는 링크
   function ccAttachHtml(att){
     const url = att.path && att.path.charAt(0)==='/' ? att.path : '/'+(att.path||'');
@@ -3156,7 +3442,7 @@
     const box=document.getElementById('ccMsgs');
     const priv = !!m.staff_only;
     const text = m.original_text||'';
-    const label = priv ? '🔒 시스템 답변 · 나만 보임' : '🤖 시스템 · 공유됨';
+    const label = priv ? '🔒 시스템 답변 · 직원 전용' : '🤖 시스템 · 공유됨';
     const bg = priv ? '#fff7ed' : '#eef2ff', bd = priv ? '#fdba74' : '#c7d2fe', fg = priv ? '#b45309' : '#4338ca';
     let inner = `<div style="font-size:11px;color:${fg};font-weight:700;margin-bottom:4px">${label}</div>`
       + `<div style="white-space:pre-wrap">${cEsc(text).replace(/\n/g,'<br>')}</div>`;
@@ -3201,7 +3487,7 @@
     const box=document.getElementById('ccCustomer');
     box.innerHTML='<div style="padding:14px;color:var(--gray-400);font-size:12px">불러오는 중…</div>';
     try{
-      const d=await cApi('GET',`/conversations/${id}/customer`); const b=d.basic||{};
+      const d=await cApi('GET',`/conversations/${id}/customer`); if (ccConvId!==id) return; const b=d.basic||{};
       const statusMap={consulting:'진료',operating:'수술',absent:'부재'};
       let h=`<div style="padding:12px 14px">
         <div style="font-weight:700;font-size:14px">${cEsc(b.name||'(미등록 고객)')}</div>
@@ -3655,7 +3941,10 @@
       subTabContents.forEach(c => c.classList.toggle('active', c.id === `subtab-${sub}`));
       if (sub === 'byname') {
         initCustomerByNameGrid();
-        if (!byNameGrid.data.length && byNameGrid.totalCount === 0) byNameGrid.load();
+        byNameGrid.load();
+      } else if (sub === 'campaigns') {
+        initCustomerGrid();
+        customerGrid.load();
       }
     });
   });
@@ -3663,10 +3952,12 @@
   document.getElementById('ciResetBtn').addEventListener('click', () => {
     ['ciCampaign','ciCustomerName','ciEmail','ciSns','ciChannel','ciFromDate','ciToDate']
       .forEach(id => { document.getElementById(id).value = ''; });
+    ciDoSearch();
   });
   document.getElementById('cnResetBtn').addEventListener('click', () => {
     ['cnCampaign','cnCustomerName','cnEmail','cnSns','cnChannel','cnFromDate','cnToDate']
       .forEach(id => { document.getElementById(id).value = ''; });
+    cnDoSearch();
   });
 
   // ── 공통 포맷 헬퍼 ───────────────────────────────────────────
@@ -3723,7 +4014,7 @@
       onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='transparent'"
       onclick="event.stopPropagation();editPatientId(this)">${display}</span>`;
   }
-  // ── 노트 셀 렌더 + 인라인 편집 ─────────────────────────────
+  // ── 메모 셀 렌더 + 인라인 편집 ─────────────────────────────
   function renderNoteCell(value, refKey, mode) {
     const text = String(value || '');
     const safeFull = text.replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -3731,7 +4022,7 @@
     const safePreview = preview.replace(/</g,'&lt;');
     const display = text
       ? `<span style="color:var(--gray-800)">${safePreview}</span>`
-      : `<span style="color:var(--gray-400)">+ 노트</span>`;
+      : `<span style="color:var(--gray-400)">+ 메모</span>`;
     const safeRefKey = String(refKey == null ? '' : refKey).replace(/'/g,"&#39;");
     return `<span class="note-cell" data-mode="${mode}" data-ref="${safeRefKey}"
       title="${safeFull}"
@@ -3743,14 +4034,14 @@
     const mode = el.dataset.mode;
     const ref  = el.dataset.ref;
     const current = el.getAttribute('title') || '';
-    const title = mode === 'byname' ? `노트 일괄 등록 - ${ref}` : '고객 노트';
+    const title = mode === 'byname' ? `메모 일괄 등록 - ${ref}` : '고객 메모';
     const msg = mode === 'byname'
       ? `<strong>${ref}</strong> 고객의 모든 방문 기록에 동일하게 적용됩니다.<br>최대 500자.`
-      : '이 방문 기록의 노트.<br>최대 500자. Ctrl+Enter로 저장.';
+      : '이 방문 기록의 메모.<br>최대 500자. Ctrl+Enter로 저장.';
     const v = await MxAlert.prompt(msg, {
       title,
       defaultValue: current,
-      placeholder: '고객 관리 노트 (최대 500자)',
+      placeholder: '고객 관리 메모 (최대 500자)',
       multiline: true,
       maxLength: 500,
       rows: 6,
@@ -3840,7 +4131,7 @@
       data-treatment-discount-rate="${escAttr(row.treatment_discount_rate != null && row.treatment_discount_rate !== '' ? row.treatment_discount_rate : (row.campaign_discount_rate || 0))}"
       data-payment-amount="${escAttr(row.payment_amount != null ? row.payment_amount : row.payment_amount_sum || '')}"
       data-payment-method="${escAttr(row.payment_method || '')}"
-      onclick="event.stopPropagation();openTreatmentEditor(this)">${text}</button>`;
+      onclick="event.stopPropagation();openTreatmentEditor(this)">${escAttr(text)}</button>`;
   }
   function calcTreatmentPayment() {
     const amount = Number(String(document.getElementById('trTreatmentAmount').value || '').replace(/\D/g, ''));
@@ -3945,6 +4236,26 @@
     return String(name).replace(/</g,'&lt;');
   }
 
+  const campaignNameSegments = typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter('ko', { granularity:'grapheme' }) : null;
+  function customerCampaignCell(value, row) {
+    const name = String(value ?? '');
+    const chars = campaignNameSegments
+      ? Array.from(campaignNameSegments.segment(name), part => part.segment)
+      : Array.from(name);
+    const cell = document.createElement('span');
+    cell.className = 'ci-campaign';
+    cell.title = name;
+    cell.textContent = chars.length > 10 ? chars.slice(0, 9).join('') + '…' : name;
+    if (row.campaign_id) {
+      const id = document.createElement('span');
+      id.className = 'campaign-id';
+      id.textContent = row.campaign_id;
+      cell.append(id);
+    }
+    return cell;
+  }
+
   let customerGrid = null;
   function initCustomerGrid() {
     if (customerGrid) return;
@@ -3953,61 +4264,68 @@
       container:  '#ciGridContainer',
       fetchUrl:   '/api/campaigns/customers',
       pageSize:   10,
-      columns: [
-        { key: 'campaign_name', label: '캠페인명', width: '180px',
-          render: (v, row) => `<div style="line-height:1.35">${v || ''}<div style="font-size:11px;color:var(--gray-400);font-family:monospace">${row.campaign_id || ''}</div></div>` },
-        { key: 'visited_at', label: '유입일시', width: '140px',
+      columns: PatientUI.campaignColumns([
+        ...PatientUI.actionColumns(),
+        { key: 'campaign_name', label: '캠페인명', width: '248px', render: customerCampaignCell },
+        { key: 'visited_at', label: '유입일시', width: '152px',
           render: v => v ? String(v).replace('T',' ').slice(0,16) : '' },
-        { key: 'visit_type', label: '시술여부', width: '80px', align:'center',
+        { key: 'visit_type', label: '시술여부', width: '78px', align:'center',
           render: (v, row) => renderTreatmentEditCell(v === 'treated' ? 'Y' : 'N', row) },
-        { key: 'treated_at', label: '시술일시', width: '140px',
+        { key: 'treated_at', label: '시술일시', width: '158px',
           render: (v, row) => renderTreatmentEditCell(v ? String(v).replace('T',' ').slice(0,16) : '+ 입력', row) },
-        { key: 'doctor_name',  label: '의사',     width: '100px',
+        { key: 'doctor_name',  label: '의사',     width: '88px',
           render: v => v || '<span style="color:var(--gray-400)">-</span>' },
-        { key: 'manager_name', label: '담당자',   width: '100px',
+        { key: 'manager_name', label: '담당자',   width: '88px',
           render: v => v || '<span style="color:var(--gray-400)">-</span>' },
-        { key: 'treatment_amount', label: '금액(원)', width: '110px', align:'right', sortType:'number',
+        { key: 'treatment_amount', label: '금액(원)', width: '112px', align:'right', sortType:'number',
           render: (v, row) => renderTreatmentEditCell(v != null ? Number(v).toLocaleString('ko-KR') : '+ 입력', row) },
         { key: 'treatment_discount_rate', label: '할인율(%)', width: '90px', align:'right', sortType:'number',
           render: (v, row) => renderTreatmentEditCell(v != null && v !== '' ? Number(v).toLocaleString('ko-KR') : Number(row.campaign_discount_rate || 0).toLocaleString('ko-KR'), row) },
-        { key: 'payment_amount', label: '결제금액', width: '110px', align:'right', sortType:'number',
+        { key: 'payment_amount', label: '결제금액', width: '112px', align:'right', sortType:'number',
           render: (v, row) => renderTreatmentEditCell(v != null ? Number(v).toLocaleString('ko-KR') : '+ 입력', row) },
-        { key: 'payment_method', label: '결제수단', width: '100px',
+        { key: 'payment_method', label: '결제수단', width: '98px',
           render: (v, row) => renderTreatmentEditCell(v || '+ 입력', row) },
-        { key: 'channel',     label: '채널',     width: '110px' },
-        { key: 'sns',         label: 'SNS',      width: '140px' },
-        { key: 'user_id',     label: 'ID',       width: '110px' },
-        { key: 'hospital_patient_id', label: '병원ID', width: '120px',
+        { key: 'channel',     label: '채널',     width: '104px' },
+        { key: 'sns',         label: 'SNS',      width: '136px' },
+        { key: 'user_id',     label: '환자 ID',       width: '128px' },
+        { key: 'hospital_patient_id', label: '병원ID', width: '116px',
           render: (v, row) => renderPatientIdCell(v, row.id, 'visit') },
-        { key: 'customer_note', label: '노트', width: '170px',
+        { key: 'customer_note', label: '메모', width: '176px',
           render: (v, row) => renderNoteCell(v, row.id, 'visit') },
-        { key: 'name',        label: '고객명',   width: '140px',
+        { key: 'name',        label: '고객명',   width: '176px',
           render: (v, row) => formatCustomerName(v, row.nationality, row.pronunciation_ko) },
-        { key: 'recruiter_name', label: '유치업자', width: '130px',
+        { key: 'recruiter_name', label: '유치업자', width: '120px',
           render: v => v || '<span style="color:var(--gray-400)">-</span>' },
-        { key: 'nationality', label: '국적',     width: '80px',
-          render: v => formatNationality(v) },
-        { key: 'nickname',    label: '닉네임',   width: '90px' },
-        { key: 'gender',      label: '성별',     width: '70px', align: 'center',
-          render: v => formatGender(v) },
-        { key: 'birth_ymd',   label: '생년월일', width: '100px',
-          render: (v, row) => formatBirthYmd(v || row.birth_ym) },
-        { key: 'referrer',    label: '추천인',   width: '180px',
+        { key: 'nationality', label: '국적',     width: '74px',
+          render: v => escAttr(formatNationality(v)) },
+        { key: 'nickname',    label: '닉네임',   width: '116px' },
+        { key: 'gender',      label: '성별',     width: '62px', align: 'center',
+          render: v => escAttr(formatGender(v)) },
+        { key: 'birth_ymd',   label: '생년월일', width: '108px',
+          render: (v, row) => escAttr(formatBirthYmd(v || row.birth_ym)) },
+        { key: 'referrer',    label: '추천인',   width: '224px',
           render: (_v, row) => {
             const n = row.referrer_name, e = row.referrer_email;
-            if (n && e) return `${n}(${e})`;
-            return n || e || '';
+            if (n && e) return escAttr(`${n}(${e})`);
+            return escAttr(n || e || '');
           } },
-        { key: 'mobile',      label: '모바일',   width: '110px', render: formatMobile },
-        { key: 'phone',       label: '전화',     width: '110px' },
-        { key: 'email',       label: '이메일',   width: '170px' },
-        { key: 'address',     label: '주소',     width: '180px' },
-        { key: 'postal_code', label: '우편번호', width: '80px' },
-        { key: 'job',         label: '직업',     width: '90px' },
-        { key: 'company',     label: '소속',     width: '120px' },
-      ],
+        { key: 'mobile',      label: '모바일',   width: '138px', render: v => escAttr(surveyContactNumber(v)) },
+        { key: 'phone',       label: '전화',     width: '138px' },
+        { key: 'email',       label: '이메일',   width: '220px' },
+        { key: 'address',     label: '주소',     width: '252px' },
+        { key: 'postal_code', label: '우편번호', width: '82px' },
+        { key: 'job',         label: '직업',     width: '96px' },
+        { key: 'company',     label: '소속',     width: '144px' },
+      ],loginPath==='/hospital'),
     });
     customerGrid.bindColumnPickerButton('#ciColPickerBtn');
+    // 긴 주소 등은 사용자가 열을 좁혀도 원문을 확인할 수 있게 한다.
+    document.getElementById('ciGridContainer').addEventListener('mouseover', event => {
+      const cell = event.target.closest('td');
+      if (!cell || cell.querySelector('[title]')) return;
+      if (cell.scrollWidth > cell.clientWidth) cell.title = cell.textContent;
+      else cell.removeAttribute('title');
+    });
   }
 
   // ── 고객별(이름 기준) grid ─────────────────────────────────────
@@ -4020,61 +4338,7 @@
       fetchUrl:   '/api/campaigns/customers-by-name',
       pageSize:   20,
       postLoadTransform: injectCustomerSubtotals,
-      columns: [
-        { key: 'name',           label: '고객명',       width: '180px',
-          render: (v, row) => row._subtotal ? v : formatCustomerName(v, row.nationality, row.pronunciation_ko) },
-        { key: 'any_treated',    label: '시술여부',     width: '80px',  align: 'center',
-          render: (v, row) => row._subtotal ? '' :
-            renderTreatmentEditCell(Number(v) > 0 ? 'Y' : 'N', row) },
-        { key: 'treated_at',     label: '시술일시',     width: '140px',
-          render: (v, row) => row._subtotal ? '' : renderTreatmentEditCell(v ? String(v).replace('T',' ').slice(0,16) : '+ 입력', row) },
-        { key: 'doctor_name',    label: '의사(최근)',   width: '100px',
-          render: (v, row) => row._subtotal ? '' : (v || '<span style="color:var(--gray-400)">-</span>') },
-        { key: 'manager_name',   label: '담당자(최근)', width: '100px',
-          render: (v, row) => row._subtotal ? '' : (v || '<span style="color:var(--gray-400)">-</span>') },
-        { key: 'visited_at',     label: '방문일',       width: '140px',
-          render: (v, row) => row._subtotal ? '' : (v ? String(v).replace('T',' ').slice(0,16) : '') },
-        { key: 'campaign_name',  label: '캠페인',       width: '200px',
-          render: (v, row) => row._subtotal ? '' :
-            `${v || ''} <span style="font-size:11px;color:var(--gray-400);font-family:monospace">(${row.campaign_id || ''})</span>` },
-        { key: 'recruiter_name', label: '유치기관',     width: '130px',
-          render: (v, row) => row._subtotal ? '' : (v || '<span style="color:var(--gray-400)">-</span>') },
-        { key: 'treated_amount', label: '금액(원)',     width: '130px', align: 'right', sortType: 'number',
-          render: (v, row) => row._subtotal
-            ? `<strong style="color:var(--primary)">${Number(v||0).toLocaleString('ko-KR')}</strong>`
-            : renderTreatmentEditCell(v != null ? Number(v).toLocaleString('ko-KR') : '+ 입력', row, { amount: row.treatment_amount }) },
-        { key: 'treatment_discount_rate', label: '할인율(%)',     width: '90px', align: 'right', sortType: 'number',
-          render: (v, row) => row._subtotal ? '' : renderTreatmentEditCell(v != null && v !== '' ? Number(v).toLocaleString('ko-KR') : Number(row.campaign_discount_rate || 0).toLocaleString('ko-KR'), row) },
-        { key: 'payment_amount_sum', label: '결제금액',     width: '130px', align: 'right', sortType: 'number',
-          render: (v, row) => row._subtotal
-            ? ''
-            : renderTreatmentEditCell(row.payment_amount != null ? Number(row.payment_amount).toLocaleString('ko-KR') : '+ 입력', row) },
-        { key: 'payment_method', label: '결제수단',     width: '110px',
-          render: (v, row) => row._subtotal ? '' : renderTreatmentEditCell(v || '+ 입력', row) },
-        { key: 'user_id',        label: 'ID',           width: '110px',
-          render: (v, row) => row._subtotal ? '' : (v || '') },
-        { key: 'hospital_patient_id', label: '병원ID',      width: '120px',
-          render: (v, row) => row._subtotal ? '' : renderPatientIdCell(v, row.name, 'byname') },
-        { key: 'customer_note', label: '노트',      width: '170px',
-          render: (v, row) => row._subtotal ? '' : renderNoteCell(v, row.name, 'byname') },
-        { key: 'nationality',    label: '국적',         width: '80px',
-          render: (v, row) => row._subtotal ? '' : formatNationality(v) },
-        { key: 'birth_ymd',      label: '생년월일',     width: '100px',
-          render: (v, row) => row._subtotal ? '' : formatBirthYmd(v || row.birth_ym) },
-        { key: 'referrer',       label: '추천인',       width: '180px',
-          render: (_v, row) => {
-            if (row._subtotal) return '';
-            const n = row.referrer_name, e = row.referrer_email;
-            if (n && e) return `<div style="line-height:1.35">${escAttr(n)}<br><span style="font-size:11px;color:var(--gray-500)">${escAttr(e)}</span></div>`;
-            return n || e || '';
-          } },
-        { key: 'email',          label: '이메일',       width: '170px',
-          render: (v, row) => row._subtotal ? '' : (v || '') },
-        { key: 'mobile',         label: '모바일',       width: '110px',
-          render: (v, row) => row._subtotal ? '' : formatMobile(v) },
-        { key: 'sns',            label: 'SNS',          width: '140px',
-          render: (v, row) => row._subtotal ? '' : (v || '') },
-      ],
+      columns: PatientUI.columns(),
     });
     byNameGrid.bindColumnPickerButton('#cnColPickerBtn');
   }
@@ -4083,7 +4347,7 @@
   function injectCustomerSubtotals(rows) {
     if (!Array.isArray(rows) || !rows.length) return rows;
     const out = [];
-    let curName = null;
+    let curName = null, identity = null;
     let group = [];
     const flush = () => {
       if (!group.length) return;
@@ -4096,7 +4360,8 @@
       });
     };
     for (const row of rows) {
-      if (row.name !== curName) { flush(); curName = row.name; group = []; }
+      const next = JSON.stringify([row.name,row.email?.trim().toLowerCase() || row.visit_id]);
+      if (next !== identity) { flush(); identity = next; curName = row.name || row.email || '이름 없음'; group = []; }
       out.push(row);
       group.push(row);
     }
@@ -4254,6 +4519,7 @@
     document.getElementById('docName').value = '';
     document.getElementById('docEmail').value = '';
     document.getElementById('docStatus').value = '';
+    doctorsGrid.search({});
   });
   document.getElementById('mgrSearchBtn').addEventListener('click', () => {
     initManagersGrid();
@@ -4265,6 +4531,7 @@
     document.getElementById('mgrName').value = '';
     document.getElementById('mgrEmail').value = '';
     document.getElementById('mgrStatus').value = '';
+    managersGrid.search({});
   });
 
   // ── Staff 환자 관리 모달 ─────────────────────────────────────
@@ -4324,7 +4591,7 @@
     birth_ym: '생년월', birth_ymd: '생년월일', mobile: '모바일폰',
     phone: '전화', email: '이메일', address: '주소', job: '직업',
     company: '소속', postal_code: '우편번호', sns: 'SNS',
-    user_id: 'ID', nationality: '국적',
+    user_id: '환자 ID', nationality: '국적',
     referrer_name: '추천인 이름', referrer_email: '추천인 이메일',
     payment_method: '결제수단', payment_amount: '결제금액',
   };
@@ -4689,7 +4956,7 @@
     const url = `/api/recruiters/${id}/file/${type}`;
     const isPdf = /\.pdf$/i.test(name || '');
     document.getElementById('mpTitle').textContent = name || '등록증';
-    document.getElementById('mpHeader').style.background = '#2563eb';
+    document.getElementById('mpHeader').style.background = 'var(--primary)';
     document.getElementById('mpTitle').style.color = '#fff';
     document.getElementById('mpClose').style.color = '#fff';
     document.getElementById('mpBody').innerHTML = isPdf
@@ -4738,6 +5005,7 @@
   document.getElementById('recResetBtn').addEventListener('click', () => {
     document.getElementById('recKeyword').value = '';
     document.getElementById('recStatus').value = '';
+    recruitersGrid.search({});
   });
 
   // 사업자번호 포맷 (자동 dash)
@@ -4908,11 +5176,8 @@
 
   // ── 공지사항 grid + CRUD ──────────────────────────────────────
   let noticesGrid = null;
-  const noticeBrowserLanguages = (navigator.languages?.length ? navigator.languages : [navigator.language || 'en'])
-    .map(value => String(value).toLowerCase().split('-')[0]).join(',');
-  let currentNotice = null;
   function noticePublicUrl(id) {
-    return `${location.origin}/notice/${encodeURIComponent(id)}`;
+    return `${location.origin}/notice/${encodeURIComponent(currentUser.selected_hospital.serial_no)}/${encodeURIComponent(id)}`;
   }
   window.copyNoticePublicUrl = async function(id) {
     const url = noticePublicUrl(id);
@@ -4923,12 +5188,17 @@
       MxAlert.alert(url, { title:'공지사항 URL' });
     }
   };
-  window.previewNoticePopup = function(id) {
+  window.previewNoticePopup = function(id, draft = null) {
     const width = Math.min(820, screen.availWidth - 40);
     const height = Math.min(820, screen.availHeight - 60);
     const left = Math.max(0, Math.round((screen.availWidth - width) / 2));
     const top = Math.max(0, Math.round((screen.availHeight - height) / 2));
-    window.open(noticePublicUrl(id), `mods_notice_${id}`, `popup=yes,width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+    const url = noticePublicUrl(id || 'draft') + '?preview=1' + (draft ? '&draft=1' : '');
+    const popup = window.open(url, 'mods_notice_preview_' + (id || 'draft'),
+      `popup=yes,width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+    if (!popup) return MxAlert.error('미리보기 창을 열 수 없습니다. 팝업을 허용해 주세요.');
+    if (draft) noticeLive.attach(popup);
+    popup.focus();
   };
   function initNoticesGrid() {
     if (noticesGrid) return;
@@ -4938,10 +5208,21 @@
       fetchUrl:  '/api/notices',
       pageSize:  10,
       columns: [
-        { key: 'is_pinned',  label: '상단고정', width: '70px', align:'center',
-          render: v => Number(v) ? '<span style="color:#dc2626">📌</span>' : '' },
         { key: 'title',      label: '제목', width: '380px',
           render: (v, row) => `<span style="font-weight:600;color:var(--gray-800);cursor:pointer">${(v || '').replace(/</g,'&lt;')}</span>` },
+        { key: '_edit', label: '관리', width: '76px', align:'center', sortable:false, hideInPicker:true,
+          render: (_, row) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-outline btn-sm';
+            button.textContent = '수정';
+            button.addEventListener('dblclick', event => event.stopPropagation());
+            button.onclick = async event => {
+              event.stopPropagation();
+              await openNoticeEditor(row.id);
+            };
+            return button;
+          } },
         { key: 'created_by', label: '작성자', width: '120px' },
         { key: 'view_count', label: '조회', width: '70px', align:'right', sortType:'number' },
         { key: 'created_at', label: '작성일시', width: '150px',
@@ -4950,31 +5231,26 @@
           render: v => v ? String(v).replace('T',' ').slice(0,16) : '' },
         { key: '_url', label: 'URL', width: '80px', align:'center', hideInPicker:true,
           render: (_v,row) => `<button class="btn btn-ghost btn-sm" type="button" style="font-size:11px;padding:3px 9px" onclick="event.stopPropagation();copyNoticePublicUrl(${Number(row.id)})">복사</button>` },
-        { key: '_preview', label: '미리보기', width: '90px', align:'center', hideInPicker:true,
-          render: (_v,row) => `<button class="btn btn-outline btn-sm" type="button" style="font-size:11px;padding:3px 9px" onclick="event.stopPropagation();previewNoticePopup(${Number(row.id)})">팝업 보기</button>` },
+        { key: '_preview', label: '미리보기', width: '112px', align:'center', hideInPicker:true, sortable:false,
+          render: (_v,row) => `<button class="btn btn-outline btn-sm" type="button" style="font-size:11px;padding:3px 9px" onclick="event.stopPropagation();previewNoticePopup(${Number(row.id)})">언어별 보기</button>` },
       ],
-      onRowDblClick: row => openNoticeView(row.id),
+      onRowDblClick: row => openNoticeEditor(row.id),
     });
-    noticesGrid.searchParams = { lang: noticeBrowserLanguages };
     noticesGrid.bindColumnPickerButton('#noticeColPickerBtn');
   }
   document.getElementById('noticeSearchBtn').addEventListener('click', () => {
     initNoticesGrid();
     const kw = document.getElementById('noticeKeyword').value;
-    noticesGrid.search(kw ? { keyword: kw, lang: noticeBrowserLanguages } : { lang: noticeBrowserLanguages });
+    noticesGrid.search(kw ? { keyword: kw } : {});
   });
   document.getElementById('noticeResetBtn').addEventListener('click', () => {
     document.getElementById('noticeKeyword').value = '';
-    noticesGrid.search({ lang: noticeBrowserLanguages });
+    noticesGrid.search({});
   });
 
   // 작성/수정 popup
   const ntEditor = document.getElementById('ntEditor');
   const ntSource = document.getElementById('ntSource');
-  const NOTICE_LANGUAGE_LABELS = { ko:'한국어', th:'태국어', vi:'베트남어', ar:'아랍어', en:'영어', zh:'중국어', ja:'일본어' };
-  let ntTranslationsState = {};
-  let ntTranslationSignature = '';
-  let ntTranslationTimer = null;
   function ntExec(cmd, val) {
     document.execCommand(cmd, false, val || null);
     ntEditor.focus();
@@ -5016,26 +5292,88 @@
     }
   });
 
-  function ntResetForm() {
-    document.getElementById('nt_id').value = '';
-    document.getElementById('nt_title').value = '';
-    document.getElementById('nt_pinned').checked = false;
-    ntEditor.innerHTML = '';
-    ntSource.value = '';
-    // 기본은 HTML 소스 입력 모드
-    ntEditor.style.display = 'none';
-    ntSource.style.display = '';
-    document.getElementById('noticeDeleteBtn').style.display = 'none';
-    document.querySelectorAll('#ntLanguages input').forEach(input => { input.checked = ['ko','en'].includes(input.value); });
-    ntTranslationsState = {};
-    ntTranslationSignature = '';
-    ntRenderTranslations();
+  const ntFrom = document.getElementById('ntFrom');
+  const ntTo = document.getElementById('ntTo');
+  const ntPositions = Array.from(document.querySelectorAll('#ntPosition input'));
+  function selectNoticePosition(value) {
+    const selected = ntPositions.find(input => input.value === value);
+    ntPositions.forEach(input => { input.checked = selected ? input === selected : input.value === 'center'; });
   }
-  document.getElementById('noticeNewBtn').addEventListener('click', async () => {
-    ntResetForm();
-    document.getElementById('noticeTitle').textContent = '공지사항 작성';
-    await ntRestoreDraft('');
-    openOverlay('noticeOverlay');
+  ntPositions.forEach(input => input.addEventListener('change', () => selectNoticePosition(input.value)));
+  function setNoticePopup(notice) {
+    selectNoticePosition(notice.popup_position);
+    ntFrom.value = notice.popup_from || '';
+    ntTo.value = notice.popup_to || '';
+    ntTo.min = ntFrom.value;
+    const hospital = currentUser.selected_hospital;
+    document.getElementById('ntPeriodHint').textContent = hospital
+      ? hospital.company_name + ' 홈페이지에 시작일부터 종료일까지 표시됩니다(한국 시간). 기간을 비우면 팝업이 표시되지 않습니다.'
+      : '홈페이지 팝업을 사용하려면 병원을 먼저 선택하세요.';
+  }
+  function noticePopupFields() {
+    return { popup_position:ntPositions.find(input => input.checked).value, popup_from:ntFrom.value, popup_to:ntTo.value,
+      popup_hospital_id:currentUser.selected_hospital?.id || null };
+  }
+  ntFrom.onchange = () => { ntTo.min = ntFrom.value; };
+  document.getElementById('ntPeriodClear').onclick = () => {
+    ntFrom.value = ntTo.value = ntTo.min = '';
+  };
+  function noticeLanguages() {
+    return Array.from(document.querySelectorAll('#ntLanguages input:checked'), input => input.value);
+  }
+  function setNoticeLanguages(languages = ['ko','en']) {
+    const selected = new Set(String(languages).split(','));
+    document.querySelectorAll('#ntLanguages input').forEach(input => {
+      input.checked = input.value === 'ko' || selected.has(input.value);
+    });
+  }
+  const noticeLive = createNoticeLive(() => ({
+    id:document.getElementById('nt_id').value,
+    title:document.getElementById('nt_title').value.trim(),
+    content:getNoticeContent(), languages:noticeLanguages()
+  }));
+  let openingNotice = false;
+  let noticePinned = 0;
+  async function openNoticeEditor(id = '') {
+    if (openingNotice) return;
+    openingNotice = true;
+    try {
+      let notice = {};
+      if (id) {
+        const response = await fetch('/api/notices/' + encodeURIComponent(id) + '?mode=edit', {cache:'no-store'});
+        const data = await response.json();
+        if (!response.ok || !data.ok) return MxAlert.error(data.error || '공지를 불러오지 못했습니다.');
+        notice = data.notice;
+      }
+      document.getElementById('noticeTitle').textContent = id ? '공지사항 수정' : '공지사항 작성';
+      document.getElementById('nt_id').value = id;
+      document.getElementById('nt_title').value = notice.title || '';
+      noticePinned = Number(notice.is_pinned) ? 1 : 0;
+      ntEditor.replaceChildren();
+      ntEditor.style.display = 'none';
+      ntSource.style.display = '';
+      ntSource.value = notice.content || '';
+      if (notice.popup_hospital_id && notice.popup_hospital_id !== currentUser.selected_hospital?.id) {
+        return MxAlert.error('팝업이 설정된 병원을 선택한 뒤 수정하세요.');
+      }
+      setNoticePopup(notice);
+      setNoticeLanguages(notice.supported_languages);
+      document.getElementById('noticeDeleteBtn').style.display = id ? '' : 'none';
+      document.getElementById('noticeSaveBtn').textContent = '저장';
+      await ntRestoreDraft(String(id));
+      openOverlay('noticeOverlay');
+      noticeLive.start();
+      document.querySelector('#noticeOverlay .overlay-body').scrollTop = 0;
+      document.getElementById('nt_title').focus({preventScroll:true});
+    } catch { MxAlert.error('공지를 불러오지 못했습니다.'); }
+    finally { openingNotice = false; }
+  }
+  document.getElementById('noticeNewBtn').addEventListener('click', () => openNoticeEditor());
+  document.getElementById('noticePreviewBtn').addEventListener('click', () => {
+    const title = document.getElementById('nt_title').value.trim();
+    const content = getNoticeContent();
+    if (!title && !content.trim()) return MxAlert.error('제목이나 내용을 입력하세요.');
+    previewNoticePopup(document.getElementById('nt_id').value, true);
   });
   document.getElementById('noticeClose').addEventListener('click',  () => closeOverlay('noticeOverlay'));
   document.getElementById('noticeCancelBtn').addEventListener('click', () => closeOverlay('noticeOverlay'));
@@ -5045,147 +5383,92 @@
     return ntSource.style.display !== 'none' ? ntSource.value : ntEditor.innerHTML;
   }
 
-  const NOTICE_DRAFT_KEY = 'mods_notice_draft_v1';
+  function noticeDraftKey() {
+    const id = document.getElementById('nt_id').value;
+    return ['notice_v2',currentUser.id,currentUser.role,currentUser.user_id,currentUser.selected_hospital?.id,id].join('_');
+  }
   function ntDraftPayload() {
     return {
       id: document.getElementById('nt_id').value || '',
       title: document.getElementById('nt_title').value,
       content: getNoticeContent(),
-      is_pinned: document.getElementById('nt_pinned').checked,
-      supported_languages: ntSelectedLanguages(),
-      translations: ntTranslationsState,
+      supported_languages: noticeLanguages(),
+      ...noticePopupFields(),
       saved_at: new Date().toISOString(),
     };
   }
   async function ntRestoreDraft(expectedId) {
     let draft;
-    try { draft = JSON.parse(localStorage.getItem(NOTICE_DRAFT_KEY) || 'null'); } catch { draft = null; }
+    try { draft = JSON.parse(localStorage.getItem(noticeDraftKey()) || 'null'); } catch { draft = null; }
+    if (!draft) {
+      const legacyKey = expectedId ? 'mods_notice_edit_' + currentUser.id + '_' + (currentUser.user_id || '') + '_' + expectedId : 'mods_notice_draft_v1';
+      try { draft = JSON.parse(localStorage.getItem(legacyKey) || 'null'); } catch {}
+      if (!draft?.popup_hospital_id || draft.popup_hospital_id !== currentUser.selected_hospital?.id) return false;
+      if (String(draft?.id) === expectedId) {
+        try { localStorage.setItem(noticeDraftKey(), JSON.stringify(draft)); localStorage.removeItem(legacyKey); } catch {}
+      }
+    }
     if (!draft || String(draft.id || '') !== String(expectedId || '')) return false;
     const savedAt = draft.saved_at ? new Date(draft.saved_at).toLocaleString('ko-KR') : '';
     const restore = await MxAlert.confirm(`임시저장된 공지사항이 있습니다.${savedAt ? `<br><small>${savedAt}</small>` : ''}<br>불러오시겠습니까?`, {
-      title: '임시저장 불러오기', confirmText: '불러오기', cancelText: '새로 작성',
+      title: '임시저장 불러오기', confirmText: '불러오기', cancelText: expectedId ? '원본 열기' : '새로 작성',
     });
     if (!restore) return false;
     document.getElementById('nt_title').value = draft.title || '';
-    document.getElementById('nt_pinned').checked = !!draft.is_pinned;
     ntSource.value = draft.content || '';
-    ntEditor.innerHTML = draft.content || '';
-    const languages = new Set(draft.supported_languages || ['ko','en']);
-    languages.add('ko'); languages.add('en');
-    document.querySelectorAll('#ntLanguages input').forEach(input => { input.checked = languages.has(input.value); });
-    ntTranslationsState = draft.translations || {};
-    ntTranslationSignature = '';
-    ntRenderTranslations();
+    if (draft.supported_languages) setNoticeLanguages(draft.supported_languages);
+    if (draft.popup_position && (draft.popup_hospital_id || null) === (currentUser.selected_hospital?.id || null)) setNoticePopup(draft);
     return true;
   }
   document.getElementById('noticeDraftBtn').addEventListener('click', () => {
     try {
-      localStorage.setItem(NOTICE_DRAFT_KEY, JSON.stringify(ntDraftPayload()));
+      localStorage.setItem(noticeDraftKey(), JSON.stringify(ntDraftPayload()));
       MxAlert.toast('공지사항을 임시저장했습니다.', 'success');
     } catch {
       MxAlert.error('임시저장에 실패했습니다. 브라우저 저장 공간을 확인하세요.');
     }
   });
 
-  function ntSelectedLanguages() {
-    const selected = Array.from(document.querySelectorAll('#ntLanguages input:checked')).map(input => input.value);
-    return Array.from(new Set(['ko', ...selected, 'en']));
-  }
-  function ntRenderTranslations() {
-    document.getElementById('ntTranslations').innerHTML = ntSelectedLanguages().filter(lang => lang !== 'ko').map(lang => {
-      const translated = ntTranslationsState[lang] || {};
-      return `<div data-nt-lang="${lang}" style="padding:10px;border:1px solid var(--gray-200);border-radius:7px;background:#fff">
-        <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:7px">${NOTICE_LANGUAGE_LABELS[lang] || lang}</div>
-        <input class="form-control" data-nt-field="title" value="${escHtml(translated.title || '')}" placeholder="번역된 공지 제목" style="margin-bottom:7px">
-        <textarea class="form-control" data-nt-field="content" rows="5" placeholder="번역된 공지 내용 HTML">${escHtml(translated.content || '')}</textarea>
-      </div>`;
-    }).join('');
-  }
-  async function ntTranslate(showNotice = false) {
-    const title = document.getElementById('nt_title').value.trim();
-    const content = getNoticeContent();
-    if (!title) { if (showNotice) MxAlert.error('한국어 공지 제목을 먼저 입력하세요.'); return false; }
-    const languages = ntSelectedLanguages();
-    const signature = JSON.stringify([title, content, languages]);
-    if (signature === ntTranslationSignature && languages.every(lang => lang === 'ko' || (ntTranslationsState[lang]?.title && ntTranslationsState[lang]?.content !== undefined))) return true;
-    const btn = document.getElementById('ntTranslateBtn');
-    btn.disabled = true; btn.textContent = '번역 중...';
-    try {
-      const res = await fetch('/api/notices/translate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ title, content, languages }) });
-      const responseText = await res.text();
-      let data;
-      try { data = responseText ? JSON.parse(responseText) : {}; }
-      catch { throw new Error(res.status === 404 ? '공지사항 번역 API가 서버에 반영되지 않았습니다.' : `번역 서버 응답 형식이 올바르지 않습니다. (${res.status})`); }
-      if (!res.ok || !data.ok) throw new Error(data.error || '번역에 실패했습니다.');
-      ntTranslationsState = data.data || {};
-      ntTranslationSignature = signature;
-      ntRenderTranslations();
-      if (showNotice && window.blueToast) blueToast('공지사항 번역을 생성했습니다.');
-      return true;
-    } catch (error) { if (showNotice) MxAlert.error(error.message || '번역에 실패했습니다.'); return false; }
-    finally { btn.disabled = false; btn.textContent = '번역 생성·확인'; }
-  }
-  function ntScheduleTranslation() {
-    clearTimeout(ntTranslationTimer);
-    ntTranslationTimer = setTimeout(() => ntTranslate(false), 1400);
-  }
-  async function ntOpenEdit(notice) {
-    ntResetForm();
-    document.getElementById('nt_id').value = notice.id;
-    document.getElementById('nt_title').value = notice.original_title || notice.title || '';
-    document.getElementById('nt_pinned').checked = !!notice.is_pinned;
-    ntSource.value = notice.original_content ?? notice.content ?? '';
-    ntEditor.innerHTML = ntSource.value;
-    const languages = new Set(notice.supported_languages || ['ko','en']);
-    languages.add('ko'); languages.add('en');
-    document.querySelectorAll('#ntLanguages input').forEach(input => { input.checked = languages.has(input.value); });
-    ntTranslationsState = notice.translations || {};
-    ntTranslationSignature = JSON.stringify([document.getElementById('nt_title').value.trim(), getNoticeContent(), ntSelectedLanguages()]);
-    ntRenderTranslations();
-    await ntRestoreDraft(String(notice.id));
-    document.getElementById('noticeDeleteBtn').style.display = '';
-    document.getElementById('noticeTitle').textContent = '공지사항 수정';
-    openOverlay('noticeOverlay');
-  }
-  document.getElementById('ntTranslateBtn').addEventListener('click', () => ntTranslate(true));
-  document.getElementById('nt_title').addEventListener('input', ntScheduleTranslation);
-  ntEditor.addEventListener('input', ntScheduleTranslation);
-  ntSource.addEventListener('input', ntScheduleTranslation);
-  document.querySelectorAll('#ntLanguages input').forEach(input => input.addEventListener('change', () => {
-    if (['ko','en'].includes(input.value) && !input.checked) input.checked = true;
-    ntRenderTranslations(); ntScheduleTranslation();
-  }));
-  document.getElementById('ntTranslations').addEventListener('input', event => {
-    const card = event.target.closest('[data-nt-lang]');
-    if (!card) return;
-    const lang = card.dataset.ntLang;
-    ntTranslationsState[lang] = ntTranslationsState[lang] || {};
-    ntTranslationsState[lang][event.target.dataset.ntField] = event.target.value;
-  });
-
   document.getElementById('noticeSaveBtn').addEventListener('click', async function() {
     const id    = document.getElementById('nt_id').value;
     const title = document.getElementById('nt_title').value.trim();
     const content = getNoticeContent();
-    const is_pinned = document.getElementById('nt_pinned').checked ? 1 : 0;
+    if (ntFrom.value || ntTo.value) {
+      if (!ntFrom.value || !ntTo.value) return MxAlert.error('공지 시작일과 종료일을 모두 선택하세요.');
+      if (ntFrom.value > ntTo.value) return MxAlert.error('공지 종료일은 시작일과 같거나 이후여야 합니다.');
+      if (!currentUser.selected_hospital?.id) return MxAlert.error('팝업을 게시할 병원을 먼저 선택하세요.');
+    }
     if (!title) return MxAlert.error('제목을 입력하세요.');
-    if (!await ntTranslate(true)) return;
-    this.disabled = true; this.textContent = '저장 중...';
+    if (this.disabled) return;
+    this.disabled = true;
+    this.textContent = '저장 중...';
+    const overlay = document.getElementById('noticeOverlay');
+    noticeLive.pause();
+    overlay.querySelector('.overlay-body').inert = true;
+    const controls = overlay.querySelectorAll('.overlay-footer button, .overlay-close');
+    controls.forEach(button => { button.disabled = true; });
     try {
       const url = id ? `/api/notices/${id}` : '/api/notices';
       const method = id ? 'PUT' : 'POST';
       const res = await fetch(url, {
         method, headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, content, is_pinned, supported_languages: ntSelectedLanguages(), translations: ntTranslationsState }),
+        body: JSON.stringify({ title, content, is_pinned:noticePinned, ...noticePopupFields(), supported_languages:noticeLanguages() }),
       });
       const data = await res.json();
       if (!res.ok) return MxAlert.error(data.error || '저장 실패');
-      localStorage.removeItem(NOTICE_DRAFT_KEY);
+      localStorage.removeItem(noticeDraftKey());
       closeOverlay('noticeOverlay');
-      MxAlert.toast(id ? '수정되었습니다.' : '등록되었습니다.', 'success');
+      if (data.translationIncomplete) MxAlert.toast('공지사항은 저장됐습니다. 일부 번역에 실패해 해당 언어는 다른 언어로 표시됩니다.', 'warning', 7000);
+      else MxAlert.toast(id ? '수정되었습니다.' : '등록되었습니다.', 'success');
       noticesGrid.load();
+      if (currentDashTab === 'notices') noticeDashboard();
     } catch { MxAlert.error('서버 연결 실패'); }
-    finally { this.disabled = false; this.textContent = '저장'; }
+    finally {
+      overlay.querySelector('.overlay-body').inert = false;
+      noticeLive.resume();
+      controls.forEach(button => { button.disabled = false; });
+      this.textContent = '저장';
+    }
   });
 
   document.getElementById('noticeDeleteBtn').addEventListener('click', async function() {
@@ -5197,88 +5480,8 @@
       const res = await fetch(`/api/notices/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) return MxAlert.error(data.error || '삭제 실패');
-      localStorage.removeItem(NOTICE_DRAFT_KEY);
+      localStorage.removeItem(noticeDraftKey());
       closeOverlay('noticeOverlay');
-      MxAlert.toast('삭제되었습니다.', 'success');
-      noticesGrid.load();
-    } catch { MxAlert.error('서버 연결 실패'); }
-  });
-
-  // 보기 모달 (인라인 편집 가능)
-  function nvSetMode(mode) {
-    const editing = mode === 'edit';
-    document.getElementById('nvViewArea').style.display = editing ? 'none' : '';
-    document.getElementById('nvEditArea').style.display = editing ? '' : 'none';
-    document.getElementById('nvEditBtn').style.display = editing ? 'none' : '';
-    document.getElementById('nvSaveBtn').style.display = editing ? '' : 'none';
-    document.getElementById('nvCancelEditBtn').style.display = editing ? '' : 'none';
-    document.getElementById('nvDeleteBtn').style.display = editing ? '' : 'none';
-    document.getElementById('nvCloseBtn').style.display = editing ? 'none' : '';
-  }
-  async function openNoticeView(id) {
-    try {
-      const res = await fetch(`/api/notices/${id}?lang=${encodeURIComponent(noticeBrowserLanguages)}`);
-      const data = await res.json();
-      if (!res.ok) return MxAlert.error(data.error || '조회 실패');
-      const n = data.notice;
-      currentNotice = n;
-      document.getElementById('nv_id').value = n.id;
-      document.getElementById('nvTitle').textContent = n.title;
-      document.getElementById('nvMeta').innerHTML =
-        `언어: <strong>${NOTICE_LANGUAGE_LABELS[n.selected_language] || n.selected_language || '한국어'}</strong> | 작성자: <strong>${n.created_by || '-'}</strong> | 작성일: ${String(n.created_at).replace('T',' ').slice(0,16)}${n.updated_at && n.updated_at !== n.created_at ? ' | 수정: ' + String(n.updated_at).replace('T',' ').slice(0,16) : ''} | 조회 ${n.view_count}`;
-      document.getElementById('nvBody').innerHTML = n.content || '<div style="color:var(--gray-400);text-align:center;padding:24px">내용이 없습니다.</div>';
-      // 편집 모드 입력 필드도 미리 채움 (전환 시 즉시 사용)
-      document.getElementById('nvTitleInput').value = n.title || '';
-      document.getElementById('nvPinnedInput').checked = !!n.is_pinned;
-      document.getElementById('nvBodyEdit').value = n.content || '';
-      nvSetMode('view');
-      openOverlay('noticeViewOverlay');
-      noticesGrid.load();  // 조회수 갱신
-    } catch { MxAlert.error('서버 연결 실패'); }
-  }
-  document.getElementById('nvClose').addEventListener('click',     () => closeOverlay('noticeViewOverlay'));
-  document.getElementById('nvCloseBtn').addEventListener('click',  () => closeOverlay('noticeViewOverlay'));
-  document.getElementById('nvEditBtn').addEventListener('click',  () => {
-    if (!currentNotice) return;
-    closeOverlay('noticeViewOverlay');
-    setTimeout(() => ntOpenEdit(currentNotice), 220);
-  });
-  document.getElementById('nvCancelEditBtn').addEventListener('click', () => nvSetMode('view'));
-
-  document.getElementById('nvSaveBtn').addEventListener('click', async function() {
-    const id = document.getElementById('nv_id').value;
-    const title = document.getElementById('nvTitleInput').value.trim();
-    const content = document.getElementById('nvBodyEdit').value;
-    const is_pinned = document.getElementById('nvPinnedInput').checked ? 1 : 0;
-    if (!title) return MxAlert.error('제목을 입력하세요.');
-    this.disabled = true; this.textContent = '저장 중...';
-    try {
-      const res = await fetch(`/api/notices/${id}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, content, is_pinned }),
-      });
-      const data = await res.json();
-      if (!res.ok) return MxAlert.error(data.error || '저장 실패');
-      // 보기 모드로 복귀 + 본문 즉시 갱신
-      document.getElementById('nvTitle').textContent = title;
-      document.getElementById('nvBody').innerHTML = content || '<div style="color:var(--gray-400);text-align:center;padding:24px">내용이 없습니다.</div>';
-      nvSetMode('view');
-      MxAlert.toast('수정되었습니다.', 'success');
-      noticesGrid.load();
-    } catch { MxAlert.error('서버 연결 실패'); }
-    finally { this.disabled = false; this.textContent = '저장'; }
-  });
-
-  document.getElementById('nvDeleteBtn').addEventListener('click', async function() {
-    const id = document.getElementById('nv_id').value;
-    if (!id) return;
-    const ok = await MxAlert.confirm('정말 삭제하시겠습니까?', { type:'warning', confirmText:'삭제', confirmColor:'danger' });
-    if (!ok) return;
-    try {
-      const res = await fetch(`/api/notices/${id}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (!res.ok) return MxAlert.error(data.error || '삭제 실패');
-      closeOverlay('noticeViewOverlay');
       MxAlert.toast('삭제되었습니다.', 'success');
       noticesGrid.load();
     } catch { MxAlert.error('서버 연결 실패'); }
@@ -5363,6 +5566,7 @@
   });
   document.getElementById('vcResetBtn').addEventListener('click', () => {
     document.getElementById('vcKeyword').value = '';
+    contentVideosGrid.search({ video_type: 'content' });
   });
   document.getElementById('vsSearchBtn').addEventListener('click', () => {
     initShortVideosGrid();
@@ -5371,6 +5575,7 @@
   });
   document.getElementById('vsResetBtn').addEventListener('click', () => {
     document.getElementById('vsKeyword').value = '';
+    shortVideosGrid.search({ video_type: 'short' });
   });
 
   // 등록 popup
@@ -5540,26 +5745,123 @@
   document.getElementById('logoutBtn').addEventListener('click', async () => {
     const ok = await MxAlert.confirm('로그아웃하시겠습니까?');
     if (!ok) return;
-    await fetch('/api/auth/logout', { method: 'POST' });
-    window.location.href = '/admin';
+    await SessionManager.logout();
   });
 
   // ── 새 캠페인 오버레이 ──────────────────────────────────────
-  document.getElementById('newCampaignBtn').addEventListener('click', () => {
-    editingCampaignId = null;
+  const campaignDraftBtn = document.getElementById('campaignDraftBtn');
+  let campaignEditor;
+  function resetCampaignEditor(id) {
+    editingCampaignId = id;
+    clearTimeout(campaignTranslationTimer);
+    campaignEditor = {
+      key: JSON.stringify([currentUser.role, currentUser.id, currentUser.user_id, currentUser.selected_hospital?.id, id]),
+      savedAt: null,
+      skipped: false,
+      manualTranslations: {},
+    };
     document.getElementById('campaignForm').reset();
+    document.getElementById('collectOptionsList').replaceChildren();
+    document.getElementById('fc_image_width').value = '';
+    document.getElementById('fc_image_height').value = '';
+    document.getElementById('campaignEditNotice').hidden = !id;
+    for (const field of ['fc_from','fc_to']) {
+      const input = document.getElementById(field);
+      input.min = '';
+      input.disabled = !!id;
+    }
+    document.getElementById('imgDimInfo').style.display = 'none';
+    document.getElementById('ytPreview').style.display = 'none';
+    document.getElementById('ytFrame').removeAttribute('src');
+  }
+
+  function restoreCampaignDraft(draft) {
+    const form = document.getElementById('campaignForm');
+    // Language and collection checkboxes determine which controls exist.
+    for (const name of ['supported_languages', 'collect_items']) {
+      form.querySelectorAll('input[name="'+name+'"]').forEach(cb => {
+        cb.checked = draft.fields[name].includes(cb.value);
+      });
+    }
+    campaignTranslations = draft.translations;
+    campaignEditor.manualTranslations = draft.manualTranslations || {};
+    campaignTranslationSignature = draft.signature;
+    renderCampaignTranslations();
+    renderLocalizedAssets(draft.assets);
+    renderCollectOptions();
+    const dates = [form.from_date.value, form.to_date.value];
+    CampaignDrafts.restore(form, draft.fields);
+    if (editingCampaignId) [form.from_date.value, form.to_date.value] = dates;
+    renderCollectOptions(); // Rebuild channel choices from the restored hidden value.
+    for (const type of ['image','html','youtube']) {
+      const checked = document.getElementById('has_'+type).checked;
+      document.getElementById('card_'+type).classList.toggle('selected', checked);
+      document.getElementById(type+'Section').style.display = checked ? 'block' : 'none';
+    }
+    form.to_date.min = form.from_date.value;
+    if (form.image_file.files.length) form.image_file.dispatchEvent(new Event('change'));
+    if (form.youtube_url.value) form.youtube_url.dispatchEvent(new Event('input'));
+  }
+
+  async function showCampaignEditor() {
+    const editor = campaignEditor;
+    try {
+      const draft = await CampaignDrafts.load(editor.key);
+      if (editor !== campaignEditor) return;
+      if (draft) {
+        const saved = new Date(draft.savedAt).toLocaleString('ko-KR');
+        const load = await MxAlert.confirm(
+          `이 브라우저에 임시저장한 캠페인을 불러올까요?<br><strong>${escHtml(draft.fields.campaign_name || '제목 없음')}</strong><br>${saved}`,
+          { title: '캠페인 임시저장', confirmText: '불러오기', cancelText: editingCampaignId ? '원본 열기' : '새로 작성' });
+        if (editor !== campaignEditor) return;
+        editor.skipped = !load;
+        if (load) {
+          restoreCampaignDraft(draft);
+          editor.savedAt = draft.savedAt;
+        }
+      }
+    } catch {
+      MxAlert.toast('임시저장 내용을 불러올 수 없습니다. 브라우저 저장소를 확인하세요.', 'error');
+    }
+    if (editor !== campaignEditor) return;
+    updateSubmitBtnState();
+    openOverlay('newCampaignOverlay');
+  }
+
+  campaignDraftBtn.addEventListener('click', async () => {
+    const editor = campaignEditor;
+    if (editor.skipped && !await MxAlert.confirm('기존 임시저장 내용을 현재 작성한 내용으로 덮어쓸까요?')) return;
+    campaignDraftBtn.disabled = true;
+    updateSubmitBtnState();
+    try {
+      const savedAt = Date.now();
+      await CampaignDrafts.save(editor.key, {
+        savedAt,
+        fields: CampaignDrafts.capture(document.getElementById('campaignForm')),
+        assets: readLocalizedAssets(),
+        translations: structuredClone(campaignTranslations),
+        manualTranslations: structuredClone(editor.manualTranslations),
+        signature: campaignTranslationSignature,
+      });
+      editor.savedAt = savedAt;
+      editor.skipped = false;
+      MxAlert.toast('이 브라우저에 캠페인을 임시저장했습니다.', 'success');
+    } catch {
+      MxAlert.error('임시저장하지 못했습니다. 브라우저의 저장 공간과 권한을 확인하세요.');
+    } finally {
+      campaignDraftBtn.disabled = false;
+      updateSubmitBtnState();
+    }
+  });
+
+  document.getElementById('newCampaignBtn').addEventListener('click', () => {
+    resetCampaignEditor(null);
     document.querySelector('#newCampaignOverlay .overlay-title').textContent = '새 캠페인 등록';
     document.getElementById('submitCampaignBtn').textContent = '캠페인 등록';
     ['image','html','youtube'].forEach(t => {
       document.getElementById(`card_${t}`).classList.remove('selected');
       document.getElementById(`${t}Section`).style.display = 'none';
     });
-    // 이미지 치수 초기화
-    document.getElementById('imgDimInfo').style.display = 'none';
-    document.getElementById('imgDimInfo').textContent = '';
-    // YouTube 미리보기 초기화
-    document.getElementById('ytPreview').style.display = 'none';
-    document.getElementById('ytFrame').src = '';
     document.getElementById('collect_success_message').value = '';
     document.querySelectorAll('#newCampaignOverlay input[name="supported_languages"]').forEach(cb => { cb.checked = ['ko','en'].includes(cb.value); });
     campaignTranslations = {};
@@ -5571,8 +5873,7 @@
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     document.getElementById('fc_from').min = tomorrow.toISOString().split('T')[0];
-    updateSubmitBtnState();
-    openOverlay('newCampaignOverlay');
+    showCampaignEditor();
   });
   document.getElementById('newCampaignClose').addEventListener('click',   () => closeOverlay('newCampaignOverlay'));
   document.getElementById('newCampaignCancel').addEventListener('click', () => closeOverlay('newCampaignOverlay'));
@@ -5892,6 +6193,7 @@
     }).join('');
   }
   async function translateCampaignText(showNotice = false) {
+    const editor = campaignEditor;
     const campaignName = document.getElementById('fc_name').value.trim();
     const description = document.getElementById('fc_desc').value.trim();
     if (!campaignName || !description) {
@@ -5911,6 +6213,7 @@
         body: JSON.stringify({ campaign_name: campaignName, description, languages }),
       });
       const responseText = await res.text();
+      if (editor !== campaignEditor) return false;
       let data;
       try {
         data = responseText ? JSON.parse(responseText) : {};
@@ -5921,6 +6224,10 @@
       }
       if (!res.ok || !data.ok) throw new Error(data.error || '번역에 실패했습니다.');
       campaignTranslations = data.data || {};
+      // A translation request may finish after a manual edit or draft restore.
+      for (const [lang, edits] of Object.entries(editor.manualTranslations)) {
+        campaignTranslations[lang] = { ...campaignTranslations[lang], ...edits };
+      }
       campaignTranslationSignature = signature;
       renderCampaignTranslations();
       if (showNotice && window.blueToast) blueToast('선택한 언어의 번역을 생성했습니다.');
@@ -5942,8 +6249,12 @@
     const match = String(e.target.name || '').match(/^lang_campaign_(name|description)_([a-z]{2})$/);
     if (!match) return;
     const [, field, lang] = match;
+    const key = field === 'name' ? 'campaign_name' : 'description';
     campaignTranslations[lang] = campaignTranslations[lang] || {};
-    campaignTranslations[lang][field === 'name' ? 'campaign_name' : 'description'] = e.target.value;
+    campaignTranslations[lang][key] = e.target.value;
+    const edits = campaignEditor.manualTranslations[lang] ??= {};
+    if (e.target.value.trim()) edits[key] = e.target.value;
+    else delete edits[key];
   });
   document.getElementById('fc_name').addEventListener('input', scheduleCampaignTranslation);
   document.getElementById('fc_desc').addEventListener('input', scheduleCampaignTranslation);
@@ -6222,13 +6533,15 @@
       const img  = new Image();
       const url  = URL.createObjectURL(file);
       img.onload = function() {
+        URL.revokeObjectURL(url);
+        if (document.getElementById('fc_image_file').files[0] !== file) return;
         document.getElementById('fc_image_width').value  = img.naturalWidth;
         document.getElementById('fc_image_height').value = img.naturalHeight;
         const info = document.getElementById('imgDimInfo');
         info.textContent = `📐 이미지 크기: ${img.naturalWidth} × ${img.naturalHeight}px`;
         info.style.display = 'block';
-        URL.revokeObjectURL(url);
       };
+      img.onerror = () => URL.revokeObjectURL(url);
       img.src = url;
     } else {
       document.getElementById('fc_image_width').value  = '';
@@ -6323,7 +6636,7 @@
     const to   = form.to_date.value;
     if (!from || !to) return false;
     const today = new Date(); today.setHours(0,0,0,0);
-    if (new Date(from) <= today) return false;
+    if (!editingCampaignId && new Date(from) <= today) return false;
     if (new Date(to) < new Date(from)) return false;
     if (!hasAnyCampaignAsset()) return false;
     const channelCollect = document.querySelector('#newCampaignOverlay input[name="collect_items"][value="channel"]');
@@ -6331,7 +6644,7 @@
     return true;
   }
   function updateSubmitBtnState() {
-    document.getElementById('submitCampaignBtn').disabled = !isCampaignFormValid();
+    document.getElementById('submitCampaignBtn').disabled = campaignDraftBtn.disabled || !isCampaignFormValid();
   }
   document.getElementById('campaignForm').addEventListener('input',  updateSubmitBtnState);
   document.getElementById('campaignForm').addEventListener('change', updateSubmitBtnState);
@@ -6358,7 +6671,7 @@
     }
     if (!from || !to) return MxAlert.error('광고 기간을 입력하세요.');
     const today = new Date(); today.setHours(0,0,0,0);
-    if (new Date(from) <= today) return MxAlert.error('광고시작일을 확인해주세요.', { title: '날짜 오류' });
+    if (!editingCampaignId && new Date(from) <= today) return MxAlert.error('광고시작일을 확인해주세요.', { title: '날짜 오류' });
     if (new Date(to) < new Date(from))
       return MxAlert.error('광고종료일은 시작일 이후여야 합니다.', { title: '날짜 오류' });
     if (!hasAnyCampaignAsset()) return MxAlert.error('지원 언어 중 하나 이상에 광고물을 등록하세요.');
@@ -6367,35 +6680,43 @@
       return MxAlert.error('채널 수집항목은 Facebook, X, LINE, Instagram 중 1개 이상 선택하세요.');
     }
     if (!await translateCampaignText(true)) return;
-    const confirmed = await MxAlert.confirm('저장하시겠습니까', {
+    const confirmed = await MxAlert.confirm(editingCampaignId ? '수정 승인을 요청하시겠습니까? 관리자 승인 전까지 기존 내용이 유지됩니다.' : '저장하시겠습니까?', {
       title: editingCampaignId ? '캠페인 수정' : '캠페인 등록',
-      confirmText: '저장',
+      confirmText: editingCampaignId ? '승인 요청' : '저장',
       cancelText: '취소',
     });
     if (!confirmed) return;
 
     const btn = document.getElementById('submitCampaignBtn');
+    const editor = campaignEditor;
+    campaignDraftBtn.disabled = true;
     btn.disabled = true; btn.textContent = '처리 중...';
 
     const fd  = new FormData(form);
+    if (editingCampaignId) fd.set('edit_version', editor.version);
     const url = editingCampaignId ? `/api/campaigns/${editingCampaignId}` : '/api/campaigns';
     const method = editingCampaignId ? 'PUT' : 'POST';
 
     try {
       const res  = await fetch(url, { method, body: fd });
       const data = await res.json();
-      if (!res.ok) return MxAlert.error(data.error);
-      closeOverlay('newCampaignOverlay');
-      await MxAlert.alert(data.message || '캠페인이 등록되었습니다.', { title: '등록 완료' });
+      if (!res.ok || !data.ok) return MxAlert.error(data.error || '캠페인을 저장하지 못했습니다.');
+      if (editor.savedAt) {
+        await CampaignDrafts.remove(editor.key, editor.savedAt).catch(() =>
+          MxAlert.toast('캠페인은 저장됐지만 임시저장본을 삭제하지 못했습니다.', 'error'));
+      }
+      if (editor === campaignEditor) closeOverlay('newCampaignOverlay');
+      await MxAlert.alert(data.message || '캠페인이 등록되었습니다.', { title: method === 'PUT' ? '수정 요청 완료' : '등록 완료' });
       grid.load();
       loadStats();
     } catch { MxAlert.error('서버 오류가 발생했습니다.'); }
-    finally { btn.disabled = false; btn.textContent = editingCampaignId ? '저장' : '캠페인 등록'; }
+    finally { campaignDraftBtn.disabled = false; updateSubmitBtnState(); btn.textContent = editingCampaignId ? '수정 승인 요청' : '캠페인 등록'; }
   });
 
   // ── 상세 오버레이 ───────────────────────────────────────────
   function openDetailOverlay(row) {
-    const isEditable = row.status === '입금전' && new Date(row.from_date) > new Date();
+    document.getElementById('detailOverlay').dataset.campaignId = row.id;
+    const isEditable = !row.is_deleted;
     const adTypes = [];
     if (row.has_image)   adTypes.push('이미지');
     if (row.has_html)    adTypes.push('HTML');
@@ -6548,7 +6869,12 @@
 
   function openEditForm(row) {
     closeOverlay('detailOverlay');
-    editingCampaignId = row.id;
+    resetCampaignEditor(row.id);
+    campaignEditor.version = row.edit_version || '';
+    document.getElementById('campaignEditNotice').textContent =
+      (row.pending_edit ? '승인 대기 중인 수정안입니다. 다시 요청하면 이전 요청을 대체합니다. ' : '') +
+      '캠페인 기간은 변경할 수 없습니다. 그 외 수정사항은 관리자 승인 후 반영됩니다.';
+    if (row.pending_edit) row = { ...row, ...JSON.parse(row.pending_edit) };
     const form = document.getElementById('campaignForm');
     form.campaign_name.value = row.campaign_name;
     form.description.value   = row.description || '';
@@ -6593,18 +6919,12 @@
     });
 
     document.querySelector('#newCampaignOverlay .overlay-title').textContent = '캠페인 수정';
-    document.getElementById('submitCampaignBtn').textContent = '저장';
+    document.getElementById('submitCampaignBtn').textContent = '수정 승인 요청';
     updateFeePreview();
-    updateSubmitBtnState();
-    openOverlay('newCampaignOverlay');
+    showCampaignEditor();
   }
 
   window.openEditFormById = async function(id) {
-    const listedRow = campaignEditRows.get(String(id));
-    if (listedRow) {
-      openEditForm(listedRow);
-      return;
-    }
     try {
       const res = await fetch(`/api/campaigns/${encodeURIComponent(id)}`, {
         credentials: 'same-origin',
@@ -6828,6 +7148,7 @@
     setTimeout(() => el.classList.add('visible'), 10);
   }
   function closeOverlay(id) {
+    if (id === 'noticeOverlay') noticeLive.stop();
     const el = document.getElementById(id);
     el.classList.remove('visible');
     setTimeout(() => { el.style.display = 'none'; }, 210);
@@ -6836,6 +7157,9 @@
   // ═══════════════════════════════════════════════════════════════
   // 문진 (Surveys) — 그리드 + 빌더 + 실시간 미리보기
   // ═══════════════════════════════════════════════════════════════
+  function canWriteSurvey() {
+    return ['doctor','manager'].includes(currentUser?.role);
+  }
   let surveysGrid = null;
   let svCustomersGrid = null;
   let svQuestions = [];  // 현재 편집 중인 질문 배열
@@ -6847,11 +7171,11 @@
   const SV_FIELDS = [
     { key: 'name',             label: '이름' },
     { key: 'pronunciation_ko', label: '한글 발음' },
+    { key: 'nationality',      label: '국적' },
     { key: 'mobile',           label: '모바일' },
     { key: 'phone',            label: '전화번호' },
     { key: 'birth_ymd',        label: '생년월일' },
     { key: 'gender',           label: '성별' },
-    { key: 'nationality',      label: '국적' },
     { key: 'address',          label: '주소' },
     { key: 'postal_code',      label: '우편번호' },
     { key: 'job',              label: '직업' },
@@ -6892,13 +7216,30 @@
             const p = n => String(n).padStart(2, '0');
             return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
           } },
-        { key: '_view', label: '미리보기', width: 90, align: 'center',
-          render: (_, row) => `<button class="btn btn-ghost btn-sm" onclick="openSurveyView(${row.id})">👁️ 보기</button>` },
-        { key: '_actions', label: '관리', width: 180, align: 'center',
+        { key: '_view', label: '미리보기', width: 190, align: 'center', sortable:false,
+          render: (_, row) => {
+            const languages = row.supported_languages || ['ko'];
+            const group = document.createElement('div');
+            group.className = 'sv-language-row';
+            group.style.cssText = 'justify-content:center;margin:0;gap:4px';
+            for (const code of Object.keys(svLangNames).filter(code => languages.includes(code))) {
+              const button = document.createElement('button');
+              button.className = 'btn btn-outline btn-sm';
+              button.type = 'button';
+              button.style.cssText = 'font-size:12px;padding:4px 7px';
+              button.textContent = svLangNames[code];
+              button.title = svLangNames[code] + ' 미리보기';
+              button.onclick = () => openSurveyView(row.id,code);
+              group.appendChild(button);
+            }
+            return group;
+          } },
+        { key: '_actions', label: canWriteSurvey() ? '관리' : '공개 링크', width: canWriteSurvey() ? 180 : 100, align: 'center',
           render: (_, row) => {
             const linkBtn = row.status === 'active'
               ? `<button class="btn btn-ghost btn-sm" onclick="copySurveyLink(${row.id})" title="공개 링크 복사">🔗 링크</button>`
               : `<button class="btn btn-ghost btn-sm" disabled title="${row.status === 'draft' ? '임시저장' : '비활성화'} 상태는 공유 불가">🔗 링크</button>`;
+            if (!canWriteSurvey()) return linkBtn;
             return `<button class="btn btn-ghost btn-sm" onclick="openSurveyEdit(${row.id})">수정</button> ${linkBtn}`;
           } },
       ],
@@ -6922,7 +7263,7 @@
       document.getElementById('surveyStatus').value = '';
       surveysGrid.search({});
     });
-    document.getElementById('surveyNewBtn').addEventListener('click', () => openSurveyNew());
+    if (canWriteSurvey()) document.getElementById('surveyNewBtn').addEventListener('click', openSurveyNew);
   }
 
   // ─────────────────── 고객별 서브탭 ───────────────────
@@ -6934,13 +7275,14 @@
       fetchUrl: '/api/surveys/customers',
       pageSize: 10,
       columns: [
-        { key: 'name', label: '이름', width: 120, render: (v) => v || '<span style="color:var(--gray-300)">-</span>' },
-        { key: 'user_id', label: 'ID', width: 120, render: (v) => v || '<span style="color:var(--gray-300)">-</span>' },
-        { key: 'hospital_patient_id', label: '병원ID', width: 120, align: 'center', render: (v) => v || '<span style="color:var(--gray-300)">-</span>' },
+        { key:'_patient', label:'환자 연결', width:145, render:(_,row)=>PatientUI.conversion(row) },
+        { key: 'name', label: '이름', width: 120, render: (v) => v ? escapeAttr(v) : '<span style="color:var(--gray-300)">-</span>' },
+        { key: 'user_id', label: '환자 ID', width: 120, render: (v) => v ? escAttr(v) : '<span style="color:var(--gray-300)">-</span>' },
+        { key: 'hospital_serial', label: '병원 ID', width: 145, align: 'center', render: (v) => v ? escapeAttr(v) : '<span style="color:var(--gray-300)">-</span>' },
         { key: 'email', label: '이메일', width: 240 },
-        { key: 'mobile', label: '모바일', width: 130, render: (v) => v ? formatMobile(v) : '<span style="color:var(--gray-300)">-</span>' },
+        { key: 'mobile', label: '모바일', width: 150, render: (v) => v ? escapeAttr(surveyContactNumber(v)) : '<span style="color:var(--gray-300)">-</span>' },
         { key: 'submission_count', label: '제출 수(건)', width: 110, align: 'center',
-          render: (v, row) => `<button class="btn btn-primary btn-sm sv-count-btn" title="제출 이력 보기" onclick="openSvCustomer('${encodeURIComponent(row.email)}')">${v}</button>` },
+          render: (v,row)=>PatientUI.button(v,()=>openSvCustomer(encodeURIComponent(row.email)),'btn btn-primary btn-sm sv-count-btn') },
         { key: 'last_submitted_at', label: '최근 제출일', width: 140, align: 'center',
           render: (v) => {
             if (!v) return '';
@@ -6978,9 +7320,12 @@
         return;
       }
       const subs = r.data || [];
-      // 회원 정보 합성: 가장 최근 제출의 personal_data + 매칭된 customer_visits
+      const customer = svCustomersGrid?.data.find(row => row.email === email);
       const merged = {};
-      subs.forEach(s => Object.assign(merged, s.personal_data || {}));
+      for (const field of ['name', 'mobile']) {
+        const latest = subs.find(sub => String(sub.personal_data?.[field] ?? '').trim());
+        merged[field] = latest ? String(latest.personal_data[field]).trim() : customer?.[field];
+      }
       renderSvCustomerInfo(email, subs.length, merged);
       renderSvCustomerSubs(subs);
     } catch (e) {
@@ -6988,17 +7333,22 @@
     }
   };
 
+  function surveyContactNumber(value) {
+    const number = String(value ?? '').trim();
+    return number.startsWith('+') || number.replace(/\D/g,'').length > 11 ? number : formatMobile(number);
+  }
+
   function renderSvCustomerInfo(email, count, merged) {
     let html = `<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center">
       <div><div style="font-size:11px;color:var(--gray-500);font-weight:600">이메일</div>
-           <div style="font-size:14px;font-weight:700;color:var(--gray-800)">${email}</div></div>`;
+           <div style="font-size:14px;font-weight:700;color:var(--gray-800)">${escapeAttr(email)}</div></div>`;
     if (merged.name) {
       html += `<div><div style="font-size:11px;color:var(--gray-500);font-weight:600">이름</div>
-                    <div style="font-size:14px;color:var(--gray-800)">${merged.name}</div></div>`;
+                    <div style="font-size:14px;color:var(--gray-800)">${escapeAttr(merged.name)}</div></div>`;
     }
     if (merged.mobile) {
       html += `<div><div style="font-size:11px;color:var(--gray-500);font-weight:600">모바일</div>
-                    <div style="font-size:14px;color:var(--gray-800);font-variant-numeric:tabular-nums">${formatMobile(merged.mobile)}</div></div>`;
+                    <div style="font-size:14px;color:var(--gray-800);font-variant-numeric:tabular-nums">${escapeAttr(surveyContactNumber(merged.mobile))}</div></div>`;
     }
     html += `<div style="margin-left:auto"><span class="badge" style="background:#dbeafe;color:#1e40af">총 ${count}건 제출</span></div>`;
     html += `</div>`;
@@ -7018,8 +7368,8 @@
       const cats = (s.survey_categories || '').split(',').map(c => c.trim()).filter(Boolean);
       return `<div class="cs-submission collapsed" data-sub-id="${s.id}" data-note="${escapeAttr(s.note || '')}">
         <div class="cs-submission-head" onclick="toggleSvSubmission(this)">
-          <span class="cs-submission-title">${s.survey_title}</span>
-          ${cats.length ? `<span style="font-size:11px;color:var(--gray-400)">${cats.slice(0,3).join(' · ')}</span>` : ''}
+          <span class="cs-submission-title">${escapeAttr(s.survey_title)}</span>
+          ${cats.length ? `<span style="font-size:11px;color:var(--gray-400)">${escapeAttr(cats.slice(0,3).join(' · '))}</span>` : ''}
           <span class="cs-submission-note-preview" data-role="note-preview">${noteCellHtml(s.note)}</span>
           <span class="cs-submission-date">${dateStr}</span>
           <span class="cs-submission-chevron">▼</span>
@@ -7034,9 +7384,9 @@
   function escapeAttr(s) {
     return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
-  // 노트 셀 — 10자 미리보기 + 풍선말(전체)
+  // 메모 셀 — 10자 미리보기 + 풍선말(전체)
   function noteCellHtml(note) {
-    if (!note) return `<span style="font-size:11px;color:var(--gray-300)">노트 없음</span>`;
+    if (!note) return `<span style="font-size:11px;color:var(--gray-300)">메모 없음</span>`;
     const trimmed = String(note).trim();
     const preview = trimmed.length > 10 ? trimmed.slice(0, 10) + '…' : trimmed;
     const full = escapeAttr(trimmed);
@@ -7063,7 +7413,7 @@
   };
 
   function renderSvSubmissionDetail(sub) {
-    const piFields = (sub.personal_fields || '').split(',').map(x => x.trim()).filter(Boolean);
+    const piFields = SurveyChoices.orderFields((sub.personal_fields || '').split(',').map(x => x.trim()).filter(Boolean));
     const pd = sub.personal_data || {};
     const answers = Array.isArray(sub.answers) ? sub.answers : [];
     const questions = Array.isArray(sub.survey_questions) ? sub.survey_questions : [];
@@ -7076,9 +7426,10 @@
         const raw = pd[k];
         let v;
         if (raw == null || raw === '') v = '<span style="color:var(--gray-300)">-</span>';
-        else if (k === 'mobile' || k === 'phone') v = `<span style="font-variant-numeric:tabular-nums">${formatMobile(raw)}</span>`;
-        else if (k === 'birth_ymd') v = `<span style="font-variant-numeric:tabular-nums">${formatBirthYmd(raw)}</span>`;
-        else v = String(raw);
+        else if (k === 'mobile' || k === 'phone') v = `<span style="font-variant-numeric:tabular-nums">${escapeAttr(surveyContactNumber(raw))}</span>`;
+        else if (k === 'birth_ymd') v = `<span style="font-variant-numeric:tabular-nums">${escapeAttr(formatBirthYmd(raw))}</span>`;
+        else if (k === 'gender' || k === 'nationality') v = escapeAttr(SurveyChoices.display(k,raw));
+        else v = escapeAttr(raw);
         html += `<dt>${lab}</dt><dd>${v}</dd>`;
       });
       html += `</dl>`;
@@ -7091,7 +7442,7 @@
       // answers 의 idx 로 정렬
       const sorted = [...answers].sort((a, b) => (a.idx ?? 0) - (b.idx ?? 0));
       sorted.forEach(a => {
-        const q = questions[a.idx];
+        const q = a.field === 'memo' ? null : questions[a.idx];
         const qText = q ? (parseQuestionCSV(q).text || a.text || '') : (a.text || '');
         const typeBadge = a.type === 'objective'
           ? '<span class="badge" style="background:#dbeafe;color:#1d4ed8;font-size:10px">객관식</span>'
@@ -7108,19 +7459,19 @@
             return o ? (o.label === o.value ? o.label : `${o.label} (${o.value})`) : v;
           };
           const arr = Array.isArray(a.answer) ? a.answer : [a.answer];
-          displayAns = `<div class="cs-qa-a">${arr.map(toLabel).join(', ')}</div>`;
+          displayAns = `<div class="cs-qa-a">${escapeAttr(arr.map(toLabel).join(', '))}</div>`;
         } else {
-          displayAns = `<div class="cs-qa-a" style="white-space:pre-wrap">${String(a.answer)}</div>`;
+          displayAns = `<div class="cs-qa-a" style="white-space:pre-wrap">${escapeAttr(String(a.answer))}</div>`;
         }
 
         html += `<div class="cs-qa">
-          <div class="cs-qa-q">Q${(a.idx ?? 0)+1}. ${qText} ${typeBadge}</div>
+          <div class="cs-qa-q">${a.field === 'memo' ? '메모' : 'Q' + (Number(a.idx ?? 0)+1) + '. ' + escapeAttr(qText)} ${typeBadge}</div>
           ${displayAns}
         </div>`;
       });
     }
 
-    // 노트 편집기
+    // 메모 편집기
     const noteVal = escapeAttr(sub.note || '');
     let noteMeta = '';
     if (sub.note_updated_at) {
@@ -7128,12 +7479,12 @@
       const p2 = n => String(n).padStart(2, '0');
       noteMeta = `${sub.note_updated_by || ''} · ${nd.getFullYear()}-${p2(nd.getMonth()+1)}-${p2(nd.getDate())} ${p2(nd.getHours())}:${p2(nd.getMinutes())}`;
     }
-    html += `<div class="cs-section-title">📝 노트 <span style="font-size:11px;font-weight:400;color:var(--gray-400);margin-left:6px">${noteMeta}</span></div>
-      <textarea class="form-control" data-role="note-input" rows="3" maxlength="2000"
+    html += `<div class="cs-section-title">📝 메모 <span style="font-size:11px;font-weight:400;color:var(--gray-400);margin-left:6px">${escapeAttr(noteMeta)}</span></div>`;
+    html += canWriteSurvey() ? `<textarea class="form-control" data-role="note-input" rows="3" maxlength="2000"
         placeholder="의사·담당자 메모를 입력하세요 (최대 2000자)">${noteVal}</textarea>
       <div style="display:flex;justify-content:flex-end;margin-top:6px">
-        <button type="button" class="btn btn-primary btn-sm" data-role="note-save" data-sub-id="${sub.id}">💾 노트 저장</button>
-      </div>`;
+        <button type="button" class="btn btn-primary btn-sm" data-role="note-save" data-sub-id="${sub.id}">💾 메모 저장</button>
+      </div>` : `<div style="white-space:pre-wrap;overflow-wrap:anywhere">${noteVal || '메모 없음'}</div>`;
 
     const d = new Date(sub.submitted_at);
     const p = n => String(n).padStart(2, '0');
@@ -7143,10 +7494,10 @@
     return html;
   }
 
-  // 노트 저장 핸들러 (모달 내부 위임)
+  // 메모 저장 핸들러 (모달 내부 위임)
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-role="note-save"]');
-    if (!btn) return;
+    if (!btn || !canWriteSurvey()) return;
     const subId = btn.dataset.subId;
     const card = btn.closest('.cs-submission');
     const ta = card.querySelector('[data-role="note-input"]');
@@ -7163,8 +7514,8 @@
       if (prevEl) prevEl.innerHTML = noteCellHtml(r.note);
       card.dataset.note = r.note || '';
       // 본문의 메타 라인 갱신
-      const sectionTitle = card.querySelector('.cs-section-title');  // 첫 섹션이 노트인 경우만 — 안전을 위해 새로 그리지 않고 토스트만
-      MxAlert.success('노트가 저장되었습니다.');
+      const sectionTitle = card.querySelector('.cs-section-title');  // 첫 섹션이 메모인 경우만 — 안전을 위해 새로 그리지 않고 토스트만
+      MxAlert.success('메모가 저장되었습니다.');
     } catch (err) {
       MxAlert.error('저장 중 오류가 발생했습니다.');
     } finally {
@@ -7566,103 +7917,117 @@
     return { text, required, choiceMode, maxLength };
   }
 
-  // 우측 실시간 미리보기 렌더
-  function renderSvPreview() {
-    const title = document.getElementById('sv_title').value.trim();
-    const imgPath = document.getElementById('sv_image_path').value || DEFAULT_IMAGE;
-    const piOn  = document.getElementById('sv_collectsPI').checked;
-    const piFields = getSelectedFields();
-    const prev  = document.getElementById('sv_preview');
-    let html = '';
+  const svLangNames = {ko:'한국어',th:'태국어',vi:'베트남어',ar:'아랍어',en:'영어',zh:'중국어',ja:'일본어'};
+  const svLanguages = document.getElementById('svLanguages');
+  svLanguages.innerHTML = Object.entries(svLangNames).map(([code,label]) =>
+    `<label class="form-check"><input type="checkbox" value="${code}" ${code==='ko'?'checked disabled':''}>${label}</label>`).join('');
+  svLanguages.addEventListener('change',renderSvPreview);
+  for (const id of ['sv_termsText','sv_privacyText']) document.getElementById(id).addEventListener('input',renderSvPreview);
 
-    // 상단 데코 이미지
-    html += `<img src="${imgPath}" style="display:block;width:100%;height:130px;object-fit:cover;border-radius:8px;margin:-8px 0 14px">`;
+  function surveyForm() {
+    const value = id => document.getElementById(id).value;
+    const collect = document.getElementById('sv_collectsPI').checked;
+    return {
+      id:value('sv_id'), title:value('sv_title').trim(), categories:svCategories, questions:svQuestions,
+      image_path:value('sv_image_path') || null, image_name:value('sv_image_name') || null,
+      collects_personal_info:collect ? 1 : 0, personal_fields:collect ? getSelectedFields() : [],
+      terms_text:value('sv_termsText') || null, privacy_text:value('sv_privacyText') || null,
+      supported_languages:Array.from(svLanguages.querySelectorAll('input:checked'), el => el.value)
+    };
+  }
 
-    html += `<div style="border-bottom:2px solid var(--primary);padding-bottom:12px;margin-bottom:18px">
-               <div style="font-size:20px;font-weight:700;color:var(--gray-800)">${title || '<span style="color:var(--gray-300)">문진 제목</span>'}</div>`;
-    if (svCategories.length) {
-      html += `<div style="margin-top:8px">` +
-              svCategories.map(c => `<span style="display:inline-block;padding:3px 10px;background:#eef2ff;color:#4f46e5;border-radius:12px;font-size:12px;margin:2px 3px">${c}</span>`).join('') +
-              `</div>`;
-    }
-    html += `</div>`;
-
-    // 개인정보 수집 — 동의 + 이메일 인증 + 항목 미리보기
-    if (piOn) {
-      html += `<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:14px;margin-bottom:18px">
-        <div style="font-size:13px;font-weight:700;color:#075985;margin-bottom:8px">📋 동의 및 본인확인</div>
-        <label style="display:block;font-size:12px;color:#0c4a6e;margin-bottom:4px">
-          <input type="checkbox" disabled> 이용약관에 동의합니다 (필수)
-        </label>
-        <label style="display:block;font-size:12px;color:#0c4a6e;margin-bottom:10px">
-          <input type="checkbox" disabled> 개인정보 수집·이용에 동의합니다 (필수)
-        </label>
-        <div style="font-size:12px;font-weight:600;color:#075985;margin-bottom:4px">이메일 본인확인</div>
-        <div style="display:flex;gap:6px">
-          <input type="email" disabled placeholder="example@email.com" style="flex:1;padding:6px 8px;border:1px solid #93c5fd;border-radius:4px;font-size:12px;background:#fff">
-          <button disabled style="padding:6px 12px;background:#0284c7;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:600">코드 발송</button>
-        </div>
-        <div style="font-size:10px;color:#64748b;margin-top:4px">이메일로 발송된 6자리 코드를 입력하여 본인확인을 완료합니다.</div>
-      </div>`;
-      if (piFields.length) {
-        html += `<div style="background:#fff;border:1px solid var(--gray-200);border-radius:8px;padding:14px;margin-bottom:18px">
-          <div style="font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:10px">👤 개인정보 입력 <span style="font-size:10px;font-weight:400;color:var(--gray-400)">(이미 등록된 회원은 누락 항목만)</span></div>`;
-        piFields.forEach(k => {
-          const lab = (SV_FIELDS.find(f => f.key === k) || {}).label || k;
-          html += `<div style="margin-bottom:8px">
-            <label style="display:block;font-size:11px;font-weight:600;color:var(--gray-600);margin-bottom:2px">${lab}</label>
-            <input type="text" disabled placeholder="(${lab})" style="width:100%;padding:5px 8px;border:1px solid var(--gray-200);border-radius:4px;font-size:12px;background:#fafafa">
-          </div>`;
-        });
-        html += `</div>`;
-      } else {
-        html += `<div style="background:#fef3c7;color:#92400e;border-radius:6px;padding:8px 12px;font-size:11px;margin-bottom:18px">⚠ 수집 항목을 1개 이상 선택해주세요.</div>`;
+  function createSurveyPreview(tabId, boxId) {
+    const tabs = document.getElementById(tabId), box = document.getElementById(boxId);
+    let lang = 'ko', timer, revision = 0;
+    const cache = new Map();
+    const savedView = tabId === 'svViewTabs';
+    const status = savedView ? document.getElementById('svViewStatus') : null;
+    const temporary = new Set();
+    function reset(s, initialLanguage = 'ko') {
+      clearTimeout(timer);
+      revision++;
+      lang = initialLanguage;
+      temporary.clear();
+      if (status) status.textContent = '';
+      cache.clear();
+      tabs.replaceChildren();
+      if (s) {
+        for (const [code,pack] of Object.entries(s.translations || {})) cache.set(code,pack);
       }
     }
-    if (!svQuestions.length) {
-      html += `<div style="color:var(--gray-400);text-align:center;padding:40px 0">+ 질문을 추가하면 여기에 표시됩니다</div>`;
-    } else {
-      svQuestions.forEach((q, i) => {
-        const parsed = parseQuestionCSV(q);
-        const reqStar = parsed.required ? '<span style="color:#ef4444">*</span>' : '';
-        // 조건부 표시 배지
-        let condBadge = '';
-        if (q.precondition && q.precondition.qIdx != null) {
-          const srcQ = svQuestions[q.precondition.qIdx];
-          if (srcQ) {
-            const labs = (q.precondition.values || []).map(v => {
-              const opt = getQOptions(srcQ).find(o => o.value === v);
-              return opt ? opt.label : v;
-            });
-            condBadge = `<div style="font-size:10px;color:#0c4a6e;background:#e0f2fe;border:1px solid #bae6fd;border-radius:4px;padding:2px 8px;margin-bottom:4px;display:inline-block">⚡ Q${q.precondition.qIdx+1}이(가) "${labs.join(', ') || '?'}"일 때만 표시</div>`;
-          }
+    function show(s) {
+      const current = ++revision;
+      clearTimeout(timer);
+      const languages = s.supported_languages || ['ko'];
+      if (!languages.includes(lang)) lang = 'ko';
+      if (status) {
+        status.textContent = languages.length === 1 ? '작성자가 한국어만 선택한 문진입니다.' : '';
+        box.parentElement.scrollTop = 0;
+      }
+      tabs.replaceChildren();
+      for (const code of languages) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-sm ' + (code === lang ? 'btn-primary' : 'btn-outline');
+        button.textContent = svLangNames[code];
+        button.setAttribute('aria-pressed',String(code===lang));
+        button.onclick = () => { lang = code; show(s); };
+        tabs.appendChild(button);
+      }
+      if (!savedView) document.getElementById('svFixedMemo').innerHTML = SurveyMemo.preview(lang);
+      const draw = pack => {
+        if (status && temporary.has(lang)) status.textContent = '저장된 번역이 없어 AI로 생성한 임시 미리보기입니다.';
+        if (savedView) document.getElementById('surveyViewTitle').textContent = '문진 미리보기 — ' + (pack[s.title] || s.title);
+        box.lang = lang;
+        box.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        box.innerHTML = renderSurveyViewHTML(s,pack,lang);
+        box.querySelectorAll('[data-sv-choice]').forEach(el => SurveyChoices.mount(el,el.dataset.svChoice,lang,'',true));
+      };
+      if (lang === 'ko') return draw({});
+      const labels = [
+        s.title, ...String(s.categories || '').split(','), '문진 답변',
+        ...s.questions.flatMap(q => [parseQuestionCSV(q).text,...(q.type === 'objective' ? getQOptions(q).map(o => o.label) : [])])
+      ];
+      if (Number(s.collects_personal_info)) labels.push(s.terms_text || DEFAULT_TERMS,s.privacy_text || DEFAULT_PRIVACY);
+      const pack = cache.get(lang);
+      if (pack && labels.every(t => !t.trim() || Object.hasOwn(pack,t.trim()))) return draw(pack);
+      box.dir = 'ltr';
+      box.textContent = 'AI 번역 중…';
+      timer = setTimeout(async () => {
+        if (!box.closest('.overlay').classList.contains('visible')) return;
+        try {
+          const response = savedView
+            ? await fetch(`/api/surveys/${s.id}/preview/${lang}`,{cache:'no-store'})
+            : await fetch('/api/surveys/preview-language',{
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({...s,translations:undefined,language:lang})
+              });
+          const data = await response.json();
+          if (revision !== current) return;
+          if (!data.ok) throw new Error(data.error);
+          if (data.temporary) temporary.add(lang);
+          cache.set(lang,data.pack);
+          draw(data.pack);
+        } catch (err) {
+          if (revision === current) box.textContent = err.message || '번역 실패';
         }
-        html += `<div style="margin-bottom:22px">${condBadge}`;
-        html += `<div style="font-weight:600;color:var(--gray-700);margin-bottom:8px">${i+1}. ${parsed.text || '<span style="color:var(--gray-300)">(질문을 입력하세요)</span>'} ${reqStar}</div>`;
-        if (q.type === 'objective') {
-          const inputType = parsed.choiceMode === 'multi' ? 'checkbox' : 'radio';
-          const opts = getQOptions(q);
-          html += `<div style="padding-left:16px">`;
-          opts.forEach(o => {
-            html += `<label style="display:block;padding:4px 0;color:var(--gray-600)"><input type="${inputType}" disabled name="qp_${i}"> ${o.label}<span style="color:var(--gray-300);font-size:11px;margin-left:6px">(${o.value})</span></label>`;
-          });
-          html += `${parsed.choiceMode === 'multi' ? '<div style="font-size:11px;color:var(--gray-400);margin-top:2px">※ 복수 선택 가능</div>' : ''}
-          </div>`;
-        } else {
-          const ml = parsed.maxLength > 0 ? ` maxlength="${parsed.maxLength}"` : '';
-          const counter = parsed.maxLength > 0
-            ? `<div style="text-align:right;font-size:11px;color:var(--gray-400);margin-top:2px">0 / ${parsed.maxLength}자</div>`
-            : '';
-          html += `<textarea class="form-control" disabled rows="3" placeholder="답변을 입력하세요"${ml} style="background:#fafafa"></textarea>${counter}`;
-        }
-        html += `</div>`;
-      });
-      html += `<button class="btn btn-primary" disabled style="width:100%;margin-top:10px">제출하기</button>`;
+      },600);
     }
-    prev.innerHTML = html;
+    return {reset,show};
+  }
+  const svLive = createSurveyPreview('svPreviewTabs','sv_preview');
+  const svView = createSurveyPreview('svViewTabs','sv_viewContent');
+  function renderSvPreview() { svLive.show(surveyForm()); }
+
+  function setSurveyLanguages(s) {
+    svLive.reset(s);
+    for (const input of svLanguages.querySelectorAll('input')) {
+      input.checked = input.value === 'ko' || !!s?.supported_languages?.includes(input.value);
+    }
   }
 
   function resetSurveyForm() {
+    setSurveyLanguages();
     svSubmissionCount = 0;
     document.getElementById('sv_id').value = '';
     document.getElementById('sv_title').value = '';
@@ -7731,6 +8096,7 @@
   }
 
   function openSurveyNew() {
+    if (!canWriteSurvey()) return;
     resetSurveyForm();
     svCurrentStatus = 'draft';
     applySurveyStatusUI();
@@ -7738,21 +8104,27 @@
   }
 
   // 보기 모달 — 광고주가 사용자 화면을 확인
-  window.openSurveyView = async function(id) {
+  let surveyViewRequest = 0;
+  window.openSurveyView = async function(id, language = 'ko') {
+    const request = ++surveyViewRequest;
     const box = document.getElementById('sv_viewContent');
     box.innerHTML = '<div style="text-align:center;padding:60px"><div class="spinner"></div></div>';
+    svView.reset();
     openOverlay('surveyViewOverlay');
     document.getElementById('surveyViewTitle').textContent = '문진 미리보기';
     try {
-      const r = await fetch(`/api/surveys/${id}`).then(r => r.json());
+      const r = await fetch(`/api/surveys/${id}`,{cache:'no-store'}).then(r => r.json());
+      if (request !== surveyViewRequest) return;
       if (!r.ok) {
         box.innerHTML = `<div style="padding:40px;text-align:center;color:var(--danger)">${r.error || '조회 실패'}</div>`;
         return;
       }
       const s = r.survey;
       document.getElementById('surveyViewTitle').textContent = `문진 미리보기 — ${s.title}`;
-      box.innerHTML = renderSurveyViewHTML(s);
+      svView.reset(s,language);
+      svView.show(s);
     } catch (e) {
+      if (request !== surveyViewRequest) return;
       box.innerHTML = `<div style="padding:40px;text-align:center;color:var(--danger)">조회 중 오류가 발생했습니다.</div>`;
     }
   };
@@ -7765,41 +8137,49 @@
   }
 
   // 보기 모달용 HTML 렌더 (사용자 화면 모사 — 비대화형)
-  function renderSurveyViewHTML(s) {
-    const cats = (s.categories || '').split(',').map(x => x.trim()).filter(Boolean);
+  function renderSurveyViewHTML(s,pack,lang) {
+    const esc = text => String(text || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+    const t = text => {
+      const key = String(text || '').trim();
+      return esc(Object.hasOwn(pack,key) ? pack[key] : key);
+    };
+    const cats = String(s.categories || '').split(',').map(x => x.trim()).filter(Boolean);
     const questions = Array.isArray(s.questions) ? s.questions : [];
     const piOn = Number(s.collects_personal_info) === 1;
-    const piFields = (s.personal_fields || '').split(',').map(x => x.trim()).filter(Boolean);
+    const piFields = SurveyChoices.orderFields(String(s.personal_fields || '').split(',').map(x => x.trim()).filter(Boolean));
     const img = s.image_path || DEFAULT_IMAGE;
 
     let html = `<div style="background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.07);overflow:hidden">`;
-    html += `<img src="${img}" style="display:block;width:100%;height:160px;object-fit:cover">`;
+    html += `<img src="${esc(img)}" style="display:block;width:100%;height:160px;object-fit:cover">`;
     html += `<div style="padding:20px 24px">`;
-    html += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">${statusBadgeHtml(s.status)}<span style="font-size:11px;color:var(--gray-400)">ID #${s.id}</span></div>`;
-    html += `<div style="font-size:20px;font-weight:800;color:var(--gray-900);border-bottom:2px solid var(--primary);padding-bottom:10px;margin-bottom:12px">${s.title}</div>`;
+    if (s.status) html += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">${statusBadgeHtml(s.status)}<span style="font-size:11px;color:var(--gray-400)">ID #${s.id}</span></div>`;
+    html += `<div style="font-size:20px;font-weight:800;color:var(--gray-900);border-bottom:2px solid var(--primary);padding-bottom:10px;margin-bottom:12px">${t(s.title) || '문진 제목'}</div>`;
     if (cats.length) {
       html += `<div style="margin-bottom:14px">` +
-        cats.map(c => `<span style="display:inline-block;padding:3px 10px;background:#eef2ff;color:#4f46e5;border-radius:12px;font-size:12px;margin:2px 3px">${c}</span>`).join('') +
+        cats.map(c => `<span style="display:inline-block;padding:3px 10px;background:#eef2ff;color:#4f46e5;border-radius:12px;font-size:12px;margin:2px 3px">${t(c)}</span>`).join('') +
         `</div>`;
     }
 
     if (piOn) {
       html += `<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:14px;margin-bottom:14px">
-        <div style="font-size:13px;font-weight:700;color:#075985;margin-bottom:8px">📋 동의 및 본인확인 (사용자 화면)</div>
-        <label style="display:block;font-size:12px;color:#0c4a6e;margin-bottom:4px"><input type="checkbox" disabled> 이용약관에 동의합니다 (필수)</label>
-        <label style="display:block;font-size:12px;color:#0c4a6e;margin-bottom:10px"><input type="checkbox" disabled> 개인정보 수집·이용에 동의합니다 (필수)</label>
-        <div style="font-size:12px;font-weight:600;color:#075985;margin-bottom:4px">이메일 본인확인</div>
+        <div style="font-size:13px;font-weight:700;color:#075985;margin-bottom:8px">📋 ${t("이용약관 및 개인정보 동의")}</div>
+        <details><summary>${t("이용약관")}</summary><p style="white-space:pre-wrap">${t(s.terms_text || DEFAULT_TERMS)}</p></details>
+        <label style="display:block;font-size:12px;color:#0c4a6e;margin-bottom:4px"><input type="checkbox" disabled> ${t("이용약관에 동의합니다 (필수)")}</label>
+        <details><summary>${t("개인정보 수집·이용")}</summary><p style="white-space:pre-wrap">${t(s.privacy_text || DEFAULT_PRIVACY)}</p></details>
+        <label style="display:block;font-size:12px;color:#0c4a6e;margin-bottom:10px"><input type="checkbox" disabled> ${t("개인정보 수집·이용에 동의합니다 (필수)")}</label>
+        <div style="font-size:12px;font-weight:600;color:#075985;margin-bottom:4px">${t("이메일 본인확인")}</div>
         <div style="display:flex;gap:6px">
           <input type="email" disabled placeholder="example@email.com" style="flex:1;padding:6px 8px;border:1px solid #93c5fd;border-radius:4px;font-size:12px;background:#fff">
-          <button disabled style="padding:6px 12px;background:#0284c7;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:600">코드 발송</button>
+          <button disabled style="padding:6px 12px;background:#0284c7;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:600">${t("코드 발송")}</button>
         </div>
       </div>`;
       if (piFields.length) {
         html += `<div style="margin-bottom:14px;padding:14px;border:1px solid var(--gray-200);border-radius:8px;background:#fafafa">
-          <div style="font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:10px">👤 수집 항목 (${piFields.length}개)</div>`;
+          <div style="font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:10px">👤 ${t("개인정보 입력")} (${piFields.length})</div>`;
         piFields.forEach(k => {
           const lab = (SV_FIELDS.find(f => f.key === k) || {}).label || k;
-          html += `<div style="margin-bottom:6px"><label style="font-size:11px;font-weight:600;color:var(--gray-600);margin-right:8px">${lab}</label></div>`;
+          const choice = k === 'gender' || k === 'nationality' ? `<div data-sv-choice="${k}"></div>` : '';
+          html += `<div style="margin-bottom:8px"><div style="font-size:12px;font-weight:600;color:var(--gray-600);margin-bottom:4px">${t(lab)}</div>${choice}</div>`;
         });
         html += `</div>`;
       }
@@ -7817,37 +8197,38 @@
           if (srcQ) {
             const labs = (q.precondition.values || []).map(v => {
               const opt = getQOptions(srcQ).find(o => o.value === v);
-              return opt ? opt.label : v;
+              return t(opt ? opt.label : v);
             });
             condBadge = `<div style="font-size:10px;color:#0c4a6e;background:#e0f2fe;border:1px solid #bae6fd;border-radius:4px;padding:2px 8px;margin-bottom:4px;display:inline-block">⚡ Q${q.precondition.qIdx+1}이(가) "${labs.join(', ') || '?'}"일 때만 표시</div>`;
           }
         }
         html += `<div style="margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--gray-100)">${condBadge}`;
-        html += `<div style="font-weight:600;color:var(--gray-700);margin-bottom:8px">${i+1}. ${parsed.text || '(질문 미입력)'} ${reqStar}
+        html += `<div style="font-weight:600;color:var(--gray-700);margin-bottom:8px">${i+1}. ${t(parsed.text) || '(질문 미입력)'} ${reqStar}
                    <span class="badge" style="background:${q.type==='objective'?'#dbeafe':'#fef3c7'};color:${q.type==='objective'?'#1d4ed8':'#b45309'};font-size:10px;margin-left:6px">${q.type==='objective'?'객관식':'주관식'}</span></div>`;
         if (q.type === 'objective') {
           const inputType = parsed.choiceMode === 'multi' ? 'checkbox' : 'radio';
           const opts = getQOptions(q);
           html += `<div style="padding-left:16px">`;
           opts.forEach(o => {
-            html += `<label style="display:block;padding:4px 0;color:var(--gray-600)"><input type="${inputType}" disabled name="vp_${i}"> ${o.label}<span style="color:var(--gray-300);font-size:11px;margin-left:6px">(${o.value})</span></label>`;
+            html += `<label style="display:block;padding:4px 0;color:var(--gray-600)"><input type="${inputType}" disabled name="vp_${i}"> ${t(o.label)}<span style="color:var(--gray-300);font-size:11px;margin-left:6px">(${esc(o.value)})</span></label>`;
           });
-          html += `${parsed.choiceMode === 'multi' ? '<div style="font-size:11px;color:var(--gray-400);margin-top:2px">※ 복수 선택 가능</div>' : ''}</div>`;
+          html += `${parsed.choiceMode === 'multi' ? `<div style="font-size:11px;color:var(--gray-400);margin-top:2px">※ ${t('복수 선택 가능')}</div>` : ''}</div>`;
         } else {
-          html += `<textarea class="form-control" disabled rows="3" placeholder="답변을 입력하세요"${parsed.maxLength?` maxlength="${parsed.maxLength}"`:''} style="background:#fafafa"></textarea>`;
+          html += `<textarea class="form-control" disabled rows="3" placeholder="${t('답변을 입력하세요')}"${parsed.maxLength?` maxlength="${parsed.maxLength}"`:''} style="background:#fafafa"></textarea>`;
           if (parsed.maxLength) html += `<div style="text-align:right;font-size:11px;color:var(--gray-400);margin-top:2px">0 / ${parsed.maxLength}자</div>`;
         }
         html += `</div>`;
       });
-      html += `<button class="btn btn-primary" disabled style="width:100%;margin-top:6px">제출하기</button>`;
     }
+    html += SurveyMemo.preview(lang);
+    if (questions.length) html += `<button class="btn btn-primary" disabled style="width:100%;margin-top:6px">${t("제출")}</button>`;
 
     html += `</div></div>`;
     return html;
   }
 
   window.copySurveyLink = async function(id) {
-    const url = `${location.origin}/s/${id}`;
+    const url = `${location.origin}/s/${encodeURIComponent(currentUser.selected_hospital.serial_no)}/${id}`;
     try {
       await navigator.clipboard.writeText(url);
       MxAlert.alert(`공개 링크가 복사되었습니다.\n${url}`, { title: '🔗 공개 링크' });
@@ -7857,11 +8238,13 @@
   };
 
   window.openSurveyEdit = async function(id) {
+    if (!canWriteSurvey()) return openSurveyView(id);
     resetSurveyForm();
     try {
       const r = await fetch(`/api/surveys/${id}`).then(r => r.json());
       if (!r.ok) return MxAlert.error(r.error || '조회 실패');
       const s = r.survey;
+      setSurveyLanguages(s);
       svSubmissionCount = Number(s.submission_count) || 0;
       document.getElementById('sv_id').value = s.id;
       document.getElementById('sv_title').value = s.title || '';
@@ -7937,6 +8320,7 @@
     document.getElementById('svCustomerCloseBtn').addEventListener('click', () => closeOverlay('svCustomerOverlay'));
 
     async function saveSurvey(targetStatus) {
+      if (!canWriteSurvey()) return;
       addCatsFromInput();
       const id    = document.getElementById('sv_id').value;
       const title = document.getElementById('sv_title').value.trim();
@@ -7946,16 +8330,13 @@
       const piOn = document.getElementById('sv_collectsPI').checked;
       const piFields = getSelectedFields();
       if (!isDraft && piOn && !piFields.length) return MxAlert.error('개인정보 수집 항목을 1개 이상 선택해주세요.');
-      const payload = {
-        title, categories: svCategories, questions: svQuestions,
-        status: targetStatus,
-        image_path: document.getElementById('sv_image_path').value || null,
-        image_name: document.getElementById('sv_image_name').value || null,
-        collects_personal_info: piOn ? 1 : 0,
-        personal_fields: piOn ? piFields : [],
-        terms_text:   document.getElementById('sv_termsText').value   || null,
-        privacy_text: document.getElementById('sv_privacyText').value || null,
-      };
+      const payload = {...surveyForm(), status:targetStatus};
+      const editor = document.getElementById('surveyOverlay');
+      if (editor.inert) return;
+      editor.inert = true;
+      const saveButton = document.getElementById('surveySaveBtn');
+      const originalLabel = saveButton.textContent;
+      saveButton.textContent = payload.supported_languages.length > 1 ? '번역 및 저장 중…' : '저장 중…';
       const url    = id ? `/api/surveys/${id}` : '/api/surveys';
       const method = id ? 'PUT' : 'POST';
       try {
@@ -7964,6 +8345,7 @@
           body: JSON.stringify(payload),
         }).then(r => r.json());
         if (!r.ok) return MxAlert.error(r.error || '저장 실패');
+        saveButton.textContent = originalLabel;
         if (!id && r.id) document.getElementById('sv_id').value = r.id;
         svCurrentStatus = r.status || targetStatus;
         const msgMap = {
@@ -7979,6 +8361,9 @@
         surveysGrid && surveysGrid.load();
       } catch (e) {
         MxAlert.error('저장 중 오류가 발생했습니다.');
+      } finally {
+        editor.inert = false;
+        if (saveButton.textContent.endsWith('중…')) saveButton.textContent = originalLabel;
       }
     }
     document.getElementById('surveySaveBtn').addEventListener('click', () => {

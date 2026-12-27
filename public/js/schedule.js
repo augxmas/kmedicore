@@ -337,8 +337,8 @@
     constructor(root, opts) {
       this.root = root;
       this.role = opts.role || 'advertiser';
-      this.readOnly = this.role === 'doctor';
-      this.canHoliday = this.role === 'advertiser';
+      this.readOnly = !['doctor','manager'].includes(this.role);
+      this.canHoliday = this.role === 'manager';
       this.view = 'week';
       this.anchor = todayYMD();
       this.doctorId = '';
@@ -388,11 +388,13 @@
     }
 
     async load() {
+      const revision=this.revision=(this.revision||0)+1;
       const [from, to] = this.range();
       let url = `/api/schedule/appointments?from=${from}&to=${to}`;
       if (this.doctorId) url += `&doctor_id=${this.doctorId}`;
       try {
         const [ap, hol] = await Promise.all([apiGet(url), apiGet(`/api/holidays?from=${from}&to=${to}`)]);
+        if (this.revision!==revision) return;
         this.appts = ap.data; this.holidays = hol.holidays || {};
       } catch (e) { MxAlert.error(e.message); return; }
       this.renderBody();
@@ -409,6 +411,7 @@
           <button class="btn btn-ghost btn-sm" id="schToday">오늘</button>
           <button class="btn btn-ghost btn-sm" id="schNext">▶</button>
           <div class="sch-title" id="schTitle"></div>
+          ${this.readOnly ? '<span class="badge" style="color:#475569;background:#f1f5f9">조회 전용</span>' : ''}
           <div class="sch-views">
             <button data-v="month">월</button><button data-v="week">주</button><button data-v="day">일</button>
           </div>
@@ -563,10 +566,11 @@
       const top = Math.max(0, (a.s - this.dayStart) * this.pxPerMin);
       const bottom = Math.min(this.gh(), (a.e - this.dayStart) * this.pxPerMin);
       const past = isPastAppt(a);
-      const locked = this.readOnly || past; // 읽기전용(의사) 또는 지난 일정 → 수정/삭제 불가
+      const locked = this.readOnly || past; // 읽기전용(대행사) 또는 지난 일정 → 수정/삭제 불가
       const col = this.docColor(a.doctor_id);
       const el = document.createElement('div');
       el.className = `sch-block ${a.status}${past ? ' past' : ''}`;
+      if (locked) el.style.cursor = 'pointer';
       el.style.top = top + 'px'; el.style.height = Math.max(16, bottom - top) + 'px';
       // 배경 = 의사 색(연한 톤), 좌측 = 의사 색 (어느 의사인지 식별)
       el.style.borderLeft = `3px solid ${col}`;
@@ -739,6 +743,7 @@
       return !err;
     }
     openCreate(ymd, sMin, eMin) {
+      if (this.readOnly) return;
       this.editingId = null; this.pending = null; this.clearFieldErrors();
       document.getElementById('schApptTitle').textContent = '일정 등록';
       this.fillDoctorSelect();
@@ -784,7 +789,10 @@
       openOv('schApptOverlay');
     }
     setFormDisabled(dis) {
+      this.formLocked = dis;
       ['schApptDoctor', 'schApptDate', 'schApptDateTo', 'schApptStart', 'schApptEnd', 'schApptNote', 'schApptCustBtn'].forEach((id) => { document.getElementById(id).disabled = dis; });
+      document.getElementById('schApptDoctor').disabled = dis || this.role === 'doctor' || !!this.editingId;
+      document.getElementById('schApptCustBtn').style.display = dis ? 'none' : '';
       document.querySelectorAll('input[name="schStatus"]').forEach((r) => r.disabled = dis);
       document.querySelectorAll('#schApptOverlay .sch-pick-btn').forEach((b) => b.disabled = dis);
       document.getElementById('schApptSave').style.display = dis ? 'none' : 'inline-flex';
@@ -807,7 +815,7 @@
       const btn = document.getElementById('schApptSave');
       if (!btn) return;
       const unchanged = (this.snapshotForm() === this._formSnapshot);
-      btn.disabled = unchanged || !!this.modalError(); // 변경 없음 또는 검증 오류 시 비활성
+      btn.disabled = this.formLocked || unchanged || !!this.modalError(); // 변경 없음 또는 검증 오류 시 비활성
     }
     curStatus() { return document.querySelector('input[name="schStatus"]:checked').value; }
     applyStatusUI() {
@@ -991,6 +999,7 @@
       document.getElementById('schApptEnd').value = '';
       document.getElementById('schApptTitle').textContent = '일정 등록'; // 신규 등록 모드
       document.getElementById('schApptDelete').style.display = 'none';
+      this.setFormDisabled(false);
       // 나머지 초기화 (의사 유지)
       const consult = document.querySelector('input[name="schStatus"][value="consulting"]');
       if (consult) consult.checked = true;
@@ -1004,6 +1013,7 @@
     }
 
     async saveAppt() {
+      if (this.readOnly || this.formLocked) return;
       const status = this.curStatus();
       const doctorId = document.getElementById('schApptDoctor').value;
       const note = document.getElementById('schApptNote').value || null;
@@ -1043,6 +1053,7 @@
     }
 
     async saveAbsent(doctorId, note, st, et) {
+      if (this.readOnly || this.formLocked) return;
       const from = parseDateInput(document.getElementById('schApptDate').value);
       let to = parseDateInput(document.getElementById('schApptDateTo').value);
       if (!from) return MxAlert.error('시작일을 숫자 8자리(예: 20260607) 또는 달력으로 입력하세요.');
@@ -1090,7 +1101,7 @@
       else schToast(`부재(휴가) ${days.length}일이 등록되었습니다.`);
     }
     async deleteAppt() {
-      if (!this.editingId) return;
+      if (this.readOnly || this.formLocked || !this.editingId) return;
       if (!(await MxAlert.confirm('이 일정을 삭제하시겠습니까?'))) return;
       try { await apiSend('DELETE', `/api/schedule/appointments/${this.editingId}`); MxAlert.toast('삭제되었습니다.', 'success'); closeOv('schApptOverlay'); this.load(); }
       catch (e) { MxAlert.error(e.message); }
@@ -1181,7 +1192,7 @@
           desc = `공휴일(${esc(eff.name || '')}) — 기본 <b>휴무</b>입니다.`;
           btns = `<button class="btn btn-primary" data-act="work">근무일로 전환</button>`;
         } else {
-          desc = `관리자 지정 <b>휴무일</b>${eff.name ? ' (' + esc(eff.name) + ')' : ''}입니다.`;
+          desc = `병원 지정 <b>휴무일</b>${eff.name ? ' (' + esc(eff.name) + ')' : ''}입니다.`;
           btns = `<button class="btn btn-ghost" data-act="revert">휴무 해제(복원)</button>`;
         }
       }
@@ -1190,6 +1201,7 @@
       openOv('schHolidayOverlay');
     }
     async holidayAction(ymd, act, force) {
+      if (!this.canHoliday) return;
       try {
         if (act === 'revert') await apiSend('DELETE', `/api/holidays/override/${ymd}`);
         else {
@@ -1233,6 +1245,14 @@
 
   // 대시보드 탭에서 호출
   let _instance = null;
+  window.refreshSchedule=()=>{ if (_instance?.doctorColors) _instance.load(); };
+  window.openAppointmentDay=date=>{
+    document.querySelector('[data-tab="schedule"]').click();
+    if (!_instance) return;
+    _instance.anchor=date;
+    _instance.view='day';
+    if (_instance.doctorColors) { _instance.syncViewBtns(); _instance.load(); }
+  };
   window.initSchedule = function (opts) {
     const root = document.getElementById('calendarRoot');
     if (!root) return;

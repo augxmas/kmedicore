@@ -33,7 +33,7 @@
     .tab-content { display:none; }
     .tab-content.active { display:block; }
     .section-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:18px; }
-    .section-head h1 { margin:0 0 4px; }
+    .section-head > :not(.supervisor-heading) h1 { margin:0 0 4px; }
     .section-head p { margin:0; color:#71717a; font-size:12px; }
     .biz-cert-actions { display:flex; gap:6px; }
     .text-sm { font-size:12px; }
@@ -62,7 +62,7 @@
     .fee-bar-wrap { background:var(--gray-100); border-radius:8px; height:24px; overflow:hidden; margin:10px 0; }
     .fee-bar { height:100%; border-radius:8px; transition:width .6s; }
     .rank-table { width:100%; border-collapse:collapse; font-size:13.5px; }
-    .rank-table th { background:var(--gray-50); border:1px solid var(--gray-200); padding:9px 12px; font-weight:600; color:var(--gray-700); text-align:left; }
+    .rank-table th { background:var(--gray-50); border:1px solid var(--gray-200); padding:9px 12px; font-weight:600; color:var(--gray-700); }
     .rank-table td { border:1px solid var(--gray-200); padding:9px 12px; color:var(--gray-700); }
     .rank-table tr:hover td { background:#eff6ff; }
     .rank-num { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; font-size:12px; font-weight:700; background:var(--gray-200); color:var(--gray-700); }
@@ -73,8 +73,92 @@
     .stat-box.clickable:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.12); border-color:var(--primary); }
     .rank-table tr.clickable-row { cursor:pointer; }
     .rank-table tr.clickable-row:hover td { background:#dbeafe; }
+
+    html:has(#campaignDetailOverlay.visible),
+    body:has(#campaignDetailOverlay.visible) { overflow:hidden; }
+    #mediaPreviewOverlay .overlay-dialog { display:flex; flex-direction:column; max-height:90dvh; overflow:hidden; }
+    #mpLanguages { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; padding:12px 10px 0; max-height:30dvh; overflow:auto; }
+    #mpLanguages:empty { display:none; }
+    #mpLanguages button:disabled { opacity:.55; cursor:default; }
+    #mpBody { min-height:0; overflow:auto; }
+    #mpCopy { flex:none; align-self:center; margin:0 0 16px; }
+    #mpCopy[hidden] { display:none; }
+    #campaignDetailOverlay .overlay-dialog {
+      display:flex;
+      flex-direction:column;
+      max-height:min(90dvh, 100%);
+      overflow:hidden;
+    }
+    #campaignDetailOverlay .overlay-header {
+      position:relative;
+      flex:none;
+      padding-inline:58px;
+    }
+    #campaignDetailOverlay .campaign-heading { min-width:0; text-align:center; }
+    #cdTitle, #cdHospital { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #cdHospital { margin-top:4px; font-size:14px; font-weight:600; color:var(--primary); }
+    #cdBody {
+      flex:1 1 auto;
+      min-height:0;
+      overflow:auto;
+      overscroll-behavior:contain;
+      overflow-wrap:anywhere;
+      background:#f5f6f8;
+    }
+    #cdBody .cd-section {
+      --accent:#244575;
+      padding:0 18px 18px;
+      background:white;
+      border:1px solid #dce1e8;
+      border-radius:10px;
+      box-shadow:0 2px 5px rgba(15,23,42,.04);
+    }
+    #cdBody .cd-section + .cd-section { margin-top:18px; }
+    #cdBody .cd-agency { --accent:#805433; }
+    #cdBody .cd-campaign { --accent:#56438b; }
+    #cdBody .cd-section h4 {
+      display:flex; align-items:center; gap:10px;
+      margin:0 -18px 16px; padding:12px 18px;
+      font-size:16px; font-weight:700; color:var(--accent);
+      background:color-mix(in srgb, var(--accent) 7%, white);
+      border-radius:10px 10px 0 0; border-bottom:1px solid #e4e7ec;
+    }
+    #cdBody .cd-section h4 span {
+      border-radius:6px; background:var(--accent); color:white;
+      font-size:12px; line-height:24px; min-width:28px; text-align:center;
+    }
+    #cdImages { margin-top:20px; padding-top:16px; border-top:1px solid var(--gray-200); }
+    #cdImages h5 { font-size:14px; margin-bottom:12px; }
+    .cd-image-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:12px; }
+    .cd-image-card { display:flex; flex-direction:column; gap:10px; padding:12px; border:1px solid var(--gray-200); border-radius:9px; font-size:14px; }
+    .cd-image-preview, .cd-image-empty {
+      display:grid; place-items:center; width:100%; height:152px; border-radius:6px;
+      background:#f5f6f8; color:var(--gray-600); font-size:13px;
+    }
+    .cd-image-empty { flex:1; min-height:78px; border:1px dashed var(--gray-300); }
+    .cd-image-preview { padding:0; border:0; cursor:zoom-in; }
+    .cd-image-preview:hover { outline:2px solid var(--accent); }
+    .cd-image-preview img { width:100%; height:152px; object-fit:contain; }
+    #cdBody .cd-languages { display:flex; flex-wrap:wrap; gap:6px; }
+    #cdBody .cd-languages span {
+      padding:4px 10px; border-radius:12px; background:#f0edf9;
+      color:var(--accent); font-size:13px; font-weight:600;
+    }
+    #cdBody .detail-item { min-width:0; }
+    #cdFooter { flex:none; flex-wrap:wrap; }
+    @media (max-width:600px), (max-height:480px) {
+      #campaignDetailOverlay { padding:8px; }
+      #campaignDetailOverlay .overlay-dialog { max-height:100%; }
+      #campaignDetailOverlay .overlay-header { padding-block:12px; }
+      #cdBody { padding:16px; }
+      #cdFooter { padding:10px; gap:6px; }
+      #cdFooter .btn { padding:8px 10px; font-size:13px; }
+    }
   </style>
-</head>
+  <link rel="stylesheet" href="/css/supervisor-columns.css">
+  <link rel="stylesheet" href="/css/grid-viewport.css">
+  <link rel="stylesheet" href="/css/grid-viewport.css">
+<script defer src="/js/campaign-review-alerts.js?v=alerts2"></script></head>
 <body>
 <!-- Header -->
 <header class="header">
@@ -100,57 +184,17 @@
 <div class="container">
   <!-- ── 캠페인 관리 탭 ─────────────────────────────────────── -->
   <div class="tab-content active" id="tab-campaigns">
-    <div class="section-head"><div><h1>캠페인관리</h1><p>전체 캠페인과 진행 상태를 관리합니다.</p></div></div>
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">캠페인 목록 (전체)</span>
-        <button class="btn btn-outline btn-sm" id="excelCampaignBtn" disabled>📊 엑셀 다운로드</button>
+    <div class="section-head"><div class="supervisor-heading"><h1>캠페인관리</h1><p>전체 캠페인과 진행 상태를 관리합니다.</p></div></div>
+    <section class="card campaign-filters">
+      <div id="dynamicFilters"></div>
+      <div class="filter-actions">
+        <button class="btn black" id="searchBtn">조회</button>
+        <button class="btn" id="resetCampaignBtn">초기화</button>
+        <button class="btn" id="excelCampaignBtn" disabled>엑셀 다운로드</button>
+        <button class="btn" id="columnBtn">▦ 컬럼조정</button>
       </div>
-      <div class="toolbar">
-        <div class="toolbar-group">
-          <div>
-            <label>광고주</label>
-            <input type="text" id="sAdvertiser" placeholder="회사명">
-          </div>
-          <div>
-            <label>캠페인명</label>
-            <input type="text" id="sCampaignName" placeholder="캠페인명">
-          </div>
-          <div>
-            <label>상태</label>
-            <select id="sCampaignStatus">
-              <option value="">전체</option>
-              <option value="입금전">입금전</option>
-              <option value="입금확인">입금확인</option>
-              <option value="광고중">광고중</option>
-              <option value="광고종료">광고종료</option>
-              <option value="취소">취소</option>
-            </select>
-          </div>
-          <div>
-            <label>등록일(시작)</label>
-            <input type="date" id="sRegFrom">
-          </div>
-          <div>
-            <label>등록일(종료)</label>
-            <input type="date" id="sRegTo">
-          </div>
-          <div>
-            <label>광고 시작일</label>
-            <input type="date" id="sFromDate">
-          </div>
-          <div>
-            <label>광고 종료일</label>
-            <input type="date" id="sToDate">
-          </div>
-        </div>
-        <div class="toolbar-group">
-          <button class="btn btn-primary btn-sm" id="searchCampaignBtn">🔍 조회</button>
-          <button class="btn btn-ghost btn-sm" id="resetCampaignBtn">초기화</button>
-        </div>
-      </div>
-      <div id="campaignGridContainer"></div>
-    </div>
+    </section>
+    <section class="card supervisor-grid-card" id="campaignGridContainer"></section>
   </div>
 
   <!-- ── 현황 탭 ──────────────────────────────────────────────── -->
@@ -220,7 +264,7 @@
         <div class="card-header"><span class="card-title">💰 광고 매출 상위 5</span></div>
         <div class="card-body" style="padding:0">
           <table class="rank-table">
-            <thead><tr><th style="width:40px">순위</th><th>광고주</th><th style="text-align:right">입금 매출</th><th style="text-align:right">유효 캠페인</th></tr></thead>
+            <thead><tr><th style="width:40px">순위</th><th>광고주</th><th>입금 매출</th><th>유효 캠페인</th></tr></thead>
             <tbody id="rankRevBody"></tbody>
           </table>
         </div>
@@ -229,7 +273,7 @@
         <div class="card-header"><span class="card-title">📋 캠페인 등록 상위 5</span><span style="font-size:11px;color:var(--gray-400);font-weight:400;margin-left:6px">(취소 제외)</span></div>
         <div class="card-body" style="padding:0">
           <table class="rank-table">
-            <thead><tr><th style="width:40px">순위</th><th>광고주</th><th style="text-align:right">등록 캠페인</th><th style="text-align:right">입금 매출</th></tr></thead>
+            <thead><tr><th style="width:40px">순위</th><th>광고주</th><th>등록 캠페인</th><th>입금 매출</th></tr></thead>
             <tbody id="rankCntBody"></tbody>
           </table>
         </div>
@@ -277,18 +321,23 @@
       <span class="overlay-title" id="mpTitle">미리보기</span>
       <button class="overlay-close" id="mpClose" style="position:absolute;right:20px">✕</button>
     </div>
+    <div id="mpLanguages" role="group" aria-label="광고물 언어"></div>
     <div class="overlay-body" id="mpBody" style="padding:20px;text-align:center"></div>
+    <button type="button" id="mpCopy" class="btn btn-primary btn-sm" hidden>전체 URL 복사</button>
   </div>
 </div>
 
 <!-- 캠페인 상세 오버레이 -->
 <div class="overlay" id="campaignDetailOverlay">
-  <div class="overlay-dialog" style="max-width:900px">
+  <div class="overlay-dialog" role="dialog" aria-modal="true" aria-labelledby="cdTitle" style="max-width:900px">
     <div class="overlay-header" style="justify-content:center;position:relative">
-      <span class="overlay-title" id="cdTitle">캠페인 상세</span>
+      <div class="campaign-heading">
+        <span class="overlay-title" id="cdTitle">캠페인 상세</span>
+        <span id="cdHospital"></span>
+      </div>
       <button class="overlay-close" id="cdClose" style="position:absolute;right:20px">✕</button>
     </div>
-    <div class="overlay-body" id="cdBody"></div>
+    <div class="overlay-body" id="cdBody" tabindex="0" aria-label="캠페인 상세 내용"></div>
     <div class="overlay-footer" id="cdFooter"></div>
   </div>
 </div>
@@ -321,11 +370,21 @@
 </div>
 
 <script src="/js/alert.js"></script>
-<script src="/js/session.js"></script>
-<script src="/js/grid.js"></script>
+<script src="/js/session.js?v=expiry2"></script>
+<div class="overlay" id="columnOverlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="columnTitle">
+    <header class="head"><div><h2 id="columnTitle">Grid 컬럼조정</h2><p>표시할 컬럼과 조회조건을 따로 선택하세요. 행을 드래그하면 순서가 변경됩니다.</p></div>
+      <button type="button" class="btn modal-close">닫기</button></header>
+    <div id="columnList" tabindex="-1"></div>
+    <footer class="actions"><button class="btn" id="columnResetBtn">초기화</button><button class="btn black" id="columnSaveBtn">적용</button></footer>
+  </div>
+</div>
+<script src="/js/grid-freeze.js"></script>
+<script src="/js/grid.js?v=actions1"></script>
+<script src="/js/supervisor-columns.js"></script>
 <script>
   SessionManager.setLogoutUrl('/supervisor');
-  SessionManager.setHeartbeatUrl('/api/auth/heartbeat');
+
 
   let campaignGrid = null;
   let advGrid      = null;
@@ -337,6 +396,8 @@
     if (!data.ok) { window.location.href = '/supervisor'; return; }
     document.getElementById('hdrName').textContent = data.user.username + ' (관리자)';
     initGrids();
+    const review = new URLSearchParams(location.search).get('review');
+    if (/^\d{6}_\d{4}$/.test(review)) openCampaignDetail({id: review});
     const initialTab = new URLSearchParams(window.location.search).get('tab');
     if (initialTab === 'stats') {
       document.querySelector('[data-tab="stats"]').click();
@@ -371,14 +432,13 @@
 
   // ── 현황 → 캠페인 관리 이동 ────────────────────────────────
   function goCampaigns({ advertiser = '', status = '' } = {}) {
-    // 모든 필터 초기화 후 지정 조건 적용
-    document.getElementById('sAdvertiser').value     = advertiser;
-    document.getElementById('sCampaignStatus').value = status;
-    document.getElementById('sCampaignName').value   = '';
-    document.getElementById('sRegFrom').value        = '';
-    document.getElementById('sRegTo').value          = '';
-    document.getElementById('sFromDate').value       = '';
-    document.getElementById('sToDate').value         = '';
+    // Show filters originating from the stats tab without changing saved preferences.
+    renderCampaignFilters(campaignColumns.map(c => ({
+      ...c, searchable: c.searchable || (c.key === 'company_name' && !!advertiser) || (c.key === 'status' && !!status)
+    })));
+    document.querySelectorAll('#dynamicFilters [data-filter]').forEach(input => {
+      input.value = input.dataset.filter === 'advertiser' ? advertiser : input.dataset.filter === 'status' ? status : '';
+    });
 
     // 캠페인 관리 탭으로 전환
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -451,6 +511,16 @@
   }
 
   // ── 그리드 초기화 ───────────────────────────────────────────
+  function campaignButton(text, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-outline btn-sm';
+    button.textContent = text;
+    button.ondblclick = event => event.stopPropagation();
+    button.onclick = () => action();
+    return button;
+  }
+
   function initGrids() {
     campaignGrid = new DataGrid({
       container:  '#campaignGridContainer',
@@ -461,42 +531,19 @@
         { key: 'company_name',   label: '광고주',       width: '150px' },
         { key: 'id',             label: '캠페인 ID',    width: '110px' },
         { key: 'campaign_name',  label: '캠페인명',     width: '180px' },
-        { key: 'has_image', label: '이미지', width: '200px',
-          render: (v, row) => {
-            if (!v) return '';
-            if (!row.image_url) return '<span style="color:var(--success);font-size:11px">●파일</span>';
-            const enc = encodeURIComponent(row.image_url);
-            const disp = row.image_url.length > 28 ? row.image_url.slice(0,28)+'…' : row.image_url;
-            const w = Number(row.image_width)||0, h = Number(row.image_height)||0;
-            return '<div style="display:flex;align-items:center;gap:3px;min-width:0">'
-              + `<button class="btn btn-ghost btn-sm" style="flex-shrink:0;padding:1px 5px;font-size:11px" onclick="event.stopPropagation();openMediaPreview('image',decodeURIComponent('${enc}'),${w},${h})" title="미리보기">🔍</button>`
-              + `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--gray-600)" title="${row.image_url}">${disp}</span>`
-              + `<button style="flex-shrink:0;background:none;border:none;cursor:pointer;padding:1px 3px;color:var(--gray-400);font-size:13px" onclick="event.stopPropagation();navigator.clipboard.writeText(decodeURIComponent('${enc}')).then(()=>MxAlert.toast('URL이 복사되었습니다','success'))" title="URL 복사">📋</button>`
-              + '</div>';
-          }},
-        { key: 'has_html', label: 'HTML', width: '200px',
-          render: (v, row) => {
-            if (!v) return '';
-            if (!row.html_url) return '<span style="color:var(--success);font-size:11px">●파일</span>';
-            const enc = encodeURIComponent(row.html_url);
-            const disp = row.html_url.length > 28 ? row.html_url.slice(0,28)+'…' : row.html_url;
-            return '<div style="display:flex;align-items:center;gap:3px;min-width:0">'
-              + `<button class="btn btn-ghost btn-sm" style="flex-shrink:0;padding:1px 5px;font-size:11px" onclick="event.stopPropagation();openMediaPreview('html',decodeURIComponent('${enc}'),0,0)" title="미리보기">🔍</button>`
-              + `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--gray-600)" title="${row.html_url}">${disp}</span>`
-              + `<button style="flex-shrink:0;background:none;border:none;cursor:pointer;padding:1px 3px;color:var(--gray-400);font-size:13px" onclick="event.stopPropagation();navigator.clipboard.writeText(decodeURIComponent('${enc}')).then(()=>MxAlert.toast('URL이 복사되었습니다','success'))" title="URL 복사">📋</button>`
-              + '</div>';
-          }},
-        { key: 'has_youtube', label: 'YouTube', width: '200px',
-          render: (v, row) => {
-            if (!v || !row.youtube_url) return v ? '<span style="color:var(--success);font-size:11px">●</span>' : '';
-            const enc = encodeURIComponent(row.youtube_url);
-            const disp = row.youtube_url.length > 28 ? row.youtube_url.slice(0,28)+'…' : row.youtube_url;
-            return '<div style="display:flex;align-items:center;gap:3px;min-width:0">'
-              + `<button class="btn btn-ghost btn-sm" style="flex-shrink:0;padding:1px 5px;font-size:11px;color:#dc2626" onclick="event.stopPropagation();openMediaPreview('youtube',decodeURIComponent('${enc}'),0,0)" title="미리보기">▶</button>`
-              + `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--gray-600)" title="${row.youtube_url}">${disp}</span>`
-              + `<button style="flex-shrink:0;background:none;border:none;cursor:pointer;padding:1px 3px;color:var(--gray-400);font-size:13px" onclick="event.stopPropagation();navigator.clipboard.writeText(decodeURIComponent('${enc}')).then(()=>MxAlert.toast('URL이 복사되었습니다','success'))" title="URL 복사">📋</button>`
-              + '</div>';
-          }},
+        { key: 'actions', label: '관리', width: '90px', align:'center', sortable:false,
+          render: (_, row) => campaignButton(row.pending_edit ? '수정 검토' : '상세보기', () => openCampaignDetail(row)) },
+        ...['image', 'html', 'youtube'].map(type => ({
+          key: 'has_' + type, label: mediaLabels[type], width: '85px', align: 'center',
+          render: (enabled, row) => {
+            const { assets } = campaignMedia(row, type);
+            if (!assets.some(asset => asset.href)) {
+              return assets.some(asset => asset.url) ? '주소 오류' : enabled ? '미등록' : '-';
+            }
+            return campaignButton('보기', () => openMediaPreview(type, assets));
+          }
+        })),
+        { key: 'created_at', label: '등록일', width:'124px', render: v => String(v || '').slice(0,10) },
         { key: 'from_date',      label: '시작일',       width: '95px',
           render: v => v ? v.split('T')[0] : '' },
         { key: 'to_date',        label: '종료일',       width: '95px',
@@ -522,6 +569,7 @@
       ],
       onRowDblClick: openCampaignDetail,
     });
+    setupCampaignColumns();
     campaignGrid.bindExcelButton('#excelCampaignBtn');
     campaignGrid.load();
 
@@ -596,22 +644,83 @@
   }
 
   // ── 캠페인 검색 ─────────────────────────────────────────────
-  document.getElementById('searchCampaignBtn').addEventListener('click', () => {
-    campaignGrid.search({
-      advertiser:    document.getElementById('sAdvertiser').value,
-      campaign_name: document.getElementById('sCampaignName').value,
-      status:        document.getElementById('sCampaignStatus').value,
-      reg_from:      document.getElementById('sRegFrom').value,
-      reg_to:        document.getElementById('sRegTo').value,
-      from_date:     document.getElementById('sFromDate').value,
-      to_date:       document.getElementById('sToDate').value,
+  let campaignColumns, renderCampaignFilters;
+  function openModal(id) {
+    document.getElementById(id).classList.add('visible');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal(overlay) {
+    overlay.classList.remove('visible');
+    document.body.style.overflow = '';
+  }
+  function setupCampaignColumns() {
+    const storageKey = 'campaignGridColumns';
+    const labels = Object.fromEntries(campaignGrid.columns.map(c => [c.key, c.label]));
+    const initial = ['company_name','campaign_name','status','created_at','from_date','to_date'];
+    const base = campaignGrid.columns.map(c => ({
+      key:c.key, visible:c.key !== 'created_at', align:c.align || 'left',
+      frozen:false, searchable:initial.includes(c.key)
+    }));
+    let saved = [];
+    try {
+      const value = JSON.parse(localStorage.getItem(storageKey));
+      if (Array.isArray(value)) saved = value;
+    } catch {}
+    const remaining = new Map(base.map(c => [c.key,c]));
+    campaignColumns = [];
+    for (const col of saved) {
+      if (!remaining.has(col?.key)) continue;
+      const original = remaining.get(col.key);
+      campaignColumns.push({
+        key:col.key, visible:col.visible ?? original.visible, searchable:col.searchable ?? original.searchable,
+        align:['left','center','right'].includes(col.align) ? col.align : original.align, frozen:!!col.frozen
+      });
+      remaining.delete(col.key);
+    }
+    if (remaining.has('actions') && campaignColumns.some(col => col.key === 'campaign_name')) {
+      const index = campaignColumns.findIndex(col => col.key === 'campaign_name');
+      campaignColumns.splice(index + 1, 0, remaining.get('actions'));
+      remaining.delete('actions');
+    }
+    campaignColumns.push(...remaining.values());
+    const media = {1:'있음',0:'없음'};
+    renderCampaignFilters = configureSupervisorColumns({
+      labels, storageKey, defaults:()=>base, getColumns:()=>campaignColumns,
+      statuses:Object.fromEntries(['입금전','입금확인','광고중','광고종료','취소'].map(v=>[v,v])),
+      controls:{
+        company_name:[{key:'advertiser',title:'광고주'}],
+        created_at:[{key:'reg_from',title:'등록일(시작)',type:'date'},{key:'reg_to',title:'등록일(종료)',type:'date'}],
+        from_date:[{key:'from_date',title:'광고 시작일'}],
+        to_date:[{key:'to_date',title:'광고 종료일'}],
+        total_fee:[{key:'total_fee',type:'number'}],
+        has_image:[{key:'has_image',choices:media}],
+        has_html:[{key:'has_html',choices:media}],
+        has_youtube:[{key:'has_youtube',choices:media}],
+        quotation_read:[{key:'quotation_read',choices:{unsent:'미발송',unread:'미확인',read:'확인'}}],
+        advertiser_status:[{key:'advertiser_status',choices:{pending:'심사중',approved:'승인',rejected:'취소',terminated:'종료'}}]
+      },
+      apply:async cols=>{
+        campaignColumns = cols;
+        campaignGrid.applySupervisorColumns(cols);
+        searchCampaigns();
+      }
     });
-  });
-  document.getElementById('resetCampaignBtn').addEventListener('click', () => {
-    ['sAdvertiser','sCampaignName','sRegFrom','sRegTo','sFromDate','sToDate'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('sCampaignStatus').value = '';
+    campaignGrid.applySupervisorColumns(campaignColumns);
+    const modal = document.getElementById('columnOverlay');
+    modal.querySelector('.modal-close').onclick = () => closeModal(modal);
+    modal.onclick = e => { if (e.target === modal) closeModal(modal); };
+  }
+  function searchCampaigns() {
+    const params = supervisorGridQuery();
+    params.delete('size');
+    campaignGrid.search(Object.fromEntries(params));
+  }
+  document.getElementById('searchBtn').onclick = searchCampaigns;
+  document.getElementById('resetCampaignBtn').onclick = () => {
+    renderCampaignFilters(campaignColumns);
+    document.querySelectorAll('#dynamicFilters [data-filter]').forEach(input => input.value = '');
     campaignGrid.search({});
-  });
+  };
 
   // ── 광고주 검색 ─────────────────────────────────────────────
   document.getElementById('searchAdvBtn').addEventListener('click', () => {
@@ -630,11 +739,59 @@
   document.getElementById('logoutBtn').addEventListener('click', async () => {
     const ok = await MxAlert.confirm('로그아웃하시겠습니까?');
     if (!ok) return;
-    await fetch('/api/admin/logout', { method: 'POST' });
-    window.location.href = '/supervisor';
+    await SessionManager.logout();
   });
 
   // ── 캠페인 상세 오버레이 ────────────────────────────────────
+  const mediaLabels = { image: '이미지', html: 'HTML', youtube: 'YouTube' };
+
+  function campaignMedia(c, type) {
+    const languageNames = { ko:'한국어', th:'태국어', vi:'베트남어', ar:'아랍어', en:'영어', zh:'중국어', ja:'일본어' };
+    let options = c.collect_item_options;
+    if (typeof options === 'string') {
+      try { options = JSON.parse(options); } catch { options = null; }
+    }
+    // Match the campaign form's default Korean and English support.
+    const selected = String(options?.__languages || '').split(',').map(v => v.trim().toLowerCase().split('-')[0]);
+    const languages = new Set(['ko', ...selected, 'en']);
+    const supported = [...languages].filter(code => Object.hasOwn(languageNames, code));
+    const languageBadges = supported
+      .map(code => `<span>${languageNames[code]}</span>`).join('');
+
+    const field = type + '_url';
+    const assets = supported.map(code => ({
+      label: languageNames[code],
+      url: String(options?.__localizedAssets?.[code]?.[field] || '').trim(),
+    }));
+    // The base URL may just be the first localized asset copied on save.
+    const base = String(c[field] || '').trim();
+    if (base && !assets.some(asset => asset.url === base)) {
+      assets.unshift({ label: '공통', url: base });
+    }
+    for (const asset of assets) {
+      if (!asset.url) continue;
+      try {
+        const url = new URL(asset.url, location.origin);
+        if (!['https:', 'http:'].includes(url.protocol)) continue;
+        if (type === 'youtube') {
+          asset.videoId = extractYouTubeId(url);
+          if (!asset.videoId) continue;
+        }
+        asset.href = url.href;
+      } catch { /* Invalid addresses cannot be previewed. */ }
+    }
+    return { languageBadges, assets };
+  }
+
+  async function copyCampaignUrl(href, label) {
+    try {
+      await navigator.clipboard.writeText(href);
+      MxAlert.toast(label + ' 전체 URL을 복사했습니다.', 'success');
+    } catch {
+      MxAlert.error('URL을 복사하지 못했습니다. 브라우저의 클립보드 권한을 확인하세요.');
+    }
+  }
+
   async function openCampaignDetail(row) {
     const res  = await fetch(`/api/admin/campaigns/${row.id}`);
     const data = await res.json();
@@ -645,10 +802,29 @@
     if (c.has_html)    adTypes.push('HTML');
     if (c.has_youtube) adTypes.push('YouTube');
 
+    const { languageBadges, assets: images } = campaignMedia(c, 'image');
+    const { assets: htmlAssets } = campaignMedia(c, 'html');
+    const { assets: videos } = campaignMedia(c, 'youtube');
+
     document.getElementById('cdTitle').textContent = `캠페인 상세 - ${c.campaign_name}`;
+    document.getElementById('cdTitle').title = document.getElementById('cdTitle').textContent;
+    const hospitalName = c.hospital_name || (c.hospital_id ? '병원 정보 확인 불가' : '미지정');
+    const hospital = document.getElementById('cdHospital');
+    hospital.textContent = '대상 병원 · ' + hospitalName;
+    hospital.title = hospital.textContent;
     document.getElementById('cdBody').innerHTML = `
-      <h4 style="margin-bottom:12px;color:var(--gray-500);font-size:12px;font-weight:600">광고주 정보</h4>
-      <div class="detail-grid" style="margin-bottom:24px">
+      <section class="cd-section">
+      <h4><span>01</span>대상 병원 정보</h4>
+      <div class="detail-grid">
+        <div class="detail-item"><span class="detail-label">병원명</span><span class="detail-value">${escapeHtml(hospitalName)}</span></div>
+        <div class="detail-item"><span class="detail-label">병원 ID</span><span class="detail-value">${escapeHtml(c.hospital_code || '-')}</span></div>
+        <div class="detail-item"><span class="detail-label">일련번호</span><span class="detail-value">${escapeHtml(c.hospital_serial_no || '-')}</span></div>
+        <div class="detail-item"><span class="detail-label">사업자등록번호</span><span class="detail-value">${escapeHtml(c.hospital_business_no || '-')}</span></div>
+      </div>
+      </section>
+      <section class="cd-section cd-agency">
+      <h4><span>02</span>대행사 정보</h4>
+      <div class="detail-grid">
         <div class="detail-item"><span class="detail-label">회사명</span><span class="detail-value">${c.company_name}</span></div>
         <div class="detail-item"><span class="detail-label">사업자번호</span><span class="detail-value">${c.business_no}</span></div>
         <div class="detail-item"><span class="detail-label">대표자</span><span class="detail-value">${c.ceo_name}</span></div>
@@ -656,11 +832,14 @@
         <div class="detail-item"><span class="detail-label">담당자 이메일</span><span class="detail-value">${c.contact_email}</span></div>
         <div class="detail-item"><span class="detail-label">담당자 연락처</span><span class="detail-value">${c.contact_mobile}</span></div>
       </div>
-      <h4 style="margin-bottom:12px;color:var(--gray-500);font-size:12px;font-weight:600">캠페인 정보</h4>
+      </section>
+      <section class="cd-section cd-campaign">
+      <h4><span>03</span>캠페인 정보</h4>
       <div class="detail-grid">
         <div class="detail-item"><span class="detail-label">캠페인 ID</span><span class="detail-value">${c.id}</span></div>
         <div class="detail-item"><span class="detail-label">상태</span><span class="detail-value"><span class="badge badge-${c.status}">${c.status}</span></span></div>
         <div class="detail-item"><span class="detail-label">광고물 유형</span><span class="detail-value">${adTypes.join(', ')}</span></div>
+        <div class="detail-item"><span class="detail-label">지원 언어</span><div class="cd-languages">${languageBadges}</div></div>
         <div class="detail-item"><span class="detail-label">광고 기간</span><span class="detail-value">${(c.from_date||'').split('T')[0]} ~ ${(c.to_date||'').split('T')[0]} (${c.ad_days}일)</span></div>
         <div class="detail-item"><span class="detail-label">기본 광고료</span><span class="detail-value">${Number(c.base_fee).toLocaleString('ko-KR')}원</span></div>
         <div class="detail-item"><span class="detail-label">부가세</span><span class="detail-value">${Number(c.vat).toLocaleString('ko-KR')}원</span></div>
@@ -670,28 +849,71 @@
         <div class="detail-item"><span class="detail-label">입금확인일</span><span class="detail-value">${c.payment_confirmed_at ? (c.payment_confirmed_at+'').split('T')[0] + (c.payment_confirmed_by ? ' (' + c.payment_confirmed_by + ')' : '') : '-'}</span></div>
         <div class="detail-item"><span class="detail-label">승인일</span><span class="detail-value">${c.approved_at ? (c.approved_at+'').split('T')[0] + (c.approved_by ? ' (' + c.approved_by + ')' : '') : '-'}</span></div>
         ${c.cancelled_at ? `<div class="detail-item"><span class="detail-label">취소일</span><span class="detail-value" style="color:var(--danger)">${(c.cancelled_at+'').split('T')[0]}${c.cancelled_by ? ' (' + c.cancelled_by + ')' : ''}</span></div>` : ''}
-        ${c.image_url   ? `<div class="detail-item"><span class="detail-label">이미지 URL</span><span class="detail-value" style="display:flex;align-items:center;gap:6px"><a href="${c.image_url}" target="_blank" style="color:var(--primary);word-break:break-all">${c.image_url}</a><button onclick="navigator.clipboard.writeText('${c.image_url}').then(()=>MxAlert.toast('복사되었습니다','success'))" style="flex-shrink:0;background:none;border:1px solid var(--gray-300);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:12px;color:var(--gray-500)" title="주소 복사">📋</button></span></div>` : ''}
         ${c.html_url    ? `<div class="detail-item"><span class="detail-label">HTML URL</span><a href="${c.html_url}" target="_blank" style="color:var(--primary)">${c.html_url}</a></div>` : ''}
         ${c.youtube_url ? `<div class="detail-item"><span class="detail-label">YouTube</span><span class="detail-value" style="display:flex;align-items:center;gap:6px"><a href="${c.youtube_url}" target="_blank" style="color:var(--primary);word-break:break-all">${c.youtube_url}</a><button onclick="navigator.clipboard.writeText('${c.youtube_url}').then(()=>MxAlert.toast('복사되었습니다','success'))" style="flex-shrink:0;background:none;border:1px solid var(--gray-300);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:12px;color:var(--gray-500)" title="주소 복사">📋</button></span></div>` : ''}
         ${c.description ? `<div class="detail-item detail-full"><span class="detail-label">설명</span><span class="detail-value">${c.description}</span></div>` : ''}
       </div>
-      ${(c.image_url || c.html_url || c.youtube_url) ? (() => {
-        const ytId = c.youtube_url ? extractYouTubeId(c.youtube_url) : null;
+      <div id="cdImages" hidden>
+        <h5>지원 언어별 광고 이미지</h5>
+        <div class="cd-image-list"></div>
+      </div>
+      ${(() => {
+        const ytId = videos.find(asset => asset.videoId)?.videoId;
         let th = '';
-        if (c.image_url) {
-          const dim = (c.image_width && c.image_height) ? `<div style="margin-top:5px;font-size:11px;color:var(--gray-400)">${c.image_width} × ${c.image_height}px</div>` : '';
-          th += `<div style="flex:1;min-width:160px;max-width:240px"><div style="font-size:11px;font-weight:700;color:#2563eb;margin-bottom:6px">🖼️ 이미지</div><div style="position:relative;cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid var(--gray-200);background:#f8faff" onclick="openMediaPreview('image','${c.image_url}',${c.image_width||0},${c.image_height||0})"><img src="${c.image_url}" style="width:100%;height:130px;object-fit:cover;display:block" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;height:130px;align-items:center;justify-content:center;color:var(--gray-400);font-size:12px">이미지 로드 실패</div><div class="thumb-hover-mask">🔍 미리보기</div></div>${dim}</div>`;
+        if (htmlAssets.some(asset => asset.href)) {
+          th += `<div style="flex:1;min-width:160px;max-width:240px"><div style="font-size:11px;font-weight:700;color:#16a34a;margin-bottom:6px">📄 HTML</div><div style="position:relative;cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid var(--gray-200);background:#f0fff4;height:130px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px" id="cdPreview-html"><span style="font-size:36px">📄</span><span style="font-size:11px;color:var(--gray-500)">HTML 광고</span><div class="thumb-hover-mask">🔍 미리보기</div></div></div>`;
         }
-        if (c.html_url) {
-          th += `<div style="flex:1;min-width:160px;max-width:240px"><div style="font-size:11px;font-weight:700;color:#16a34a;margin-bottom:6px">📄 HTML</div><div style="position:relative;cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid var(--gray-200);background:#f0fff4;height:130px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px" onclick="openMediaPreview('html','${c.html_url}',0,0)"><span style="font-size:36px">📄</span><span style="font-size:11px;color:var(--gray-500)">HTML 광고</span><div class="thumb-hover-mask">🔍 미리보기</div></div></div>`;
-        }
-        if (c.youtube_url && ytId) {
-          th += `<div style="flex:1;min-width:160px;max-width:240px"><div style="font-size:11px;font-weight:700;color:#dc2626;margin-bottom:6px">▶ YouTube</div><div style="position:relative;cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid #fecaca" onclick="openMediaPreview('youtube','${c.youtube_url}',0,0)"><img src="https://img.youtube.com/vi/${ytId}/hqdefault.jpg" style="width:100%;height:130px;object-fit:cover;display:block"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><svg width="48" height="34" viewBox="0 0 48 34"><rect width="48" height="34" rx="8" fill="#FF0000" opacity=".9"/><polygon points="20,9 20,25 35,17" fill="white"/></svg></div><div class="thumb-hover-mask">🔍 미리보기</div></div></div>`;
+        if (ytId) {
+          th += `<div style="flex:1;min-width:160px;max-width:240px"><div style="font-size:11px;font-weight:700;color:#dc2626;margin-bottom:6px">▶ YouTube</div><div style="position:relative;cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid #fecaca" id="cdPreview-youtube"><img src="https://img.youtube.com/vi/${ytId}/hqdefault.jpg" style="width:100%;height:130px;object-fit:cover;display:block"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><svg width="48" height="34" viewBox="0 0 48 34"><rect width="48" height="34" rx="8" fill="#FF0000" opacity=".9"/><polygon points="20,9 20,25 35,17" fill="white"/></svg></div><div class="thumb-hover-mask">🔍 미리보기</div></div></div>`;
         }
         return th ? `<div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--gray-200)"><div style="font-size:12px;font-weight:600;color:var(--gray-500);margin-bottom:10px">광고물 미리보기</div><div style="display:flex;gap:12px;flex-wrap:wrap">${th}</div></div>` : '';
-      })() : ''}
+      })()}
+      </section>
     `;
 
+    for (const [type, assets] of [['html', htmlAssets], ['youtube', videos]]) {
+      const preview = document.getElementById('cdPreview-' + type);
+      if (preview) preview.onclick = () => openMediaPreview(type, assets);
+    }
+    const imageHost = document.getElementById('cdImages');
+    imageHost.hidden = !c.has_image && !images.some(image => image.url);
+    for (const {label, url, href} of images) {
+      if (imageHost.hidden) break;
+      const card = document.createElement('div');
+      card.className = 'cd-image-card';
+      card.innerHTML = `<strong>${label}</strong><span class="cd-image-empty">미등록</span>`;
+      imageHost.querySelector('.cd-image-list').append(card);
+      if (!url) continue;
+      const empty = card.querySelector('.cd-image-empty');
+      if (!href) {
+        empty.textContent = '이미지 주소 오류';
+        continue;
+      }
+      const preview = document.createElement('button');
+      preview.type = 'button';
+      preview.className = 'cd-image-preview';
+      preview.title = label + ' 광고 이미지 확대';
+      const img = new Image();
+      img.alt = preview.title;
+      img.onerror = () => {
+        empty.textContent = '이미지를 불러오지 못했습니다.';
+        preview.replaceWith(empty);
+      };
+      img.src = href;
+      preview.append(img);
+      empty.replaceWith(preview);
+      preview.onclick = () => openMediaPreview('image', images, label);
+
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'btn btn-outline btn-sm';
+      copy.textContent = '전체 URL 복사';
+      copy.setAttribute('aria-label', label + ' 광고 이미지 전체 URL 복사');
+      copy.onclick = () => copyCampaignUrl(href, label + ' 이미지');
+      card.append(copy);
+    }
+
+    if (c.pending_edit && !c.is_deleted) renderEditReview(c);
     const footer = document.getElementById('cdFooter');
     footer.innerHTML = '';
     footer.style.justifyContent = 'center';
@@ -731,6 +953,80 @@
     footer.appendChild(closeBtn);
 
     openOverlay('campaignDetailOverlay');
+    document.getElementById('cdBody').scrollTop = 0;
+  }
+
+  function renderEditReview(c) {
+    const proposed = JSON.parse(c.pending_edit);
+    const section = document.createElement('section');
+    section.className = 'cd-section cd-campaign';
+    section.innerHTML = '<h4>수정 승인 대기</h4><p>승인하면 아래 수정사항만 반영됩니다. 광고 기간과 진행 상태는 유지됩니다.</p>';
+    const labels = {
+      campaign_name:'캠페인명', description:'설명', discount_rate:'할인율(%)',
+      has_image:'이미지 사용', has_html:'HTML 사용', has_youtube:'YouTube 사용',
+      image_url:'이미지 URL', html_url:'HTML URL', youtube_url:'YouTube URL',
+      image_filename:'이미지 파일', html_filename:'HTML 파일', image_width:'이미지 너비', image_height:'이미지 높이',
+      image_sns:'이미지 SNS', html_sns:'HTML SNS', youtube_sns:'YouTube SNS', collect_items:'수집 항목',
+      __languages:'지원 언어', __localizedText:'언어별 문구', __localizedAssets:'언어별 광고물', __successMessage:'완료 문구',
+      required:'필수', placeholder:'입력 안내', default:'기본값'
+    };
+    function values(row) {
+      const result = {};
+      function add(key, value) {
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+          for (const [k,v] of Object.entries(value)) add(key + (key ? ' / ' : '') + (Object.hasOwn(labels,k) ? labels[k] : k), v);
+        } else result[key] = Array.isArray(value) ? value.join(', ') : String(value ?? '');
+      }
+      for (const key of Object.keys(proposed)) {
+        if (key === 'collect_item_options') {
+          const options = row[key];
+          add('신청 양식', typeof options === 'string' ? JSON.parse(options || '{}') : options);
+        } else if (labels[key]) add(labels[key], row[key]);
+      }
+      return result;
+    }
+    const before = values(c), after = values(proposed);
+    const table = document.createElement('table');
+    table.style.cssText = 'width:100%;table-layout:fixed;overflow-wrap:anywhere;margin:12px 0';
+    table.innerHTML = '<thead><tr><th>항목</th><th>현재</th><th>수정안</th></tr></thead><tbody></tbody>';
+    for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+      if ((before[key] || '') === (after[key] || '')) continue;
+      const tr = table.tBodies[0].insertRow();
+      for (const value of [key, before[key], after[key]]) {
+        const cell = tr.insertCell();
+        cell.style.cssText = 'padding:8px;white-space:pre-wrap;vertical-align:top;border-bottom:1px solid #ddd';
+        cell.textContent = value || '—';
+      }
+    }
+    if (table.tBodies[0].rows.length) section.append(table);
+    else section.append('표시할 변경 항목이 없습니다. ');
+    for (const [type, label] of [['image','이미지'],['html','HTML'],['youtube','YouTube']]) {
+      const { assets } = campaignMedia(proposed, type);
+      if (assets.some(a => a.href)) section.append(campaignButton('수정안 ' + label, () => openMediaPreview(type, assets)));
+    }
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:8px;margin-top:14px';
+    for (const [decision,label] of [['approve','승인'],['reject','반려']]) {
+      const button = campaignButton('수정 ' + label, async () => {
+        if (!await MxAlert.confirm('수정 요청을 ' + label + '하시겠습니까?', {confirmText:label})) return;
+        try {
+          const res = await fetch('/api/admin/campaigns/' + encodeURIComponent(c.id) + '/edit-review', {
+            method:'PUT', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ decision, version:c.edit_version })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) return MxAlert.error(data.error || '처리할 수 없습니다.');
+          closeOverlay('campaignDetailOverlay');
+          campaignGrid.load();
+          window.dispatchEvent(new Event('campaign-reviewed'));
+          MxAlert.toast('수정 요청을 ' + label + '했습니다.', 'success');
+        } catch { MxAlert.error('수정 요청 처리 중 오류가 발생했습니다.'); }
+      });
+      button.className = decision === 'approve' ? 'btn btn-primary' : 'btn btn-outline';
+      actions.append(button);
+    }
+    section.append(actions);
+    document.getElementById('cdBody').prepend(section);
   }
 
   async function confirmApprove(campaignId) {
@@ -787,33 +1083,69 @@
   });
 
   function extractYouTubeId(url) {
-    const patterns = [
-      /[?&]v=([^&#]+)/,
-      /youtu\.be\/([^?#]+)/,
-      /youtube\.com\/embed\/([^?#]+)/,
-      /youtube\.com\/shorts\/([^?#]+)/,
-    ];
-    for (const p of patterns) {
-      const m = url.match(p);
-      if (m) return m[1];
+    const host = url.hostname.replace(/^(www|m|music)\./, '');
+    const [, path, id] = url.pathname.split('/');
+    let videoId;
+    if (host === 'youtu.be') videoId = path;
+    if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      videoId = ['embed', 'shorts', 'live'].includes(path) ? id : url.searchParams.get('v');
     }
-    return null;
+    return /^[a-zA-Z0-9_-]{11}$/.test(videoId || '') ? videoId : null;
   }
 
-  function openMediaPreview(type, url, w, h) {
-    const titles = { image: '이미지 미리보기', html: 'HTML 미리보기', youtube: 'YouTube 미리보기' };
-    document.getElementById('mpTitle').textContent = titles[type] || '미리보기';
-    let html = '';
-    if (type === 'image') {
-      const dim = (w && h) ? `<p style="margin:8px 0 0;font-size:12px;color:var(--gray-400)">${w} × ${h}px</p>` : '';
-      html = `<img src="${url}" style="max-width:100%;max-height:72vh;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.15)">${dim}`;
-    } else if (type === 'html') {
-      html = `<iframe src="${url}" style="width:100%;height:68vh;border:1px solid var(--gray-200);border-radius:8px"></iframe>`;
-    } else if (type === 'youtube') {
-      const vid = extractYouTubeId(url);
-      html = `<div style="position:relative;padding-top:56.25%"><iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&rel=0" style="position:absolute;inset:0;width:100%;height:100%;border:none;border-radius:8px" allowfullscreen allow="autoplay;encrypted-media;picture-in-picture"></iframe></div>`;
+  function openMediaPreview(type, assets, initialLabel) {
+    const languages = document.getElementById('mpLanguages');
+    const body = document.getElementById('mpBody');
+    const copy = document.getElementById('mpCopy');
+    languages.replaceChildren();
+    function select(asset, button) {
+      const { label, href } = asset;
+      for (const item of languages.children) {
+        item.setAttribute('aria-pressed', String(item === button));
+        item.classList.toggle('btn-primary', item === button);
+        item.classList.toggle('btn-outline', item !== button);
+      }
+      const title = label + ' 광고 ' + mediaLabels[type];
+      document.getElementById('mpTitle').textContent = title + ' 미리보기';
+      if (type === 'image') {
+        const img = new Image();
+        const dimensions = document.createElement('small');
+        img.alt = label + ' 광고 이미지';
+        img.style.cssText = 'display:block;margin:0 auto 8px;max-width:100%;max-height:54dvh;border-radius:8px';
+        img.onload = () => { dimensions.textContent = img.naturalWidth + ' × ' + img.naturalHeight + 'px'; };
+        img.onerror = () => { img.replaceWith('이미지를 불러오지 못했습니다.'); };
+        body.replaceChildren(img, dimensions);
+        img.src = href;
+      } else {
+        const frame = document.createElement('iframe');
+        frame.title = title;
+        frame.style.cssText = 'display:block;width:100%;border:0;border-radius:8px';
+        if (type === 'youtube') {
+          frame.style.aspectRatio = '16 / 9';
+          frame.allowFullscreen = true;
+          frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+          frame.src = 'https://www.youtube.com/embed/' + asset.videoId + '?autoplay=1&rel=0';
+        } else {
+          frame.style.height = '56dvh';
+          frame.setAttribute('sandbox', 'allow-scripts');
+          frame.src = href;
+        }
+        body.replaceChildren(frame);
+      }
+      body.scrollTop = 0;
+      copy.hidden = false;
+      copy.onclick = () => copyCampaignUrl(href, title);
     }
-    document.getElementById('mpBody').innerHTML = html;
+    for (const asset of assets) {
+      const suffix = asset.href ? ' 미리보기' : asset.url ? ' · 주소 오류' : ' · 미등록';
+      const button = campaignButton(asset.label + suffix, () => select(asset, button));
+      button.disabled = !asset.href;
+      languages.append(button);
+    }
+    const selected = assets.findIndex(asset => asset.href && asset.label === initialLabel);
+    const first = selected >= 0 ? selected : assets.findIndex(asset => asset.href);
+    if (first < 0) return MxAlert.error('미리보기 가능한 광고물이 없습니다.');
+    select(assets[first], languages.children[first]);
     openOverlay('mediaPreviewOverlay');
   }
 

@@ -1,26 +1,9 @@
-import nodemailer from 'nodemailer';
+import { systemSender, systemTransport } from './system-mail';
 import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 import pool from '../config/database';
 dotenv.config();
-
-const smtpHost = process.env.SMTP_HOST || 'smtp.worksmobile.com';
-const smtpPort = parseInt(process.env.SMTP_PORT || '465');
-const smtpUser = process.env.SMTP_USER || 'kimch@monorama.kr';
-const smtpPass = process.env.SMTP_PASS || 'RPquTg9sqdEy';
-const smtpFrom = process.env.SMTP_FROM || 'kimch@monorama.kr';
-const smtpFromName = process.env.SMTP_FROM_NAME || '(주)모노라마';
-
-const transporter = nodemailer.createTransport({
-  host:   smtpHost,
-  port:   smtpPort,
-  secure: smtpPort === 465, // Use SSL/TLS for 465
-  auth: {
-    user: smtpUser,
-    pass: smtpPass,
-  },
-});
 
 const templatesPath = path.join(process.cwd(), 'email-templates.json');
 let templates: Record<string, { subject: string; body: string }> = {};
@@ -39,6 +22,26 @@ function replacePlaceholders(text: string, vars: Record<string, string>): string
   return text.replace(/\{\{(\w+)\}\}/g, (_, key) => vars[key] ?? `{{${key}}}`);
 }
 
+// Apply after variable substitution, leaving markup, link targets and addresses intact.
+function brandText(text: string): string {
+  return text.replace(/https?:\/\/[^\s<>]+|[^\s<>@]{1,64}@[^\s<>@]+|(?:\(주\)\s*|㈜\s*)?모노라마(?:\s*광고(?: 관리 시스템)?)?|광고(?:주|료|비|가|를)?/g, word => {
+    if (word.includes('@') || word.includes('://')) return word;
+    switch (word) {
+      case '광고주': return 'KmediCore 대행사';
+      case '광고료':
+      case '광고비': return 'KmediCore 이용료';
+      case '광고가': return 'KmediCore 캠페인이';
+      case '광고를': return 'KmediCore 캠페인을';
+      default: return 'KmediCore';
+    }
+  });
+}
+
+function brandHtml(html: string): string {
+  return html.replace(/<!--[\s\S]*?-->|<style\b[^>]*>[\s\S]*?<\/style>|<\/?[a-z](?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+/gi,
+    part => part.startsWith('<') ? part : brandText(part));
+}
+
 export async function sendEmail(params: {
   templateKey:    string;
   to:             string;
@@ -52,16 +55,16 @@ export async function sendEmail(params: {
   const tpl = templates[params.templateKey];
   if (!tpl && (!params.subject || !params.html)) throw new Error(`이메일 템플릿을 찾을 수 없습니다: ${params.templateKey}`);
 
-  const subject = replacePlaceholders(params.subject || tpl.subject, params.vars);
-  const html    = replacePlaceholders(params.html || tpl.body, params.vars);
+  const subject = brandText(replacePlaceholders(params.subject || tpl.subject, params.vars));
+  const html = brandHtml(replacePlaceholders(params.html || tpl.body, params.vars));
 
   let status: 'sent' | 'failed' = 'sent';
   let errorMsg = '';
 
   try {
     console.log(`[Email] Attempting to send email to ${params.to} using template ${params.templateKey}...`);
-    await transporter.sendMail({
-      from:        `"${smtpFromName}" <${smtpFrom}>`,
+    await systemTransport().sendMail({
+      from: systemSender,
       to:          params.to,
       subject,
       html,
@@ -98,13 +101,15 @@ export async function sendRawEmail(params: {
 }): Promise<void> {
   let status: 'sent' | 'failed' = 'sent';
   let errorMsg = '';
+  const subject = brandText(params.subject);
+  const html = brandHtml(params.html);
   try {
     console.log(`[Email] Attempting to send raw email to ${params.to}...`);
-    await transporter.sendMail({
-      from:        `"${smtpFromName}" <${smtpFrom}>`,
+    await systemTransport().sendMail({
+      from: systemSender,
       to:          params.to,
-      subject:     params.subject,
-      html:        params.html,
+      subject,
+      html,
       attachments: params.attachments,
     });
     console.log(`[Email] Raw email sent successfully to ${params.to}`);
@@ -117,7 +122,7 @@ export async function sendRawEmail(params: {
     await pool.execute(
       `INSERT INTO email_logs (template_key, to_email, subject, advertiser_id, status, error_msg, body, sent_by)
        VALUES ('manual', ?, ?, ?, ?, ?, ?, ?)`,
-      [params.to, params.subject, params.advertiserId || null, status, errorMsg || null, params.html, params.sentBy || null]
+      [params.to, subject, params.advertiserId || null, status, errorMsg || null, html, params.sentBy || null]
     );
   } catch (dbErr) {
     console.error('[Email Log DB Error]', dbErr);
@@ -127,7 +132,7 @@ export async function sendRawEmail(params: {
 
 export function getSystemVars(): Record<string, string> {
   return {
-    company_name_mono: process.env.COMPANY_NAME       || '(주)모노라마',
+    company_name_mono: 'KmediCore',
     company_ceo:       process.env.COMPANY_CEO        || '김창호',
     company_biz_no:    process.env.COMPANY_BIZ_NO     || '277-86-00185',
     bank_name:         process.env.COMPANY_BANK_NAME  || '국민은행',

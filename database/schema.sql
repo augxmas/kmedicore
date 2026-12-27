@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS advertisers (
     id              INT AUTO_INCREMENT PRIMARY KEY,
     company_name    VARCHAR(200) NOT NULL COMMENT '회사명',
     business_no     VARCHAR(20)  NOT NULL UNIQUE COMMENT '사업자등록번호',
+    foreign_patient_registration_no VARCHAR(100) COMMENT '외국인환자유치사업자등록번호',
     ceo_name        TEXT         COMMENT '대표자명(암호화)',
     address1        VARCHAR(500) NOT NULL COMMENT '주소1',
     address2        VARCHAR(500) COMMENT '주소2',
@@ -119,6 +120,9 @@ CREATE TABLE IF NOT EXISTS campaigns (
     html_sns        VARCHAR(255)  NOT NULL DEFAULT '' COMMENT 'HTML 광고 노출 SNS',
     youtube_sns     VARCHAR(255)  NOT NULL DEFAULT '' COMMENT 'YouTube 광고 노출 SNS',
     collect_items   TEXT          COMMENT '수집항목 CSV',
+    pending_edit LONGTEXT NULL,
+    edit_version VARCHAR(36) NULL,
+    edit_decision VARCHAR(12) NULL,
     collect_item_options TEXT     COMMENT '수집항목별 폼 옵션 JSON',
     -- 광고 기간
     from_date       DATE          NOT NULL COMMENT '광고 시작일',

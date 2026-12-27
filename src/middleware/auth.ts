@@ -50,8 +50,8 @@ export function requireRole(...roles: string[]) {
 
 // 관리자(병원 광고주)만
 export const requireAdmin = requireRole('advertiser');
-// 일정 생성/수정 권한 (관리자 + 담당자)
-export const requireScheduler = requireRole('advertiser', 'manager');
+// 병원 직원만 일정 변경 가능. 의사의 본인 일정 범위는 일정 라우터에서 확인.
+export const requireScheduler = requireRole('doctor', 'manager');
 // 일정 조회 권한 (관리자 + 담당자 + 의사)
 export const requireScheduleViewer = requireRole('advertiser', 'manager', 'doctor');
 

@@ -75,21 +75,40 @@ export function translateQueryForSqlite(sql: string, params: any[]): { sql: stri
     return `${col} AS __decrypted_${cleanCol}`;
   });
   
-  // 3. Handle INTERVAL expressions
-  translatedSql = translatedSql.replace(/\bNOW\(\)\s*-\s*INTERVAL\s+(\d+)\s+MINUTE/gi, "datetime('now', 'localtime', '-$1 minutes')");
-  translatedSql = translatedSql.replace(/\bNOW\(\)\s*-\s*INTERVAL\s+(\d+)\s+HOUR/gi, "datetime('now', 'localtime', '-$1 hours')");
-  translatedSql = translatedSql.replace(/\bNOW\(\)\s*-\s*INTERVAL\s+(\d+)\s+DAY/gi, "datetime('now', 'localtime', '-$1 days')");
-  translatedSql = translatedSql.replace(/\bNOW\(\)\s*-\s*INTERVAL\s+(\d+)\s+SECOND/gi, "datetime('now', 'localtime', '-$1 seconds')");
-  translatedSql = translatedSql.replace(/\bNOW\(\)\s*\+\s*INTERVAL\s+(\d+)\s+MINUTE/gi, "datetime('now', 'localtime', '+$1 minutes')");
-  translatedSql = translatedSql.replace(/\bNOW\(\)\s*\+\s*INTERVAL\s+(\d+)\s+HOUR/gi, "datetime('now', 'localtime', '+$1 hours')");
-  translatedSql = translatedSql.replace(/\bNOW\(\)\s*\+\s*INTERVAL\s+(\d+)\s+DAY/gi, "datetime('now', 'localtime', '+$1 days')");
-  translatedSql = translatedSql.replace(/\bNOW\(\)\s*\+\s*INTERVAL\s+(\d+)\s+SECOND/gi, "datetime('now', 'localtime', '+$1 seconds')");
+  translatedSql = translatedSql.replace(/^(\s*)INSERT IGNORE INTO chat_participants\b/i, '$1INSERT OR IGNORE INTO chat_participants');
 
-  // 3. Handle NOW(), current_timestamp(), CURDATE()
-  translatedSql = translatedSql.replace(/\bNOW\(\)/gi, "datetime('now', 'localtime')");
-  translatedSql = translatedSql.replace(/\bcurrent_timestamp\(\)/gi, "datetime('now', 'localtime')");
+  // Translate compound expressions before replacing the inner NOW()/CURDATE().
+  translatedSql = translatedSql.replace(
+    /\bDATE_FORMAT\(\s*(?:NOW|CURDATE)\(\)\s*,\s*'%Y-%m-01'\s*\)(?:\s*([+-])\s*INTERVAL\s+(\d+)\s+MONTH\b)?/gi,
+    (_, sign, months) => sign
+      ? "date('now', 'localtime', 'start of month', '" + sign + months + " months')"
+      : "date('now', 'localtime', 'start of month')"
+  );
+  translatedSql = translatedSql.replace(
+    /\bCURDATE\(\)\s*([+-])\s*INTERVAL\s+(\d+)\s+DAY\b/gi,
+    "date('now', 'localtime', '$1$2 days')"
+  );
+  translatedSql = translatedSql.replace(
+    /\bNOW\(\)\s*([+-])\s*INTERVAL\s+(\d+)\s+(SECOND|MINUTE|HOUR|DAY)\b/gi,
+    "datetime('now', 'localtime', '$1$2 $3s')"
+  );
+  // YEARWEEK(...,1) uses Monday-Sunday weeks. Comparing their ending Sundays
+  // also works across New Year, unlike comparing calendar year + week number.
+  translatedSql = translatedSql.replace(
+    /\bYEARWEEK\(\s*([\w.]+)\s*,\s*1\s*\)\s*=\s*YEARWEEK\(\s*CURDATE\(\)\s*,\s*1\s*\)/gi,
+    "date($1, 'weekday 0') = date('now', 'localtime', 'weekday 0')"
+  );
+  // MySQL uses %i for minutes and %s for seconds. SQLite uses %M and %S.
+  translatedSql = translatedSql.replace(
+    /\bDATE_FORMAT\(\s*([\w.]+|(?:NOW|CURDATE)\(\)|COALESCE\([\w.,\s]+\))\s*,\s*'(%Y-%m(?:-%d(?: %H:%i(?::%s)?)?)?|%H:%i)'\s*\)/gi,
+    (_, column, format) => "strftime('" + format.replace('%i', '%M').replace('%s', '%S') + "', " + column + ")"
+  );
+  translatedSql = translatedSql.replace(/\b(?:NOW|current_timestamp)\(\)/gi, "datetime('now', 'localtime')");
   translatedSql = translatedSql.replace(/\bCURDATE\(\)/gi, "date('now', 'localtime')");
-  
+
+  // SQLite has no SELECT ... FOR UPDATE syntax.
+  translatedSql = translatedSql.replace(/\s+FOR\s+UPDATE\s*$/i, '');
+
   // 4. Handle ON DUPLICATE KEY UPDATE
   translatedSql = translatedSql.replace(
     /ON DUPLICATE KEY UPDATE\s+config_value\s*=\s*VALUES\(config_value\)/gi,
@@ -131,6 +150,7 @@ const SQLITE_DDL = [
     company_name TEXT NOT NULL,
     company_name_en TEXT,
     business_no TEXT NOT NULL UNIQUE,
+    foreign_patient_registration_no TEXT,
     ceo_name TEXT,
     address1 TEXT NOT NULL,
     address2 TEXT,
@@ -194,6 +214,10 @@ const SQLITE_DDL = [
     business_no TEXT NOT NULL UNIQUE,
     biz_cert_path TEXT,
     biz_cert_name TEXT,
+    terms_consent INTEGER NOT NULL DEFAULT 0,
+    privacy_consent INTEGER NOT NULL DEFAULT 0,
+    push_consent INTEGER NOT NULL DEFAULT 0,
+    email_consent INTEGER NOT NULL DEFAULT 0,
     representative_phone TEXT,
     address1 TEXT,
     address2 TEXT,
@@ -235,6 +259,12 @@ const SQLITE_DDL = [
   )`,
 
   // 4. campaigns
+  `CREATE TABLE IF NOT EXISTS campaign_popup_views (
+    token TEXT PRIMARY KEY, campaign_id TEXT NOT NULL,
+    clicked INTEGER NOT NULL DEFAULT 0, visit_id INTEGER,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_popup_campaign ON campaign_popup_views(campaign_id)',
   `CREATE TABLE IF NOT EXISTS campaigns (
     id TEXT PRIMARY KEY,
     advertiser_id INTEGER NOT NULL,
@@ -278,6 +308,28 @@ const SQLITE_DDL = [
     is_deleted INTEGER DEFAULT 0,
     collect_items TEXT,
     collect_item_options TEXT
+  )`,
+
+  `CREATE TABLE IF NOT EXISTS youtube_videos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, advertiser_id INTEGER NOT NULL,
+    video_type TEXT NOT NULL, video_id TEXT NOT NULL, youtube_url TEXT NOT NULL,
+    title TEXT, author_name TEXT, author_url TEXT, thumbnail_url TEXT, embed_html TEXT,
+    width INTEGER, height INTEGER, memo TEXT, view_count INTEGER DEFAULT 0,
+    is_deleted INTEGER DEFAULT 0, deleted_at TEXT, deleted_by TEXT,
+    created_at TEXT DEFAULT (datetime('now','localtime')), updated_at TEXT DEFAULT (datetime('now','localtime'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS surveys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, advertiser_id INTEGER NOT NULL,
+    title TEXT NOT NULL, categories TEXT, image_path TEXT, image_name TEXT,
+    collects_personal_info INTEGER DEFAULT 0, personal_fields TEXT, terms_text TEXT, privacy_text TEXT,
+    questions TEXT, is_draft INTEGER DEFAULT 1, status TEXT DEFAULT 'draft',
+    is_deleted INTEGER DEFAULT 0, deleted_at TEXT, deleted_by TEXT,
+    created_at TEXT DEFAULT (datetime('now','localtime')), updated_at TEXT DEFAULT (datetime('now','localtime'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS survey_submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, survey_id INTEGER NOT NULL, advertiser_id INTEGER NOT NULL,
+    email TEXT, personal_data TEXT, answers TEXT, matched_visit_id INTEGER, ip TEXT, user_agent TEXT,
+    note TEXT, note_updated_at TEXT, note_updated_by TEXT, submitted_at TEXT DEFAULT (datetime('now','localtime'))
   )`,
 
   // 5. email_verifications
@@ -503,7 +555,7 @@ const SQLITE_DDL = [
     title TEXT NOT NULL,
     body TEXT NOT NULL,
     lang TEXT,
-    password_hash TEXT NOT NULL,
+    password_hash TEXT,
     is_private INTEGER DEFAULT 1,
     status TEXT DEFAULT 'new',
     assigned_doctor_id INTEGER,
@@ -516,6 +568,18 @@ const SQLITE_DDL = [
     created_at TEXT DEFAULT (datetime('now', 'localtime')),
     updated_at TEXT DEFAULT (datetime('now', 'localtime'))
   )`,
+
+  `CREATE TABLE IF NOT EXISTS consult_post_attachments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    advertiser_id INTEGER NOT NULL,
+    post_id INTEGER NOT NULL,
+    file_path TEXT NOT NULL,
+    original_name TEXT NOT NULL,
+    mime_type TEXT,
+    size_bytes INTEGER,
+    created_at TEXT DEFAULT (datetime('now', 'localtime'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_consult_post_attachment ON consult_post_attachments(advertiser_id,post_id)`,
 
   // 17. consult_answers
   `CREATE TABLE IF NOT EXISTS consult_answers (
@@ -570,6 +634,7 @@ const SQLITE_DDL = [
     translated_text TEXT,
     translated_lang TEXT,
     attachment_id INTEGER,
+    staff_only INTEGER NOT NULL DEFAULT 0,
     is_training_log INTEGER DEFAULT 1,
     read_by_staff_at TEXT,
     read_by_customer_at TEXT,
@@ -662,40 +727,20 @@ const SQLITE_SEEDS = [
 
 class SqlitePool {
   private db: any;
-  private filename: string;
 
-  constructor(filename: string) {
-    this.filename = filename;
-    this.initDatabase();
-  }
-
-  private initDatabase() {
+  constructor(readonly filename: string, isolated=false) {
     const sqlite3 = require('sqlite3').verbose();
-    const dbDir = path.dirname(this.filename);
+    const dbDir = path.dirname(filename);
     if (!fs.existsSync(dbDir)) {
       fs.mkdirSync(dbDir, { recursive: true });
     }
-    this.db = new sqlite3.Database(this.filename);
-    this.initSchema();
-  }
-
-  private resetDatabase() {
-    console.warn('[SQLite Corrupt Recovery] Re-creating corrupted SQLite database file:', this.filename);
-    try {
-      if (this.db) {
-        this.db.close(() => {});
-      }
-    } catch (_) {}
-
-    try {
-      if (fs.existsSync(this.filename)) fs.unlinkSync(this.filename);
-      if (fs.existsSync(this.filename + '-wal')) fs.unlinkSync(this.filename + '-wal');
-      if (fs.existsSync(this.filename + '-shm')) fs.unlinkSync(this.filename + '-shm');
-    } catch (e) {
-      console.error('[SQLite Corrupt Recovery Error]', e);
+    if (isolated) {
+      this.db = new sqlite3.Database(filename,sqlite3.OPEN_READWRITE);
+      this.db.configure('busyTimeout',10000);
+      return;
     }
-
-    this.initDatabase();
+    this.db = new sqlite3.Database(filename);
+    this.initSchema();
   }
 
   private initSchema() {
@@ -728,19 +773,45 @@ class SqlitePool {
           }
         });
       }
-      const campaignSnsColumns = [
+      this.db.run('ALTER TABLE appointments ADD COLUMN doctor_alert INTEGER NOT NULL DEFAULT 0', (err: any) => {
+        if (err && !String(err.message).includes('duplicate column name')) console.error('[Appointment migration]', err);
+      });
+      for (const field of ['birth_ym', 'referrer_name', 'referrer_email', 'nickname']) {
+        this.db.run(`ALTER TABLE customer_visits ADD COLUMN ${field} TEXT`, (err: any) => {
+          if (err && !String(err.message).includes('duplicate column name')) {
+            console.error('[SQLite Visit Migration Error]', field, err);
+          }
+        });
+      }
+      const campaignColumns = [
+        'pending_edit TEXT',
+        'edit_version TEXT',
+        'edit_decision TEXT',
+        'hospital_id INTEGER',
         "image_sns TEXT NOT NULL DEFAULT ''",
         "html_sns TEXT NOT NULL DEFAULT ''",
         "youtube_sns TEXT NOT NULL DEFAULT ''",
       ];
-      for (const column of campaignSnsColumns) {
+      for (const column of campaignColumns) {
         this.db.run(`ALTER TABLE campaigns ADD COLUMN ${column}`, (err: any) => {
           if (err && !String(err.message).includes('duplicate column name')) {
             console.error('[SQLite Campaign SNS Migration Error]', column, err);
           }
         });
       }
+      for (const table of ['notices','surveys','survey_submissions','doctors','managers']) {
+        this.db.run(`ALTER TABLE ${table} ADD COLUMN hospital_id INTEGER`, (err: any) => {
+          if (err && !String(err.message).includes('duplicate column name')) console.error('[SQLite Hospital Scope]',err);
+        });
+      }
+      for (const column of ["supported_languages TEXT NOT NULL DEFAULT 'ko'", "translations TEXT"]) {
+        this.db.run(`ALTER TABLE surveys ADD COLUMN ${column}`, (err: any) => {
+          if (err && !String(err.message).includes('duplicate column name')) console.error('[SQLite Survey Migration]', err);
+        });
+      }
       const noticeLanguageColumns = [
+        'merged_into INTEGER',
+        'popup_hospital_id INTEGER', 'popup_position TEXT', 'popup_from TEXT', 'popup_to TEXT',
         "supported_languages TEXT NOT NULL DEFAULT 'ko,en'",
         'translations TEXT',
       ];
@@ -757,7 +828,13 @@ class SqlitePool {
         }
       });
       this.db.run('ALTER TABLE hospitals ADD COLUMN company_name_en TEXT', () => {});
+      for (const column of ['terms_consent', 'privacy_consent', 'push_consent', 'email_consent']) {
+        this.db.run(`ALTER TABLE hospitals ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`, (err: any) => {
+          if (err && !String(err.message).includes('duplicate column name')) console.error('[Hospital consent migration]', err);
+        });
+      }
       this.db.run('ALTER TABLE advertisers ADD COLUMN company_name_en TEXT', () => {});
+      this.db.run('ALTER TABLE advertisers ADD COLUMN foreign_patient_registration_no TEXT', () => {});
       this.db.run(`UPDATE hospitals SET hospital_id=CASE WHEN company_name='모즈의원' THEN 'mods' ELSE 'hospital-' || id END WHERE hospital_id IS NULL OR hospital_id=''`);
       this.db.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_hospitals_hospital_id ON hospitals(hospital_id)');
       this.db.run('ALTER TABLE hospital_form_fields ADD COLUMN searchable INTEGER NOT NULL DEFAULT 0', (err: any) => {
@@ -790,12 +867,12 @@ class SqlitePool {
       }
       const defaultAgencyFields: Array<[string, number, number, number, number]> = [
         ['company_name', 1, 1, 1, 1], ['company_name_en', 1, 0, 1, 2], ['ceo_name', 1, 1, 0, 3],
-        ['business_no', 1, 1, 1, 3], ['biz_cert', 1, 0, 0, 4],
-        ['contact_phone', 1, 1, 0, 5], ['address1', 1, 1, 0, 6],
-        ['address2', 1, 0, 0, 7], ['postal_code', 1, 1, 0, 8],
-        ['contact_name', 1, 1, 0, 9], ['contact_mobile', 1, 1, 0, 10],
-        ['contact_email', 1, 1, 1, 11], ['bank_name', 1, 0, 1, 12],
-        ['bank_account', 1, 0, 1, 13],
+        ['business_no', 1, 1, 1, 3], ['foreign_patient_registration_no', 1, 0, 1, 4], ['biz_cert', 1, 0, 0, 5],
+        ['contact_phone', 1, 1, 0, 6], ['address1', 1, 1, 0, 7],
+        ['address2', 1, 0, 0, 8], ['postal_code', 1, 1, 0, 9],
+        ['contact_name', 1, 1, 0, 10], ['contact_mobile', 1, 1, 0, 11],
+        ['contact_email', 1, 1, 1, 12], ['bank_name', 1, 0, 1, 13],
+        ['bank_account', 1, 0, 1, 14],
       ];
       for (const field of defaultAgencyFields) {
         this.db.run(
@@ -819,26 +896,18 @@ class SqlitePool {
     return this.query<T>(sql, params);
   }
 
-  async query<T = any>(sql: string, params: any[] = [], retryCount = 0): Promise<[T, any]> {
+  async query<T = any>(sql: string, params: any[] = []): Promise<[T, any]> {
     const { sql: translatedSql, params: translatedParams } = translateQueryForSqlite(sql, params);
     
     return new Promise((resolve, reject) => {
-      const isSelect = /^\s*(select|show|pragma)/i.test(translatedSql);
+      const returnsRows = /^\s*(select|show|pragma)\b/i.test(translatedSql)
+        || /^\s*(insert|update|delete)\b[\s\S]*\bRETURNING\s+\w+\s*;?\s*$/i.test(translatedSql);
       
-      const handleErr = (err: any) => {
-        if (err && (err.code === 'SQLITE_CORRUPT' || String(err).includes('SQLITE_CORRUPT')) && retryCount < 1) {
-          console.error('[SQLite CORRUPT Detected] Resetting database file and retrying query...', err);
-          this.resetDatabase();
-          return this.query<T>(sql, params, retryCount + 1).then(resolve).catch(reject);
-        }
-        return reject(err);
-      };
-
-      if (isSelect) {
+      if (returnsRows) {
         this.db.all(translatedSql, translatedParams, (err: any, rows: any[]) => {
           if (err) {
-            console.error('[SQLite SELECT Error]', { sql: translatedSql, params: translatedParams, err });
-            return handleErr(err);
+            console.error('[SQLite SELECT Error]', { sql: translatedSql, code: err.code, message: err.message });
+            return reject(err);
           }
           const decrypted = decryptRows(rows);
           resolve([decrypted as unknown as T, null]);
@@ -846,8 +915,8 @@ class SqlitePool {
       } else {
         this.db.run(translatedSql, translatedParams, function(this: any, err: any) {
           if (err) {
-            console.error('[SQLite RUN Error]', { sql: translatedSql, params: translatedParams, err });
-            return handleErr(err);
+            console.error('[SQLite RUN Error]', { sql: translatedSql, code: err.code, message: err.message });
+            return reject(err);
           }
           const result = {
             insertId: this.lastID,
@@ -966,8 +1035,20 @@ class DelegatingPool implements Pool {
 }
 
 let initialPool: Pool;
+const driver = process.env.DB_DRIVER?.trim().toLowerCase() || 'auto';
+if (!['auto', 'mysql', 'sqlite'].includes(driver)) {
+  throw new Error('DB_DRIVER must be mysql, sqlite or auto.');
+}
+if (driver === 'mysql' && (!process.env.DB_HOST || !process.env.DB_PASSWORD)) {
+  throw new Error('DB_DRIVER=mysql requires DB_HOST and DB_PASSWORD.');
+}
 
-if (process.env.DB_HOST && process.env.DB_PASSWORD) {
+if (driver === 'sqlite') {
+  isSqlite = true;
+  const filename = path.join(process.cwd(), 'database', 'advertise.sqlite');
+  console.log('[DB] SQLite:', filename);
+  initialPool = new SqlitePool(filename);
+} else if (process.env.DB_HOST && process.env.DB_PASSWORD) {
   try {
     const rawPool = mysql.createPool({
       host:               process.env.DB_HOST,
@@ -984,6 +1065,7 @@ if (process.env.DB_HOST && process.env.DB_PASSWORD) {
     console.log('[AI Studio] Initializing MySQL connection pool...');
     initialPool = new MySqlPoolWrapper(rawPool);
   } catch (err) {
+    if (driver === 'mysql') throw err;
     console.warn('[AI Studio] Failed to init MySQL connection pool. Falling back to SQLite.', err);
     isSqlite = true;
     initialPool = new SqlitePool(path.join(process.cwd(), 'database', 'advertise.sqlite'));
@@ -996,8 +1078,135 @@ if (process.env.DB_HOST && process.env.DB_PASSWORD) {
 
 const pool = new DelegatingPool(initialPool);
 
+export type TransactionDB = Pick<Connection,'execute'>;
+export async function inTransaction<T>(work:(db:TransactionDB)=>Promise<T>):Promise<T> {
+  if (pool.activePool instanceof SqlitePool) {
+    const db=new SqlitePool(pool.activePool.filename,true);
+    try {
+      await db.execute('PRAGMA foreign_keys=ON');
+      await db.execute('BEGIN IMMEDIATE');
+      try {
+        const result=await work(db);
+        await db.execute('COMMIT');
+        return result;
+      } catch(error) { await db.execute('ROLLBACK'); throw error; }
+    } finally { await db.end(); }
+  }
+  const db=await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const result=await work(db);
+    await db.commit();
+    return result;
+  } catch(error) { await db.rollback(); throw error; }
+  finally { db.release(); }
+}
+
+// Use an isolated connection so unrelated SQLite requests cannot join the transaction.
+export async function executeWrites(writes: {sql:string; params:any[]}[]) {
+  if (writes.length === 1) {
+    await pool.execute(writes[0].sql, writes[0].params);
+    return;
+  }
+  if (pool.activePool instanceof SqlitePool) {
+    const sqlite: typeof import('sqlite3') = require('sqlite3');
+    const filename = pool.activePool.filename;
+    const db = await new Promise<import('sqlite3').Database>((resolve,reject)=>{
+      const connection = new sqlite.Database(filename, sqlite.OPEN_READWRITE,
+        error => error ? reject(error) : resolve(connection));
+    });
+    const run = (sql:string, params:any[] = []) => new Promise<void>((resolve,reject)=>{
+      db.run(sql,params,error=>error ? reject(error) : resolve());
+    });
+    try {
+      db.configure('busyTimeout',10000);
+      await run('PRAGMA foreign_keys=ON');
+      await run('BEGIN IMMEDIATE');
+      try {
+        for (const write of writes) {
+          const {sql,params} = translateQueryForSqlite(write.sql,write.params);
+          await run(sql,params);
+        }
+        await run('COMMIT');
+      } catch (error) {
+        await run('ROLLBACK');
+        throw error;
+      }
+    } finally { db.close(); }
+    return;
+  }
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    for (const write of writes) await connection.execute(write.sql,write.params);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally { connection.release(); }
+}
+
+// Old SQLite installations keyed credentials by email alone. Keep the old tables
+// as a backup while installing the same schema used for new databases.
+async function upgradeConsultTables() {
+  const postFields = `id, advertiser_id, author_email, hospital_patient_id, visit_id, customer_id,
+    title, body, lang, password_hash, is_private, status, assigned_doctor_id, handling_manager_id,
+    answered_at, conversation_id, is_deleted, deleted_at, deleted_by, created_at, updated_at`;
+  const upgrades = [
+    {
+      table: 'chat_attachments',
+      legacy: (cols: any[]) => cols.some(c => c.name === 'file_name') && !cols.some(c => c.name === 'original_name'),
+      copy: `INSERT INTO chat_attachments (id,advertiser_id,conversation_id,uploader_type,uploader_id,file_path,original_name,mime_type,size_bytes,created_at)
+             SELECT a.id,c.advertiser_id,a.conversation_id,a.sender_type,a.sender_id,a.file_path,a.file_name,a.mime_type,a.file_size,a.created_at
+             FROM chat_attachments_legacy a LEFT JOIN chat_conversations c ON c.id=a.conversation_id`,
+    },
+    {
+      table: 'consult_credentials',
+      legacy: (cols: any[]) => !cols.some(c => c.name === 'code_hash'),
+      copy: `INSERT INTO consult_credentials (advertiser_id,email,code_hash,created_at)
+             SELECT advertiser_id,email,password_hash,created_at FROM consult_credentials_legacy`,
+    },
+    {
+      table: 'consult_posts',
+      legacy: (cols: any[]) => cols.some(c => c.name === 'password_hash' && c.notnull),
+      copy: `INSERT INTO consult_posts (${postFields}) SELECT ${postFields} FROM consult_posts_legacy`,
+    },
+    {
+      table: 'chat_tokens',
+      legacy: (cols: any[]) => !cols.some(c => c.name === 'customer_email'),
+      copy: `INSERT INTO chat_tokens (token,advertiser_id,conversation_id,customer_email,expires_at,created_at)
+             SELECT t.token,c.advertiser_id,t.conversation_id,c.customer_email,t.expires_at,t.created_at
+             FROM chat_tokens_legacy t JOIN chat_conversations c ON c.id=t.conversation_id
+             WHERE t.participant_type='customer' AND c.customer_email IS NOT NULL`,
+    },
+  ];
+  await pool.query('BEGIN IMMEDIATE');
+  try {
+    const [messageCols] = await pool.query<any[]>('PRAGMA table_info(chat_messages)');
+    if (!messageCols.some(c => c.name === 'staff_only')) {
+      await pool.query('ALTER TABLE chat_messages ADD COLUMN staff_only INTEGER NOT NULL DEFAULT 0');
+    }
+    for (const { table, legacy, copy } of upgrades) {
+      const [cols] = await pool.query<any[]>(`PRAGMA table_info(${table})`);
+      if (!legacy(cols)) continue;
+      const ddl = SQLITE_DDL.find(sql => sql.startsWith('CREATE TABLE IF NOT EXISTS ' + table + ' ('));
+      if (!ddl) throw new Error('Missing SQLite schema: ' + table);
+      await pool.query(`ALTER TABLE ${table} RENAME TO ${table}_legacy`);
+      await pool.query(ddl);
+      await pool.query(copy);
+    }
+    await pool.query('COMMIT');
+  } catch (error) {
+    await pool.query('ROLLBACK');
+    throw error;
+  }
+}
+
 export async function checkDatabaseConnection(): Promise<boolean> {
-  if (isSqlite) return false;
+  if (isSqlite) {
+    await upgradeConsultTables();
+    return false;
+  }
   try {
     console.log('[AI Studio] Verifying MySQL connection pool...');
     // Try executing a query with a strict 2-second timeout
@@ -1009,9 +1218,11 @@ export async function checkDatabaseConnection(): Promise<boolean> {
     console.log('[AI Studio] MySQL connection verification succeeded.');
     return true;
   } catch (err) {
+    if (driver === 'mysql') throw err;
     console.warn('[AI Studio] MySQL connection verification failed. Switching pool to SQLite fallback.', err);
     isSqlite = true;
     pool.activePool = new SqlitePool(path.join(process.cwd(), 'database', 'advertise.sqlite'));
+    await upgradeConsultTables();
     return false;
   }
 }

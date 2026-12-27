@@ -385,6 +385,8 @@
       const valid = controls.every((el) => validateField(el, true));
       if (!valid) return;
       const payload = Object.fromEntries(new FormData(form).entries());
+      const popupToken = new URLSearchParams(location.search).get('popup');
+      if (popupToken) payload.popup_token = popupToken;
       ['birth_ymd', 'birth_ym', 'mobile', 'phone', 'postal_code'].forEach((key) => {
         if (payload[key] != null) payload[key] = digitsOnly(payload[key]);
       });

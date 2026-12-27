@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
-import pool from '../config/database';
-import { requireScheduleViewer, requireAdmin } from '../middleware/auth';
+import { hospitalId, requireHospital } from '../middleware/hospital';
+import pool, {getIsSqlite} from '../config/database';
+import { requireScheduleViewer, requireRole } from '../middleware/auth';
 import { getActor } from '../utils/actor';
 import { getHolidayMap } from '../utils/holidays';
 
@@ -12,14 +13,14 @@ function advId(req: Request): number {
 
 // 기간 내 유효 공휴일/휴무 맵
 // GET /api/holidays?from=YYYY-MM-DD&to=YYYY-MM-DD
-router.get('/', requireScheduleViewer, async (req: Request, res: Response) => {
+router.get('/', requireScheduleViewer, requireHospital, async (req: Request, res: Response) => {
   const from = String(req.query.from || '').slice(0, 10);
   const to   = String(req.query.to   || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) {
     return res.status(400).json({ error: 'from/to 날짜가 올바르지 않습니다.' });
   }
   try {
-    const map = await getHolidayMap(advId(req), from, to);
+    const map = await getHolidayMap(advId(req),from,to,hospitalId(req));
     res.json({ ok: true, holidays: map });
   } catch (e) {
     console.error(e);
@@ -27,9 +28,9 @@ router.get('/', requireScheduleViewer, async (req: Request, res: Response) => {
   }
 });
 
-// 관리자 오버라이드 추가/변경 (관리자만)
+// 병원 담당자 오버라이드 추가/변경 (병원 담당자만)
 // POST /api/holidays/override  { date, day_type:'working'|'closed', name?, force? }
-router.post('/override', requireAdmin, async (req: Request, res: Response) => {
+router.post('/override', requireRole('manager'), requireHospital, async (req: Request, res: Response) => {
   const adv = advId(req);
   const date = String(req.body.date || '').slice(0, 10);
   const dayType = req.body.day_type === 'working' ? 'working' : req.body.day_type === 'closed' ? 'closed' : null;
@@ -43,8 +44,9 @@ router.post('/override', requireAdmin, async (req: Request, res: Response) => {
   if (dayType === 'closed' && !force) {
     const [cnt] = await pool.execute<any[]>(
       `SELECT COUNT(*) AS n FROM appointments
-        WHERE advertiser_id = ? AND is_deleted = 0 AND DATE(start_at) = ?`,
-      [adv, date]
+        WHERE advertiser_id = ? AND is_deleted = 0 AND DATE(start_at) = ?
+          AND doctor_id IN (SELECT id FROM doctors WHERE hospital_id=? AND advertiser_id=?)`,
+      [adv,date,hospitalId(req),adv]
     );
     if (cnt[0].n > 0) {
       return res.status(409).json({
@@ -56,11 +58,13 @@ router.post('/override', requireAdmin, async (req: Request, res: Response) => {
   }
 
   try {
+    const upsert = getIsSqlite()
+      ? 'ON CONFLICT(hospital_id,advertiser_id,holiday_date) DO UPDATE SET day_type=excluded.day_type,name=excluded.name,created_by=excluded.created_by'
+      : 'ON DUPLICATE KEY UPDATE day_type=VALUES(day_type),name=VALUES(name),created_by=VALUES(created_by)';
     await pool.execute(
-      `INSERT INTO holidays (advertiser_id, holiday_date, name, day_type, is_system, created_by)
-       VALUES (?, ?, ?, ?, 0, ?)
-       ON DUPLICATE KEY UPDATE day_type = VALUES(day_type), name = VALUES(name), created_by = VALUES(created_by)`,
-      [adv, date, name, dayType, getActor(req)]
+      `INSERT INTO hospital_calendar_days (hospital_id,advertiser_id,holiday_date,name,day_type,created_by)
+       VALUES (?,?,?,?,?,?) ${upsert}`,
+      [hospitalId(req),adv,date,name,dayType,getActor(req)]
     );
     res.json({ ok: true });
   } catch (e) {
@@ -69,15 +73,15 @@ router.post('/override', requireAdmin, async (req: Request, res: Response) => {
   }
 });
 
-// 관리자 오버라이드 제거 (시드/평일 기본값으로 복귀)
+// 병원 담당자 오버라이드 제거 (시드/평일 기본값으로 복귀)
 // DELETE /api/holidays/override/:date
-router.delete('/override/:date', requireAdmin, async (req: Request, res: Response) => {
+router.delete('/override/:date', requireRole('manager'), requireHospital, async (req: Request, res: Response) => {
   const adv = advId(req);
   const date = String(req.params.date || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: '날짜가 올바르지 않습니다.' });
   await pool.execute(
-    `DELETE FROM holidays WHERE advertiser_id = ? AND holiday_date = ? AND is_system = 0`,
-    [adv, date]
+    `DELETE FROM hospital_calendar_days WHERE hospital_id=? AND advertiser_id=? AND holiday_date=?`,
+    [hospitalId(req),adv,date]
   );
   res.json({ ok: true });
 });

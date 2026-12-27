@@ -10,7 +10,9 @@ dotenv.config();
 
 import pool, { getIsSqlite, checkDatabaseConnection } from './config/database';
 import authRouter     from './routes/auth';
+import patientRouter from './routes/patients';
 import campaignRouter from './routes/campaign';
+import inquiryRouter from './routes/inquiry';
 import adminRouter    from './routes/admin';
 import staffRouter    from './routes/staff';
 import recruiterRouter from './routes/recruiter';
@@ -26,6 +28,11 @@ import consultRouter   from './routes/consult';
 import consultPublicRouter from './routes/consult-public';
 import resourceLibraryRouter from './routes/resource-library';
 import { initChat } from './realtime/chat';
+import { checkSupervisorSession } from './services/supervisor-otp';
+import { ensureHospitalCalendar } from './utils/holidays';
+import { ensureConsultScope } from './middleware/consult-hospital';
+import { migrateHospitalRecords } from './middleware/hospital';
+import { requireSupervisor } from './middleware/auth';
 
 const app  = express();
 const PORT = parseInt(process.env.PORT || '3000');
@@ -49,6 +56,13 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Protect both the page routes and direct .html requests before express.static.
+app.use('/supervisor', checkSupervisorSession, (req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  if (req.path === '/' || req.path === '/index.html') return next();
+  return requireSupervisor(req, res, next);
+});
+
 // Static files
 app.use(express.static(path.join(__dirname, '..', 'public')));
 // uploads/active만 서빙 (backup은 서빙 안 함)
@@ -59,7 +73,9 @@ app.use('/uploads/active', express.static(path.join(__dirname, '..', 'uploads', 
 app.get('/api/auth/config', (_req, res) => {
   res.json({ sessionTimeoutSec: SESSION_TIMEOUT_SEC });
 });
+app.post('/api/auth/heartbeat', checkSupervisorSession);
 app.use('/api/auth',      authRouter);
+app.use('/api/patients', patientRouter);
 app.use('/api/campaigns', campaignRouter);
 app.use('/api/admin',     adminRouter);
 app.use('/api/staff',     staffRouter);
@@ -68,6 +84,7 @@ app.use('/api/notices',   noticeRouter);
 app.use('/api/email',     emailRouter);
 app.use('/api/videos',    videoRouter);
 app.use('/api/surveys',   surveyRouter);
+app.use('/api/public/inquiries', inquiryRouter);
 app.use('/api/public/surveys', surveyPublicRouter);
 app.use('/api/schedule',  scheduleRouter);
 app.use('/api/holidays',  holidaysRouter);
@@ -77,14 +94,14 @@ app.use('/api/public/consult', consultPublicRouter);
 app.use('/api/resources', resourceLibraryRouter);
 
 // ── Page Routes ───────────────────────────────────────────
-// 병원 CRM 시스템: /admin/*
-app.get('/admin', (_req, res) => {
+// 대행사 관리자와 병원 직원은 로그인 경로를 구분하고 CRM 화면을 공유합니다.
+app.get(['/admin', '/hospital'], (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'admin.html'));
 });
 app.get('/admin/register', (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'register.html'));
 });
-app.get('/admin/dashboard', (_req, res) => {
+app.get(['/admin/dashboard', '/hospital/dashboard'], (_req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.sendFile(path.join(__dirname, '..', 'public', 'dashboard.html'));
 });
@@ -110,7 +127,10 @@ app.get('/supervisor/agencies', (_req, res) => {
 app.get('/supervisor/agency-form-builder', (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'supervisor', 'agency-form-builder.html'));
 });
-app.get('/hospital-register', (_req, res) => {
+app.get('/hospital-register', (req, res) => {
+  res.redirect(301, '/hospital/register' + req.url.slice(req.path.length));
+});
+app.get('/hospital/register', (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'hospital-register.html'));
 });
 app.get('/agency-register', (_req, res) => {
@@ -120,8 +140,31 @@ app.get('/agency-hospital-request/:token', (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'agency-hospital-request.html'));
 });
 
-// 공개 문진 폼 — /s/:id
-app.get('/s/:id', (_req, res) => {
+// Resolve old bookmarks using stored ownership only. Reject mismatched serials before rendering.
+function hospitalPage(table: 'surveys'|'notices') {
+  return async (req: express.Request,res: express.Response,next: express.NextFunction) => {
+    res.set('Cache-Control','no-store');
+    if (table === 'notices' && req.query.preview === '1') return next();
+    if (!/^\d+$/.test(req.params.id)) return res.sendStatus(404);
+    try {
+      const [rows] = await pool.execute<any[]>(
+        `SELECT h.serial_no FROM ${table} t JOIN hospitals h ON h.id=t.hospital_id
+          JOIN hospital_agency_requests r ON r.hospital_id=h.id AND r.advertiser_id=t.advertiser_id
+          JOIN advertisers a ON a.id=t.advertiser_id
+          WHERE t.id=? AND t.is_deleted=0 AND h.status='approved' AND a.status='approved'
+            AND r.status='approved' ${table==='surveys' ? "AND t.status='active'" : ''}`,[req.params.id]);
+      const serial = rows[0]?.serial_no;
+      if (!serial || (req.params.serial && req.params.serial !== serial)) return res.sendStatus(404);
+      if (!req.params.serial) {
+        const prefix = table==='surveys' ? '/s/' : '/notice/';
+        const lang = typeof req.query.lang==='string' ? '?lang='+encodeURIComponent(req.query.lang) : '';
+        return res.redirect(prefix+encodeURIComponent(serial)+'/'+req.params.id+lang);
+      }
+      next();
+    } catch (err) { next(err); }
+  };
+}
+app.get(['/s/:serial/:id','/s/:id'], hospitalPage('surveys'), (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'survey.html'));
 });
 
@@ -136,7 +179,7 @@ app.get('/campaign-image/:id', (_req, res) => {
 });
 
 // 외부 공지사항 팝업 — /notice/:id
-app.get('/notice/:id', (_req, res) => {
+app.get(['/notice/:serial/:id','/notice/:id'], hospitalPage('notices'), (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, '..', 'public', 'notice.html'));
 });
@@ -151,7 +194,12 @@ app.get('/my-schedule', (_req, res) => {
 });
 
 // 온라인 1:1 상담 (공개) — /consult, 채팅 — /consult-chat
-app.get('/consult', (_req, res) => {
+app.get('/consult', (req, res) => {
+  if (req.query.h==='3') {
+    const url=new URL(req.originalUrl,'https://kmedicore.kr');
+    url.searchParams.set('h','20260725_0001');
+    return res.redirect('/consult'+url.search);
+  }
   res.sendFile(path.join(__dirname, '..', 'public', 'consult.html'));
 });
 app.get('/consult-chat', (_req, res) => {
@@ -202,6 +250,27 @@ async function bootstrap() {
   // Verify database connection at startup
   await checkDatabaseConnection();
   if (!getIsSqlite()) {
+    for (const table of ['notices','surveys','survey_submissions','doctors','managers'])
+      await ensureMysqlColumn(table,'hospital_id','BIGINT NULL');
+    await ensureMysqlColumn('surveys', 'supported_languages', "VARCHAR(64) NOT NULL DEFAULT 'ko'");
+    await ensureMysqlColumn('surveys', 'translations', 'LONGTEXT NULL');
+    await ensureMysqlColumn('notices', 'merged_into', 'INT NULL');
+    await ensureMysqlColumn('notices', 'popup_hospital_id', 'INT NULL');
+    await ensureMysqlColumn('notices', 'popup_position', 'VARCHAR(12) NULL');
+    for (const field of ['popup_from','popup_to']) await ensureMysqlColumn('notices', field, 'DATE NULL');
+    await ensureMysqlColumn('campaigns', 'pending_edit', 'LONGTEXT NULL');
+    await ensureMysqlColumn('campaigns', 'edit_decision', 'VARCHAR(12) NULL');
+    await ensureMysqlColumn('campaigns', 'edit_version', 'VARCHAR(36) NULL');
+    await ensureMysqlColumn('campaigns', 'hospital_id', 'INT NULL');
+    await ensureMysqlColumn('campaigns', 'is_deleted', 'TINYINT NOT NULL DEFAULT 0');
+    for (const field of ['birth_ym', 'referrer_name', 'referrer_email', 'nickname']) {
+      await ensureMysqlColumn('customer_visits', field, 'VARCHAR(500) NULL');
+    }
+    await pool.execute(`CREATE TABLE IF NOT EXISTS campaign_popup_views (
+      token VARCHAR(36) PRIMARY KEY, campaign_id VARCHAR(12) NOT NULL,
+      clicked TINYINT NOT NULL DEFAULT 0, visit_id BIGINT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_popup_campaign(campaign_id)
+    )`);
     await ensureMysqlColumn('consult_credentials', 'code_hash', 'VARCHAR(255) NULL AFTER email');
     const [legacyCredentialColumns] = await pool.execute<any[]>(
       `SELECT column_name FROM information_schema.columns
@@ -282,6 +351,7 @@ async function bootstrap() {
           SET att.advertiser_id=COALESCE(att.advertiser_id,c.advertiser_id)
         WHERE att.advertiser_id IS NULL`,
     );
+    await ensureMysqlColumn('appointments','doctor_alert','TINYINT(1) NOT NULL DEFAULT 0');
     await ensureMysqlColumn('chat_messages', 'staff_only', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER attachment_id');
     await pool.execute(`
       CREATE TABLE IF NOT EXISTS consult_post_attachments (
@@ -297,7 +367,11 @@ async function bootstrap() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
     await ensureMysqlColumn('hospitals', 'company_name_en', 'VARCHAR(200) NULL AFTER company_name');
+    for (const column of ['terms_consent', 'privacy_consent', 'push_consent', 'email_consent']) {
+      await ensureMysqlColumn('hospitals', column, 'TINYINT(1) NOT NULL DEFAULT 0');
+    }
     await ensureMysqlColumn('advertisers', 'company_name_en', 'VARCHAR(200) NULL AFTER company_name');
+    await ensureMysqlColumn('advertisers', 'foreign_patient_registration_no', 'VARCHAR(100) NULL AFTER business_no');
     await ensureMysqlColumn('hospitals', 'hospital_id', 'VARCHAR(64) NULL AFTER company_name');
     await pool.execute(`UPDATE hospitals SET hospital_id=CASE WHEN company_name='모즈의원' THEN 'mods' ELSE CONCAT('hospital-',id) END WHERE hospital_id IS NULL OR hospital_id=''`);
     await pool.execute('ALTER TABLE hospitals MODIFY hospital_id VARCHAR(64) NOT NULL');
@@ -315,6 +389,11 @@ async function bootstrap() {
     await pool.execute(
       `INSERT INTO agency_form_fields (field_key,enabled,required,searchable,sort_order)
        VALUES ('company_name_en',1,0,1,2)
+       ON DUPLICATE KEY UPDATE enabled=1,searchable=1`,
+    );
+    await pool.execute(
+      `INSERT INTO agency_form_fields (field_key,enabled,required,searchable,sort_order)
+       VALUES ('foreign_patient_registration_no',1,0,1,4)
        ON DUPLICATE KEY UPDATE enabled=1,searchable=1`,
     );
     await pool.execute(
@@ -345,10 +424,14 @@ async function bootstrap() {
     `);
   }
 
+  await migrateHospitalRecords();
+  await ensureConsultScope();
+  await ensureHospitalCalendar();
+
   // Set up session store dynamically
   let sessionStore: any;
   if (getIsSqlite()) {
-    console.log('[AI Studio] Using MemoryStore for sessions in SQLite fallback mode');
+    console.log('[DB] SQLite session store: MemoryStore');
     sessionStore = new session.MemoryStore();
   } else {
     console.log('[AI Studio] Using MySQLStore for sessions');
@@ -382,6 +465,7 @@ async function bootstrap() {
 
 bootstrap().catch(err => {
   console.error('[AI Studio] Bootstrap error:', err);
+  process.exitCode = 1;
 });
 
 export default app;

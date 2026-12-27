@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="서울 청담 모즈클리닉에서 만나는 여행과 뷰티. 태국 고객을 위한 사전 상담과 맞춤 시술 안내.">
+  <title>MODS CLINIC | 서울에서 만나는 나다운 아름다움</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--ink:#20211f;--muted:#696b65;--cream:#f7f5f0;--paper:#fff;--sage:#7c8978;--sage-dark:#596554;--line:#deddd6;--blush:#d7aaa0;--max:1240px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:var(--cream);font-family:'Noto Sans KR','Noto Sans Thai',sans-serif;word-break:keep-all}a{color:inherit;text-decoration:none}button{font:inherit}.wrap{width:min(var(--max),calc(100% - 48px));margin:auto}
+    .top-note{background:#29302a;color:#f5f3ec;text-align:center;padding:9px 20px;font-size:12px;letter-spacing:.06em}.header{position:sticky;top:0;z-index:50;background:rgba(247,245,240,.93);backdrop-filter:blur(16px);border-bottom:1px solid rgba(32,33,31,.09)}.nav{height:78px;display:flex;align-items:center;gap:34px}.brand{display:flex;flex-direction:column;line-height:1}.brand strong{font-family:'DM Serif Display',serif;font-size:27px;letter-spacing:.09em}.brand span{font-size:9px;letter-spacing:.28em;color:var(--sage-dark);margin-top:7px}.links{margin-left:auto;display:flex;gap:28px;font-size:13px;font-weight:600}.links a:hover{color:var(--sage-dark)}.lang{position:relative}.lang-btn{border:1px solid #c9cbc3;background:transparent;border-radius:99px;padding:9px 14px;cursor:pointer;font-size:12px}.lang-menu{display:none;position:absolute;right:0;top:44px;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 15px 35px rgba(0,0,0,.12)}.lang.open .lang-menu{display:block}.lang-menu button{width:100%;border:0;background:none;padding:9px 12px;text-align:left;border-radius:8px;cursor:pointer}.lang-menu button:hover,.lang-menu button.active{background:#eef0eb;color:var(--sage-dark)}
+    .hero{min-height:740px;display:grid;align-items:center;background-image:linear-gradient(90deg,rgba(247,245,240,.98) 0%,rgba(247,245,240,.93) 34%,rgba(247,245,240,.15) 64%,rgba(247,245,240,.05)),url('/assets/home/mods-seoul-beauty-hero.png');background-size:cover;background-position:center}.hero-copy{width:min(620px,54%);padding:86px 0}.eyebrow{display:flex;align-items:center;gap:12px;color:var(--sage-dark);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}.eyebrow:before{content:'';width:32px;height:1px;background:var(--sage)}h1{font-family:'DM Serif Display','Noto Sans KR','Noto Sans Thai',serif;font-size:clamp(48px,5.7vw,82px);line-height:1.04;font-weight:400;letter-spacing:-.035em;margin:24px 0}.hero h1 em{color:var(--sage-dark);font-weight:400}.lead{font-size:17px;line-height:1.9;color:#555851;max-width:570px}.actions{display:flex;gap:12px;margin-top:34px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:99px;font-size:13px;font-weight:700;transition:.2s;border:1px solid transparent}.btn-dark{background:var(--ink);color:#fff}.btn-dark:hover{background:var(--sage-dark);transform:translateY(-2px)}.btn-light{border-color:#b8bbb3;background:rgba(255,255,255,.55)}.btn-light:hover{background:#fff}.trust{display:flex;gap:28px;margin-top:52px;padding-top:25px;border-top:1px solid rgba(32,33,31,.15);font-size:12px;color:#5e625b}.trust span{display:flex;align-items:center;gap:8px}.trust i{width:6px;height:6px;border-radius:50%;background:var(--sage)}
+    section{padding:110px 0}.intro{background:#fff}.section-head{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px;align-items:start}.kicker{font-size:11px;letter-spacing:.18em;color:var(--sage-dark);font-weight:700}.section-head h2,.center-head h2{font-family:'DM Serif Display','Noto Sans KR','Noto Sans Thai',serif;font-weight:400;font-size:clamp(35px,4vw,57px);line-height:1.15;margin:15px 0}.section-copy{color:var(--muted);font-size:16px;line-height:2}.quote{margin-top:65px;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:24px;overflow:hidden}.quote article{padding:34px;border-right:1px solid var(--line)}.quote article:last-child{border:0}.quote b{display:block;font-family:'DM Serif Display',serif;color:var(--sage-dark);font-size:25px;font-weight:400;margin-bottom:10px}.quote p{margin:0;color:var(--muted);font-size:13px;line-height:1.8}
+    .programs{background:#edf0eb}.center-head{text-align:center;max-width:760px;margin:0 auto 48px}.center-head p{color:var(--muted);line-height:1.8}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:#fff;border-radius:20px;padding:34px;min-height:285px;position:relative;overflow:hidden;transition:.25s}.card:hover{transform:translateY(-5px);box-shadow:0 20px 45px rgba(45,52,45,.1)}.card-no{font-family:'DM Serif Display',serif;color:#c9cfc7;font-size:42px}.card h3{font-size:20px;margin:24px 0 12px}.card p{color:var(--muted);font-size:13px;line-height:1.8;margin:0}.card .tag{position:absolute;bottom:25px;left:34px;font-size:10px;letter-spacing:.12em;color:var(--sage-dark);font-weight:700}
+    .journey{background:#232824;color:#f3f1eb}.journey-grid{display:grid;grid-template-columns:1fr 1fr;gap:90px;align-items:center}.journey .kicker{color:#b7c2b2}.journey h2{font-family:'DM Serif Display','Noto Sans KR','Noto Sans Thai',serif;font-size:clamp(38px,4vw,58px);font-weight:400;line-height:1.15;margin:17px 0 24px}.journey-copy>p{color:#c5c9c3;line-height:1.9}.steps{display:grid;gap:0}.step{display:grid;grid-template-columns:54px 1fr;gap:20px;padding:25px 0;border-bottom:1px solid rgba(255,255,255,.13)}.step-num{width:42px;height:42px;border:1px solid #768075;border-radius:50%;display:grid;place-items:center;font-family:'DM Serif Display',serif;color:#d8ddd4}.step h3{font-size:15px;margin:0 0 7px}.step p{color:#9fa69e;font-size:12px;line-height:1.7;margin:0}
+    .proof{background:#fff}.proof-box{border-radius:30px;padding:70px;background:linear-gradient(120deg,#ece7de,#f6f4ee);display:grid;grid-template-columns:1.1fr .9fr;gap:70px;align-items:center}.proof h2{font-family:'DM Serif Display','Noto Sans KR','Noto Sans Thai',serif;font-size:clamp(37px,4vw,56px);font-weight:400;margin:12px 0 23px;line-height:1.18}.proof p{color:var(--muted);line-height:1.95}.proof-points{display:grid;gap:14px}.proof-point{background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.8);border-radius:15px;padding:18px 20px}.proof-point b{display:block;font-size:14px;margin-bottom:5px}.proof-point span{font-size:12px;color:var(--muted)}
+    .cta{padding:0 0 110px;background:#fff}.cta-box{background:var(--sage-dark);border-radius:28px;color:#fff;text-align:center;padding:78px 30px}.cta h2{font-family:'DM Serif Display','Noto Sans KR','Noto Sans Thai',serif;font-size:clamp(37px,4vw,55px);font-weight:400;margin:0 0 18px}.cta p{color:#dce1da;line-height:1.8}.cta .btn{background:#fff;color:var(--sage-dark);margin-top:20px}
+    footer{background:#191c19;color:#a9ada8;padding:55px 0}.foot{display:grid;grid-template-columns:1fr auto;gap:40px}.foot-brand{font-family:'DM Serif Display',serif;font-size:25px;letter-spacing:.08em;color:#fff}.foot p{font-size:11px;line-height:1.9;margin:15px 0 0}.foot-links{display:flex;gap:18px;font-size:12px;color:#d9dcd8}.mobile-menu{display:none}
+    @media(max-width:900px){.links{display:none}.hero{min-height:700px;background-position:63% center}.hero-copy{width:70%}.section-head,.journey-grid,.proof-box{grid-template-columns:1fr;gap:35px}.cards{grid-template-columns:1fr 1fr}.quote{grid-template-columns:1fr}.quote article{border-right:0;border-bottom:1px solid var(--line)}.proof-box{padding:45px}.mobile-menu{display:block;margin-left:auto}.nav>.lang{margin-left:0}}
+    @media(max-width:620px){.wrap{width:min(100% - 32px,var(--max))}.nav{height:68px;gap:12px}.brand strong{font-size:22px}.header .btn{display:none}.hero{min-height:760px;align-items:end;background-image:linear-gradient(0deg,rgba(247,245,240,1) 0%,rgba(247,245,240,.95) 41%,rgba(247,245,240,.05) 72%),url('/assets/home/mods-seoul-beauty-hero.png');background-position:65% top;background-size:auto 56%,auto 56%;background-repeat:no-repeat}.hero-copy{width:100%;padding:330px 0 55px}.hero h1{font-size:45px}.lead{font-size:14px}.actions{flex-direction:column}.trust{gap:10px;flex-wrap:wrap;margin-top:30px}.trust span{width:100%}section{padding:78px 0}.cards{grid-template-columns:1fr}.card{min-height:250px}.proof-box{padding:32px 24px}.cta{padding-bottom:78px}.cta-box{padding:55px 22px}.foot{grid-template-columns:1fr}.foot-links{flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <div class="top-note" data-i18n="topNote">서울 여행 전, 온라인 상담으로 나에게 맞는 뷰티 플랜을 준비하세요.</div>
+  <header class="header">
+    <div class="wrap nav">
+      <a class="brand" href="./"><strong>MODS</strong><span>CLINIC · SEOUL</span></a>
+      <nav class="links">
+        <a href="#story" data-i18n="navStory">서울 뷰티 여행</a><a href="#programs" data-i18n="navPrograms">시술 프로그램</a><a href="#journey" data-i18n="navJourney">상담·예약 과정</a><a href="#trust" data-i18n="navTrust">모즈의 신뢰</a><a href="https://kmedicore.kr/notices" data-i18n="navNotices">공지사항</a>
+      </nav>
+      <a class="btn btn-dark" href="https://kmedicore.kr/consult?h=20260725_0001" data-i18n="navConsult">온라인 상담</a>
+      <div class="lang" id="langPicker">
+        <button type="button" class="lang-btn" id="langBtn" aria-haspopup="true" aria-expanded="false">한국어 ▾</button>
+        <div class="lang-menu"><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="th">ไทย</button></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap"><div class="hero-copy">
+        <div class="eyebrow" data-i18n="heroEyebrow">Beauty trip to Cheongdam, Seoul</div>
+        <h1 data-i18n-html="heroTitle">서울을 즐기고,<br><em>나다운 아름다움</em>을 만나다.</h1>
+        <p class="lead" data-i18n="heroLead">한국에 오기 전 간단한 온라인 상담과 예약을 준비하세요. 서울의 문화와 여행을 충분히 즐기면서, 나에게 꼭 맞는 뷰티 케어까지 편안하게 경험할 수 있습니다.</p>
+        <div class="actions"><a class="btn btn-dark" href="https://kmedicore.kr/consult?h=20260725_0001" data-i18n="heroCta">여행 전 상담 시작하기</a><a class="btn btn-light" href="#programs" data-i18n="heroMore">프로그램 둘러보기</a></div>
+        <div class="trust"><span><i></i><b data-i18n="trust1">청담동 프리미엄 클리닉</b></span><span><i></i><b data-i18n="trust2">개인별 맞춤 디자인</b></span><span><i></i><b data-i18n="trust3">외국인 고객 상담</b></span></div>
+      </div></div>
+    </section>
+
+    <section class="intro" id="story"><div class="wrap">
+      <div class="section-head"><div><div class="kicker">SEOUL BEAUTY JOURNEY</div><h2 data-i18n-html="storyTitle">여행의 설렘에<br>아름다움을 더하는 시간</h2></div><div class="section-copy" data-i18n-html="storyCopy">K-뷰티를 경험하기 위해 한국을 찾는 일은 이제 세계적으로 자연스러운 여행 방식이 되었습니다. 복잡한 수술이 아니어도 피부 컨디션, 얼굴선, 볼륨과 탄력을 세심하게 다듬는 짧은 시술로 여행의 만족을 더할 수 있습니다.<br><br>입국 전에 원하는 모습과 여행 일정을 알려주세요. 충분한 사전 상담을 통해 무리 없는 시술과 회복 계획을 준비하면, 서울의 문화와 미식을 즐기면서 한층 더 자신감 있는 모습으로 돌아갈 수 있습니다.</div></div>
+      <div class="quote"><article><b data-i18n="valueTitle1">Plan before arrival</b><p data-i18n="valueCopy1">방문 전 상담으로 고민, 일정, 선호 시술을 미리 확인합니다.</p></article><article><b data-i18n="valueTitle2">Beauty in your rhythm</b><p data-i18n="valueCopy2">여행을 방해하지 않는 범위에서 개인별 뷰티 플랜을 제안합니다.</p></article><article><b data-i18n="valueTitle3">Enjoy Seoul fully</b><p data-i18n="valueCopy3">청담에서의 케어와 서울의 문화·쇼핑·미식을 함께 즐겨보세요.</p></article></div>
+    </div></section>
+
+    <section class="programs" id="programs"><div class="wrap">
+      <div class="center-head"><div class="kicker">SIGNATURE BEAUTY</div><h2 data-i18n="programTitle">여성 고객이 많이 찾는 뷰티 프로그램</h2><p data-i18n="programLead">피부 상태와 얼굴의 균형, 여행 일정에 따라 의료진 상담 후 적합한 방법을 안내합니다.</p></div>
+      <div class="cards">
+        <article class="card"><div class="card-no">01</div><h3 data-i18n="p1Title">리프팅 & 탄력</h3><p data-i18n="p1Copy">처짐과 탄력 저하를 세심하게 살펴 자연스럽고 정돈된 인상을 위한 맞춤 리프팅을 제안합니다.</p><span class="tag">LIFTING · FIRMING</span></article>
+        <article class="card"><div class="card-no">02</div><h3 data-i18n="p2Title">V라인 & 얼굴 윤곽</h3><p data-i18n="p2Copy">얼굴형과 근육, 지방의 균형을 고려해 매끄럽고 세련된 페이스 라인을 디자인합니다.</p><span class="tag">V-LINE · CONTOUR</span></article>
+        <article class="card"><div class="card-no">03</div><h3 data-i18n="p3Title">필러 & 보톡스</h3><p data-i18n="p3Copy">과하지 않은 볼륨과 표정의 자연스러움을 중요하게 생각하는 섬세한 쁘띠 케어입니다.</p><span class="tag">FILLER · BOTOX</span></article>
+        <article class="card"><div class="card-no">04</div><h3 data-i18n="p4Title">스킨 퀄리티 케어</h3><p data-i18n="p4Copy">민감성, 수분, 모공, 색소와 피부결 등 현재 피부 고민에 맞춘 맑고 건강한 피부 관리입니다.</p><span class="tag">SKIN · GLOW</span></article>
+        <article class="card"><div class="card-no">05</div><h3 data-i18n="p5Title">얼굴 볼륨 디자인</h3><p data-i18n="p5Copy">개인의 얼굴 비율을 존중하며 필요한 부분에 부드러운 입체감과 생기를 더합니다.</p><span class="tag">VOLUME · BALANCE</span></article>
+        <article class="card"><div class="card-no">06</div><h3 data-i18n="p6Title">바디 라인 & 탄력</h3><p data-i18n="p6Copy">팔, 복부, 허벅지 등 신경 쓰이는 부위의 라인과 탄력을 위한 선택형 바디 프로그램입니다.</p><span class="tag">BODY · CONTOUR</span></article>
+      </div>
+    </div></section>
+
+    <section class="journey" id="journey"><div class="wrap journey-grid">
+      <div class="journey-copy"><div class="kicker">BEFORE YOU FLY</div><h2 data-i18n-html="journeyTitle">한국에 오기 전부터<br>편안하게 준비하세요.</h2><p data-i18n="journeyCopy">낯선 나라에서의 시술이 걱정되지 않도록 방문 목적과 일정을 먼저 듣고 준비합니다. 상담 내용은 의료진의 대면 진료를 대신하지 않으며, 최종 시술은 내원 후 상태를 확인해 결정합니다.</p><a class="btn btn-light" style="color:#fff;border-color:#737b72;margin-top:20px" href="https://kmedicore.kr/consult?h=20260725_0001" data-i18n="journeyCta">온라인 상담 연결</a></div>
+      <div class="steps"><div class="step"><div class="step-num">1</div><div><h3 data-i18n="step1Title">온라인 사전 상담</h3><p data-i18n="step1Copy">고민 부위, 원하는 변화, 한국 체류 일정을 편하게 알려주세요.</p></div></div><div class="step"><div class="step-num">2</div><div><h3 data-i18n="step2Title">맞춤 일정 제안</h3><p data-i18n="step2Copy">여행 동선과 회복 시간을 고려해 상담·예약 일정을 안내합니다.</p></div></div><div class="step"><div class="step-num">3</div><div><h3 data-i18n="step3Title">청담 모즈클리닉 방문</h3><p data-i18n="step3Copy">내원 후 의료진이 상태를 확인하고 적합한 방법과 주의사항을 설명합니다.</p></div></div><div class="step"><div class="step-num">4</div><div><h3 data-i18n="step4Title">서울 여행과 애프터케어</h3><p data-i18n="step4Copy">안내받은 주의사항을 지키며 서울에서의 특별한 시간을 즐기세요.</p></div></div></div>
+    </div></section>
+
+    <section class="proof" id="trust"><div class="wrap"><div class="proof-box">
+      <div><div class="kicker">TRUSTED BY ASIA</div><h2 data-i18n-html="proofTitle">다시 찾는 고객이 말해주는<br>모즈의 신뢰</h2><p data-i18n="proofCopy">모즈클리닉에는 일본과 중국을 비롯한 해외 고객의 방문이 이어지고 있으며, 다시 찾아주시는 고객이 많은 검증된 의료기관입니다. 이제 그 경험을 바탕으로 태국 여성의 얼굴 특징과 피부 고민, 여행 방식에 맞춘 서비스를 본격적으로 준비합니다. 태국 고객 한 분 한 분이 안심하고 아름다움을 발견할 수 있도록 세심하게 듣겠습니다.</p></div>
+      <div class="proof-points"><div class="proof-point"><b data-i18n="proof1Title">아시아 고객 진료 경험</b><span data-i18n="proof1Copy">일본·중국 등 다양한 해외 고객과 쌓아온 상담 경험</span></div><div class="proof-point"><b data-i18n="proof2Title">높은 재방문 신뢰</b><span data-i18n="proof2Copy">한 번의 방문을 넘어 지속적인 관계로 이어지는 케어</span></div><div class="proof-point"><b data-i18n="proof3Title">태국 고객 맞춤 서비스</b><span data-i18n="proof3Copy">얼굴 특징, 피부 고민과 여행 일정을 고려한 세심한 제안</span></div></div>
+    </div></div></section>
+
+    <section class="cta"><div class="wrap"><div class="cta-box"><h2 data-i18n="ctaTitle">당신의 서울 뷰티 여행은 상담에서 시작됩니다.</h2><p data-i18n-html="ctaCopy">궁금한 시술과 한국 방문 일정을 알려주세요.<br>모즈클리닉이 편안한 첫걸음을 함께 준비하겠습니다.</p><a class="btn" href="https://kmedicore.kr/consult?h=20260725_0001" data-i18n="ctaButton">지금 상담하기</a></div></div></section>
+  </main>
+
+  <footer><div class="wrap foot"><div><div class="foot-brand">MODS CLINIC</div><p data-i18n-html="footerInfo">서울특별시 강남구 압구정로80길 33, 2층 (청담동, 아트빌딩)<br>의료기관명: 모즈의원 · 대표번호: 02-545-1618<br>© MODS CLINIC. All Rights Reserved.</p></div><div class="foot-links"><a href="https://kmedicore.kr/consult?h=20260725_0001" data-i18n="footerConsult">온라인 상담</a><a href="https://www.modsclinic.co.kr/bbs/content.php?co_id=location" target="_blank" rel="noopener" data-i18n="footerLocation">오시는 길</a><a href="https://kmedicore.kr/admin" data-i18n="footerAdmin">관리자</a></div></div></footer>
+
+  <style>
+    html:has(#campaignLaunchPopup[open]){overflow:hidden}
+    #campaignLaunchPopup{padding:14px;border:0;background:transparent;max-width:100vw;max-height:100dvh;margin:auto;color:#fff}
+    #campaignLaunchPopup::backdrop{background:rgba(17,20,18,.72);backdrop-filter:blur(6px)}
+    #campaignLaunchBox{background:#20211f;border-radius:14px;overflow:hidden;max-width:calc(100vw - 28px)}
+    #campaignLaunchImage{display:block;margin:auto;max-width:min(100%,920px);max-height:calc(100dvh - 138px);object-fit:contain}
+    #campaignNav,#campaignControls{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    #campaignNav[hidden]{display:none}
+    #campaignControls{flex-wrap:wrap;padding:6px 10px;font-size:13px}
+    #campaignControls button{background:transparent;color:white;padding:7px;border:none;cursor:pointer;min-height:36px}
+    #campaignNav button,#campaignLaunchClose{font-size:21px;min-width:32px}
+    #campaignLaunchClose{margin-left:auto}
+    #campaignControls button:hover{color:#ffe1be}
+  </style>
+  <dialog id="campaignLaunchPopup" aria-label="MODS Clinic Events">
+    <div id="campaignLaunchBox">
+      <a id="campaignLaunchLink"><img id="campaignLaunchImage" alt=""></a>
+      <div id="campaignControls">
+        <div id="campaignNav" hidden>
+          <button id="campaignPrev" aria-label="이전 캠페인">‹</button>
+          <span id="campaignPosition"></span>
+          <button id="campaignNext" aria-label="다음 캠페인">›</button>
+          <button id="campaignPlay" aria-label="자동 재생 전환">Ⅱ</button>
+        </div>
+        <button id="campaignHideToday" data-i18n="campaignHideToday">오늘 하루 안 열기</button>
+        <button id="campaignLaunchClose" aria-label="팝업 닫기" autofocus>×</button>
+      </div>
+    </div>
+  </dialog>
+  <script>
+    const COPY = {
+      ko: {},
+      th: {
+        topNote:'เตรียมแผนความงามที่เหมาะกับคุณด้วยการปรึกษาออนไลน์ก่อนเดินทางไปโซล',navStory:'ทริปความงามโซล',navPrograms:'โปรแกรมความงาม',navJourney:'ขั้นตอนปรึกษาและจอง',navTrust:'ความไว้วางใจ',navNotices:'ประกาศ',navConsult:'ปรึกษาออนไลน์',
+        heroEyebrow:'Beauty trip to Cheongdam, Seoul',heroTitle:'เที่ยวโซลให้เต็มที่<br>และพบกับ<em>ความงามในแบบคุณ</em>',heroLead:'ปรึกษาและนัดหมายออนไลน์ก่อนเดินทางมาเกาหลี เพลิดเพลินกับวัฒนธรรมและการท่องเที่ยวในโซล พร้อมรับการดูแลความงามที่เหมาะกับคุณอย่างสบายใจ',heroCta:'เริ่มปรึกษาก่อนเดินทาง',heroMore:'ดูโปรแกรม',trust1:'คลินิกพรีเมียมย่านชองดัม',trust2:'ออกแบบเฉพาะบุคคล',trust3:'บริการลูกค้าต่างชาติ',
+        storyTitle:'เติมความงาม<br>ให้กับความตื่นเต้นของการเดินทาง',storyCopy:'การมาเกาหลีเพื่อสัมผัส K-Beauty กลายเป็นรูปแบบการท่องเที่ยวที่เป็นสากล คุณสามารถเพิ่มความพึงพอใจให้ทริปด้วยหัตถการเบา ๆ ที่ช่วยดูแลผิว กรอบหน้า วอลลุ่ม และความกระชับ โดยไม่จำเป็นต้องผ่าตัดใหญ่<br><br>แจ้งภาพลักษณ์ที่ต้องการและกำหนดการเดินทางก่อนมาถึง การปรึกษาล่วงหน้าช่วยให้วางแผนการดูแลและเวลาพักฟื้นอย่างเหมาะสม เพื่อให้คุณสนุกกับวัฒนธรรมและอาหารของโซล พร้อมกลับไปด้วยความมั่นใจที่มากขึ้น',
+        valueTitle1:'Plan before arrival',valueCopy1:'พูดคุยปัญหา กำหนดการ และบริการที่สนใจก่อนเดินทาง',valueTitle2:'Beauty in your rhythm',valueCopy2:'เสนอแผนความงามเฉพาะบุคคลที่ไม่รบกวนการท่องเที่ยว',valueTitle3:'Enjoy Seoul fully',valueCopy3:'เพลิดเพลินกับการดูแลที่ชองดัม วัฒนธรรม ช้อปปิ้ง และอาหารของโซล',
+        programTitle:'โปรแกรมความงามยอดนิยมสำหรับผู้หญิง',programLead:'แพทย์จะแนะนำวิธีที่เหมาะสมหลังประเมินสภาพผิว ความสมดุลของใบหน้า และกำหนดการเดินทาง',p1Title:'ยกกระชับและความยืดหยุ่น',p1Copy:'การยกกระชับเฉพาะบุคคลเพื่อภาพลักษณ์ที่เป็นธรรมชาติและเรียบร้อย',p2Title:'วีไลน์และกรอบหน้า',p2Copy:'ออกแบบกรอบหน้าโดยคำนึงถึงรูปหน้า กล้ามเนื้อ และไขมันอย่างสมดุล',p3Title:'ฟิลเลอร์และโบท็อกซ์',p3Copy:'การดูแลอย่างละเอียดที่ให้ความสำคัญกับวอลลุ่มพอดีและสีหน้าเป็นธรรมชาติ',p4Title:'ดูแลคุณภาพผิว',p4Copy:'ดูแลผิวแพ้ง่าย ความชุ่มชื้น รูขุมขน เม็ดสี และผิวสัมผัสให้ดูใสสุขภาพดี',p5Title:'ออกแบบวอลลุ่มใบหน้า',p5Copy:'เพิ่มมิติและความสดใสอย่างนุ่มนวล โดยเคารพสัดส่วนใบหน้าแต่ละคน',p6Title:'รูปร่างและความกระชับ',p6Copy:'โปรแกรมเลือกได้สำหรับแขน หน้าท้อง ต้นขา และบริเวณที่กังวล',
+        journeyTitle:'เตรียมตัวอย่างสบายใจ<br>ตั้งแต่ก่อนเดินทางมาเกาหลี',journeyCopy:'เรารับฟังเป้าหมายและกำหนดการก่อน เพื่อช่วยลดความกังวลในการรับบริการต่างประเทศ การปรึกษาออนไลน์ไม่ทดแทนการตรวจโดยแพทย์ และบริการสุดท้ายจะตัดสินหลังประเมินที่คลินิก',journeyCta:'เชื่อมต่อการปรึกษาออนไลน์',step1Title:'ปรึกษาออนไลน์ล่วงหน้า',step1Copy:'แจ้งจุดกังวล การเปลี่ยนแปลงที่ต้องการ และระยะเวลาพำนักในเกาหลี',step2Title:'เสนอแผนเฉพาะบุคคล',step2Copy:'แนะนำวันนัดโดยคำนึงถึงเส้นทางท่องเที่ยวและเวลาพักฟื้น',step3Title:'เยี่ยม MODS Clinic ชองดัม',step3Copy:'แพทย์ตรวจประเมินและอธิบายวิธีที่เหมาะสมรวมถึงข้อควรระวัง',step4Title:'เที่ยวโซลและดูแลหลังทำ',step4Copy:'ปฏิบัติตามคำแนะนำและเพลิดเพลินกับช่วงเวลาพิเศษในโซล',
+        proofTitle:'ความไว้วางใจที่สะท้อนผ่าน<br>ลูกค้าที่กลับมาอีกครั้ง',proofCopy:'MODS Clinic ต้อนรับลูกค้าต่างชาติจากญี่ปุ่น จีน และประเทศอื่น ๆ อย่างต่อเนื่อง และได้รับความไว้วางใจจากลูกค้าที่กลับมาใช้บริการซ้ำ จากประสบการณ์นี้ เรากำลังพัฒนาบริการสำหรับผู้หญิงไทยโดยคำนึงถึงลักษณะใบหน้า ปัญหาผิว และรูปแบบการเดินทางของแต่ละคน',proof1Title:'ประสบการณ์ดูแลลูกค้าเอเชีย',proof1Copy:'ประสบการณ์การให้คำปรึกษากับลูกค้าจากญี่ปุ่น จีน และหลายประเทศ',proof2Title:'ความไว้วางใจจากการกลับมาใช้บริการ',proof2Copy:'การดูแลที่สร้างความสัมพันธ์ต่อเนื่องมากกว่าการมาเพียงครั้งเดียว',proof3Title:'บริการเฉพาะสำหรับลูกค้าไทย',proof3Copy:'คำแนะนำที่คำนึงถึงใบหน้า ผิว และกำหนดการเดินทาง',
+        ctaTitle:'ทริปความงามในโซลของคุณ เริ่มต้นจากการปรึกษา',ctaCopy:'บอกบริการที่สนใจและกำหนดการเดินทางมาเกาหลี<br>MODS Clinic จะช่วยเตรียมก้าวแรกอย่างสบายใจ',ctaButton:'ปรึกษาตอนนี้',footerInfo:'ชั้น 2 อาคาร Art Building, 33 Apgujeong-ro 80-gil, Gangnam-gu, Seoul<br>MODS Clinic · โทร. +82-2-545-1618<br>© MODS CLINIC. All Rights Reserved.',footerConsult:'ปรึกษาออนไลน์',footerLocation:'แผนที่',footerAdmin:'ผู้ดูแลระบบ',campaignHideToday:'วันนี้ไม่แสดงอีก'
+      }
+    };
+    const korean = {};
+    document.querySelectorAll('[data-i18n]').forEach(el => korean[el.dataset.i18n] = el.textContent);
+    document.querySelectorAll('[data-i18n-html]').forEach(el => korean[el.dataset.i18nHtml] = el.innerHTML);
+    COPY.ko = korean;
+    const picker = document.getElementById('langPicker');
+    function setLanguage(lang, persist=true){
+      if (!COPY[lang]) lang='ko';
+      document.documentElement.lang=lang;
+      document.documentElement.dir='ltr';
+      document.querySelectorAll('[data-i18n]').forEach(el => { const v=COPY[lang][el.dataset.i18n]; if(v!=null) el.textContent=v; });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => { const v=COPY[lang][el.dataset.i18nHtml]; if(v!=null) el.innerHTML=v; });
+      document.getElementById('langBtn').textContent=(lang==='th'?'ไทย':'한국어')+' ▾';
+      document.querySelectorAll('[data-lang]').forEach(btn=>btn.classList.toggle('active',btn.dataset.lang===lang));
+      document.title=lang==='th'?'MODS CLINIC | ทริปความงามในโซล':'MODS CLINIC | 서울에서 만나는 나다운 아름다움';
+      if(persist) localStorage.setItem('mods_language',lang);
+      picker.classList.remove('open');
+    }
+    document.getElementById('langBtn').addEventListener('click',()=>{picker.classList.toggle('open');document.getElementById('langBtn').setAttribute('aria-expanded',picker.classList.contains('open'))});
+    document.querySelectorAll('[data-lang]').forEach(btn=>btn.addEventListener('click',()=>setLanguage(btn.dataset.lang)));
+    document.addEventListener('click',e=>{if(!picker.contains(e.target))picker.classList.remove('open')});
+    const saved=localStorage.getItem('mods_language');
+    const browserLanguage=String(navigator.language || navigator.languages?.[0] || 'ko').toLowerCase();
+    const browserThai=browserLanguage.startsWith('th');
+    setLanguage(saved || (browserThai?'th':'ko'),false);
+  </script>
+  <script src="./popups.js"></script>
+</body>
+</html>

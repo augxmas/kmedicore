@@ -26,10 +26,11 @@
   <div class="auth-card">
     <div class="auth-logo">
       <div class="admin-badge">SUPERVISOR</div>
-      <h1>모노라마 병원 CRM 시스템</h1>
-      <p>관리자 로그인</p>
+      <h1>KMediCore 병원 CRM</h1>
+      <p id="stepTitle">1단계 · 관리자 로그인</p>
     </div>
     <form id="adminLoginForm" novalidate>
+      <div id="credentials">
       <div class="form-group">
         <label class="form-label" for="username">아이디 <span class="required">*</span></label>
         <input class="form-control" type="text" id="username" placeholder="관리자 아이디" autocomplete="username" required>
@@ -47,14 +48,30 @@
           아이디 저장
         </label>
       </div>
+      <p style="font-size:14px;color:var(--gray-600)">Google OTP 인증이 필수입니다. 처음 로그인하면 등록용 QR 코드가 표시됩니다.</p>
+      </div>
+      <div id="otpStep" hidden>
+        <div id="setup" hidden>
+          <p style="font-size:14px">Google Authenticator 앱에서 <b>+ → QR 코드 스캔</b>을 선택하세요. 5분 안에 아래 코드를 입력하면 등록이 완료됩니다.</p>
+          <img id="qr" width="224" height="224" style="display:block;margin:auto;max-width:100%;height:auto" alt="Google OTP 등록용 QR 코드">
+          <details style="font-size:13px;margin-bottom:16px">
+            <summary>QR 코드를 스캔할 수 없나요?</summary>
+            시간 기반 설정 키를 입력하세요. 이 키는 다른 사람과 공유하지 마세요.
+            <code id="secret" style="display:block;overflow-wrap:anywhere"></code>
+          </details>
+        </div>
+        <label class="form-label" for="code">Google OTP 인증 코드</label>
+        <input class="form-control" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="앱에 표시된 숫자 6자리">
+      </div>
       <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:8px;background:#000000;border-color:#000000;color:#ffffff;justify-content:center;text-align:center" id="loginBtn">
-        관리자 로그인
+        다음 단계
       </button>
+      <button type="button" id="restart" hidden style="width:100%;background:none;border:0;padding:14px;cursor:pointer">처음으로 돌아가기</button>
     </form>
   </div>
 </div>
 
-<script src="/js/alert.js"></script>
+<script src="/js/alert.js?v=login-focus1"></script>
 <script>
   // 저장된 아이디 복원
   const savedUsername = localStorage.getItem('sv_saved_username');
@@ -73,12 +90,17 @@
     this.textContent = pw.type === 'password' ? '👁' : '🙈';
   });
 
+  const el = id => document.getElementById(id);
+  el('restart').onclick = () => location.reload();
   document.getElementById('adminLoginForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     const username = document.getElementById('username').value.trim();
     const password = document.getElementById('password').value;
     const remember = document.getElementById('rememberUsername').checked;
     const btn      = document.getElementById('loginBtn');
+    const code = el('otpStep').hidden ? '' : el('code').value.trim();
+    if (btn.disabled) return;
+    if (!el('otpStep').hidden && !/^\d{6}$/.test(code)) return MxAlert.error('인증 코드 6자리를 입력하세요.');
 
     if (!username || !password) return MxAlert.error('아이디와 비밀번호를 입력하세요.');
 
@@ -93,20 +115,49 @@
       const res  = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, code }),
       });
       const data = await res.json();
-      if (!res.ok) return MxAlert.error(data.error || '로그인 실패');
+      if (!res.ok) {
+        el('code').value = '';
+        await MxAlert.error(data.error || '로그인 실패');
+        if (res.status === 410) location.reload();
+        return;
+      }
+      if (data.otpRequired) {
+        el('stepTitle').textContent = data.qr ? '2단계 · Google OTP 최초 등록' : '2단계 · Google OTP 인증';
+        el('credentials').hidden = true;
+        el('otpStep').hidden = el('restart').hidden = false;
+        el('setup').hidden = !data.qr;
+        if (data.qr) {
+          el('qr').src = data.qr;
+          el('secret').textContent = data.secret;
+        }
+        el('code').focus();
+        return;
+      }
+      el('qr').removeAttribute('src');
+      el('secret').textContent = el('password').value = el('code').value = '';
+      el('setup').hidden = true;
 
-      let msg = `환영합니다, ${username}님!<br><br>많은 이용을 바랍니다.`;
+      const escapeText = value => {
+        const span = document.createElement('span');
+        span.textContent = value;
+        return span.innerHTML;
+      };
+      let msg = `환영합니다, ${escapeText(username)}님!<br><br>많은 이용을 바랍니다.`;
       if (data.prevIp && data.prevLogoutAt) {
         const dt = new Date(data.prevLogoutAt).toLocaleString('ko-KR');
-        msg += `<br><br><small style="color:#6b7280">마지막 접속 IP: ${data.prevIp}<br>마지막 로그아웃: ${dt}</small>`;
+        msg += `<br><br><small style="color:#6b7280">마지막 접속 IP: ${escapeText(data.prevIp)}<br>마지막 로그아웃: ${dt}</small>`;
       }
-      await MxAlert.success(msg, { title: '관리자 로그인 성공', confirmText: '시작하기', confirmColor: 'black' });
+      await MxAlert.success(msg, { title: '관리자 로그인 성공', confirmText: '시작하기', confirmColor: 'black', focusConfirm: true });
       window.location.href = '/supervisor/dashboard';
     } catch { MxAlert.error('서버 연결 실패'); }
-    finally { btn.disabled = false; btn.textContent = '관리자 로그인'; }
+    finally {
+      btn.disabled = false;
+      if (el('otpStep').hidden) btn.textContent = '다음 단계';
+      else btn.textContent = el('setup').hidden ? '인증 후 로그인' : '등록 완료 및 로그인';
+    }
   });
 </script>
 </body>

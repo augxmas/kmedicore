@@ -1,9 +1,13 @@
+import { hasPatientId } from '../utils/patient-conversion';
+import { customerList } from './patients';
+import { hospitalId, requireHospital } from '../middleware/hospital';
+import { gridConditions } from '../utils/grid-conditions';
 import { Router, Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { v4 as uuidv4 } from 'uuid';
 import ExcelJS from 'exceljs';
-import pool from '../config/database';
+import pool, { getIsSqlite } from '../config/database';
 import { requireAdvertiser } from '../middleware/auth';
 import { uploadAdFiles } from '../middleware/upload';
 import { sendEmail } from '../services/email.service';
@@ -12,6 +16,72 @@ import { translate } from '../services/llm.service';
 import { generateCampaignId } from '../utils/id-generator';
 
 const router = Router();
+const campaignMetrics = [
+  ['customer_count','유입고객'], ['patient_count','전환환자'], ['conversion_rate','전환율(%)'],
+  ['popup_views', '팝업 노출'], ['popup_clicks', '팝업 클릭'],
+  ['popup_leads', '팝업 신청'], ['popup_patients', '팝업 환자 전환'],
+];
+function withConversionRate(row:any) {
+  row.conversion_rate=row.customer_count ? Math.round(1000*row.patient_count/row.customer_count)/10 : 0;
+  return row;
+}
+const metricSql = `
+  (SELECT COUNT(*) FROM customer_visits cv WHERE cv.campaign_id=c.id) AS customer_count,
+  (SELECT COUNT(*) FROM customer_visits cv WHERE cv.campaign_id=c.id AND ${hasPatientId('cv')}) AS patient_count,
+  (SELECT COUNT(*) FROM campaign_popup_views p WHERE p.campaign_id=c.id) AS popup_views,
+  (SELECT COUNT(*) FROM campaign_popup_views p WHERE p.campaign_id=c.id AND p.clicked=1) AS popup_clicks,
+  (SELECT COUNT(p.visit_id) FROM campaign_popup_views p WHERE p.campaign_id=c.id) AS popup_leads,
+  (SELECT COUNT(*) FROM campaign_popup_views p JOIN customer_visits v ON v.id=p.visit_id
+    WHERE p.campaign_id=c.id AND v.campaign_id=c.id AND ${hasPatientId('v')}) AS popup_patients`;
+
+// Both the feed and event endpoint enforce the same approval and date rules.
+const popupScope = `FROM campaigns c
+  JOIN hospitals h ON h.id=c.hospital_id
+  JOIN hospital_agency_requests r ON r.hospital_id=h.id AND r.advertiser_id=c.advertiser_id
+  JOIN advertisers a ON a.id=c.advertiser_id
+  WHERE h.hospital_id=? AND h.status='approved' AND r.status='approved' AND a.status='approved'
+    AND c.status IN ('입금확인','광고중') AND COALESCE(c.is_deleted,0)=0
+    AND c.has_image=1 AND ? BETWEEN c.from_date AND c.to_date`;
+const koreaDate = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0,10);
+const popupToken = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+router.get('/popups/:hospital', async (req, res, next) => {
+  try {
+    const day = koreaDate();
+    const [rows] = await pool.execute<any[]>(
+      `SELECT c.id,c.campaign_name,c.collect_item_options,c.image_url
+       ${popupScope} ORDER BY c.from_date DESC,c.id DESC`, [req.params.hospital, day]);
+    const preferred = String(req.query.lang || '').toLowerCase().split(',').map(v => v.trim().split('-')[0]);
+    const data = rows.flatMap(row => {
+      const options = parseCollectOptions(row.collect_item_options);
+      const languages = normalizeFormLanguages(options.__languages);
+      const order = [...preferred, 'en', 'ko', ...languages].filter(l => languages.includes(l));
+      const assets = options.__localizedAssets || {};
+      const imageLanguage = order.find(l => assets[l]?.image_url);
+      const image = imageLanguage ? assets[imageLanguage].image_url : row.image_url;
+      if (!image) return [];
+      const lang = order[0];
+      const text = localizedCampaignText(row, options, lang);
+      return [{ id: row.id, title: text.campaign_name, image, lang, token: uuidv4() }];
+    });
+    res.set('Cache-Control','no-store').json({ ok:true, day, data });
+  } catch (error) { next(error); }
+});
+
+router.post('/popups/:hospital/:id', async (req, res, next) => {
+  const { token, event } = req.body || {};
+  if (typeof token !== 'string' || !popupToken.test(token) || !['view','click'].includes(event)) return res.sendStatus(400);
+  try {
+    // Repeated slides and out-of-order click/view requests count once per page.
+    const upsert = getIsSqlite()
+      ? 'ON CONFLICT(token) DO UPDATE SET clicked=MAX(clicked,excluded.clicked) WHERE campaign_id=excluded.campaign_id'
+      : 'ON DUPLICATE KEY UPDATE clicked=IF(campaign_id=VALUES(campaign_id),GREATEST(clicked,VALUES(clicked)),clicked)';
+    await pool.execute(`INSERT INTO campaign_popup_views (token,campaign_id,clicked)
+      SELECT ?,c.id,? ${popupScope} AND c.id=? ${upsert}`,
+      [token, event === 'click' ? 1 : 0, req.params.hospital, koreaDate(), req.params.id]);
+    res.sendStatus(204);
+  } catch (error) { next(error); }
+});
 
 const ALLOWED_COLLECT = ['channel','name','nickname','gender','birth_ym','birth_ymd','mobile','phone','email','address','job','company','postal_code','sns','user_id','nationality','referrer_name','referrer_email','payment_method','payment_amount','pronunciation_ko','hospital_patient_id'];
 const ALLOWED_CHANNELS = ['facebook', 'x', 'line', 'instagram', 'tiktok'];
@@ -26,7 +96,7 @@ const LOCALIZED_UPLOAD_FIELDS = [
 ];
 const ALLOWED_NATIONALITIES = ['KR', 'CN', 'JP', 'US', 'VN', 'th', '한국', '중국', '일본', '미국', '베트남', '태국', '북미', '중동', '기타'];
 const COLLECT_LABELS: Record<string, string> = {
-  user_id: 'ID',
+  user_id: '환자 ID',
   hospital_patient_id: '병원ID(환자일련번호)',
   nationality: '국적',
   channel: '채널',
@@ -151,8 +221,8 @@ function localizedAssetsFromRequest(
     const previous = existing[lang] && typeof existing[lang] === 'object' ? existing[lang] : {};
     const imageFile = files?.[`lang_image_file_${lang}`]?.[0];
     const htmlFile = files?.[`lang_html_file_${lang}`]?.[0];
-    let imageUrl = String(body[`lang_image_url_${lang}`] || '').trim() || previous.image_url || '';
-    let htmlUrl = String(body[`lang_html_url_${lang}`] || '').trim() || previous.html_url || '';
+    let imageUrl = String(body[`lang_image_url_${lang}`] ?? previous.image_url ?? '').trim();
+    let htmlUrl = String(body[`lang_html_url_${lang}`] ?? previous.html_url ?? '').trim();
     if (imageFile) {
       fs.renameSync(imageFile.path, path.join(campaignDir, imageFile.filename));
       imageUrl = `/uploads/active/${advertiserId}/${campaignId}/${imageFile.filename}`;
@@ -166,7 +236,7 @@ function localizedAssetsFromRequest(
       image_filename: imageFile?.originalname || previous.image_filename || '',
       html_url: htmlUrl,
       html_filename: htmlFile?.originalname || previous.html_filename || '',
-      youtube_url: String(body[`lang_youtube_url_${lang}`] || '').trim() || previous.youtube_url || '',
+      youtube_url: String(body[`lang_youtube_url_${lang}`] ?? previous.youtube_url ?? '').trim(),
     };
   }
   return result;
@@ -241,12 +311,12 @@ router.post('/preview-fee', requireAdvertiser, (req: Request, res: Response) => 
 });
 
 // 캠페인 목록 조회
-router.get('/', requireAdvertiser, async (req: Request, res: Response) => {
+router.get('/', requireAdvertiser, requireHospital, async (req: Request, res: Response) => {
   const adv = (req.session as any).advertiser;
   const { campaign_name, ad_type, from_date, to_date, status, page = 1, size = 10 } = req.query;
 
-  let where = 'WHERE c.advertiser_id = ?';
-  const params: any[] = [adv.id];
+  let where = 'WHERE c.advertiser_id = ? AND c.hospital_id=?';
+  const params: any[] = [adv.id,hospitalId(req)];
 
   if (campaign_name) { where += ' AND c.campaign_name LIKE ?'; params.push(`%${campaign_name}%`); }
   if (ad_type === 'image')   { where += ' AND c.has_image = 1'; }
@@ -255,6 +325,7 @@ router.get('/', requireAdvertiser, async (req: Request, res: Response) => {
   if (from_date) { where += ' AND c.from_date >= ?'; params.push(from_date); }
   if (to_date)   { where += ' AND c.to_date <= ?';   params.push(to_date); }
   if (status)    { where += ' AND c.status = ?';     params.push(status); }
+  where += gridConditions(req, params, 'campaigns');
 
   const pageNum  = Math.max(1, parseInt(String(page)));
   const pageSize = parseInt(String(size));
@@ -266,14 +337,27 @@ router.get('/', requireAdvertiser, async (req: Request, res: Response) => {
   const total = countRows[0].total;
 
   const [rows] = await pool.execute<any[]>(
-    `SELECT c.*,
-            (SELECT COUNT(*) FROM customer_visits cv WHERE cv.campaign_id = c.id) AS customer_count
+    `SELECT c.*, ${metricSql}
        FROM campaigns c ${where}
      ORDER BY c.created_at DESC LIMIT ? OFFSET ?`,
     [...params, pageSize, offset]
   );
 
-  res.json({ ok: true, data: rows, total, page: pageNum, size: pageSize });
+  res.json({ ok: true, data: rows.map(withConversionRate), total, page: pageNum, size: pageSize });
+});
+
+// Send only status metadata. The socket event carries no campaign content.
+router.get('/statuses', requireAdvertiser, async (req, res, next) => {
+  try {
+    const advertiserId = (req.session as any).advertiser.id;
+    const [data] = await pool.execute<any[]>(
+      `SELECT id, campaign_name, status, edit_version,
+              CASE WHEN pending_edit IS NOT NULL THEN 'pending' ELSE edit_decision END AS review
+         FROM campaigns WHERE advertiser_id=? AND COALESCE(is_deleted,0)=0 ORDER BY id`,
+      [advertiserId]
+    );
+    res.set('Cache-Control','private, no-cache').json({ ok: true, advertiserId, data });
+  } catch (err) { next(err); }
 });
 
 router.post('/translate', requireAdvertiser, async (req: Request, res: Response) => {
@@ -318,7 +402,15 @@ router.get('/:id(\\d{6}_\\d{4})', requireAdvertiser, async (req: Request, res: R
 // 캠페인 등록
 router.post('/', requireAdvertiser,
   uploadAdFiles.fields(LOCALIZED_UPLOAD_FIELDS),
-  async (req: Request, res: Response) => {
+  (req: Request, res: Response) => {
+    createCampaign(req, res).catch(error => {
+      console.error('[Campaign] registration failed:', error);
+      if (!res.headersSent) res.status(500).json({ error: '캠페인을 등록하지 못했습니다. 입력 내용은 유지됩니다. 잠시 후 다시 시도해 주세요.' });
+    });
+  }
+);
+
+async function createCampaign(req: Request, res: Response) {
     const adv = (req.session as any).advertiser;
     const {
       campaign_name, description, discount_rate,
@@ -436,7 +528,7 @@ router.post('/', requireAdvertiser,
 
     await pool.execute(
       `INSERT INTO campaigns
-       (id, advertiser_id, campaign_name, description,
+       (id, advertiser_id, hospital_id, campaign_name, description,
         discount_rate,
         has_image, has_html, has_youtube,
         image_url, image_path, image_filename, image_width, image_height,
@@ -444,9 +536,9 @@ router.post('/', requireAdvertiser,
         youtube_url, from_date, to_date,
         ad_days, base_fee, vat, total_fee, quotation_token, collect_items, collect_item_options,
         image_sns, html_sns, youtube_sns, quotation_sent_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)`,
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)`,
       [
-        campaignId, adv.id, campaign_name, description || '', discountRate,
+        campaignId, adv.id, (req.session as any).selectedHospital?.id ?? null, campaign_name, description || '', discountRate,
         adTypes.hasImage ? 1 : 0, adTypes.hasHtml ? 1 : 0, adTypes.hasYoutube ? 1 : 0,
         finalImageUrl, imagePath, imageFilename, imgW, imgH,
         finalHtmlUrl, htmlPath, htmlFilename,
@@ -456,9 +548,9 @@ router.post('/', requireAdvertiser,
       ]
     );
 
+    req.app.get('io')?.to('adv:' + adv.id).emit('campaign:changed');
     res.json({ ok: true, campaignId, message: '캠페인이 등록되었습니다.' });
-  }
-);
+}
 
 // 캠페인 수정
 router.put('/:id(\\d{6}_\\d{4})', requireAdvertiser,
@@ -470,21 +562,23 @@ router.put('/:id(\\d{6}_\\d{4})', requireAdvertiser,
       [req.params.id, adv.id]
     );
     if (!rows.length) return res.status(404).json({ error: '캠페인을 찾을 수 없습니다.' });
-    const existing = rows[0];
-
-    if (existing.status !== '입금전') {
-      return res.status(400).json({ error: '입금전 상태의 캠페인만 수정 가능합니다.' });
+    const live = rows[0];
+    if (live.is_deleted) return res.status(404).json({ error: '삭제된 캠페인입니다.' });
+    const day = (value: any) => value instanceof Date
+      ? new Date(value.getTime() + 9 * 3600000).toISOString().slice(0,10) : String(value).slice(0,10);
+    if (['from_date','to_date'].some(key => req.body[key] !== undefined && req.body[key] !== day(live[key]))) {
+      return res.status(400).json({ error: '캠페인 기간은 변경할 수 없습니다. 그 외 수정사항은 관리자 승인 후 반영됩니다.' });
     }
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    if (new Date(existing.from_date) <= today) {
-      return res.status(400).json({ error: '캠페인 시작일이 지난 캠페인은 수정할 수 없습니다.' });
+    if (req.body.edit_version != null && req.body.edit_version !== (live.edit_version || '')) {
+      return res.status(409).json({ error: '수정 요청 상태가 변경되었습니다. 캠페인을 다시 열어 주세요.' });
     }
+    const existing = { ...live, ...JSON.parse(live.pending_edit || '{}') };
+    if (!String(req.body.campaign_name || '').trim()) return res.status(400).json({ error: '캠페인명을 입력하세요.' });
 
     const {
       campaign_name, description, discount_rate,
       has_image, has_html, has_youtube,
       image_url, html_url, youtube_url,
-      from_date, to_date,
       image_width, image_height,
       collect_items,
     } = req.body;
@@ -493,10 +587,6 @@ router.put('/:id(\\d{6}_\\d{4})', requireAdvertiser,
       discountRate = normalizeDiscountRate(discount_rate);
     } catch (e) {
       return res.status(400).json({ error: (e as Error).message });
-    }
-
-    if (new Date(to_date) < new Date(from_date)) {
-      return res.status(400).json({ error: '종료일은 시작일보다 이후여야 합니다.' });
     }
 
     const collectList = normalizeCollectItems(collect_items);
@@ -518,9 +608,6 @@ router.put('/:id(\\d{6}_\\d{4})', requireAdvertiser,
     const youtubeSnsCsv = normSnsPut(req.body.youtube_sns);
 
     const adTypes = { hasImage: !!has_image, hasHtml: !!has_html, hasYoutube: !!has_youtube };
-
-    // 견적(fee) 기능 제거 — 광고일수만 보존
-    const adDays = Math.max(1, Math.round((new Date(to_date).getTime() - new Date(from_date).getTime()) / 86400000) + 1);
 
     const files = req.files as { [fieldname: string]: Express.Multer.File[] };
     const imageFile = files?.image_file?.[0];
@@ -554,6 +641,17 @@ router.put('/:id(\\d{6}_\\d{4})', requireAdvertiser,
       finalHtmlUrl = `/uploads/active/${adv.id}/${existing.id}/${htmlFile.filename}`;
     }
     const previousOptions = parseCollectOptions(existing.collect_item_options);
+    // A base URL copied from a language must follow that language's replacement.
+    const oldAssets = Object.values(previousOptions.__localizedAssets || {}) as any[];
+    if (!imageFile && finalImageUrl === existing.image_url && oldAssets.some(a => a.image_url === finalImageUrl)) {
+      finalImageUrl = imagePath = imageFilename = null;
+    }
+    if (!htmlFile && finalHtmlUrl === existing.html_url && oldAssets.some(a => a.html_url === finalHtmlUrl)) {
+      finalHtmlUrl = htmlPath = htmlFilename = null;
+    }
+    if (finalYoutubeUrl === existing.youtube_url && oldAssets.some(a => a.youtube_url === finalYoutubeUrl)) {
+      finalYoutubeUrl = null;
+    }
     const formLanguages = normalizeFormLanguages(req.body.supported_languages);
     collectOptions.__localizedAssets = localizedAssetsFromRequest(
       req.body, files, campaignDir, adv.id, existing.id, formLanguages, previousOptions.__localizedAssets || {},
@@ -561,9 +659,9 @@ router.put('/:id(\\d{6}_\\d{4})', requireAdvertiser,
     collectOptions.__localizedText = normalizeLocalizedText(req.body, formLanguages);
     collectOptions.__localizedText.ko = { campaign_name: String(campaign_name).trim(), description: String(description || '').trim() };
     const localizedValues = Object.values(collectOptions.__localizedAssets) as any[];
-    adTypes.hasImage = adTypes.hasImage || localizedValues.some(asset => !!asset.image_url);
-    adTypes.hasHtml = adTypes.hasHtml || localizedValues.some(asset => !!asset.html_url);
-    adTypes.hasYoutube = adTypes.hasYoutube || localizedValues.some(asset => !!asset.youtube_url);
+    adTypes.hasImage = !!finalImageUrl || localizedValues.some(asset => !!asset.image_url);
+    adTypes.hasHtml = !!finalHtmlUrl || localizedValues.some(asset => !!asset.html_url);
+    adTypes.hasYoutube = !!finalYoutubeUrl || localizedValues.some(asset => !!asset.youtube_url);
     if (!adTypes.hasImage && !adTypes.hasHtml && !adTypes.hasYoutube) return res.status(400).json({ error: '지원 언어 중 하나 이상에 광고물을 등록하세요.' });
     const fallbackImage = localizedValues.find(asset => asset.image_url);
     const fallbackHtml = localizedValues.find(asset => asset.html_url);
@@ -573,31 +671,24 @@ router.put('/:id(\\d{6}_\\d{4})', requireAdvertiser,
     if (!finalYoutubeUrl && fallbackYoutube) finalYoutubeUrl = fallbackYoutube.youtube_url;
     const collectItemOptions = JSON.stringify(collectOptions);
 
-    await pool.execute(
-      `UPDATE campaigns SET
-       campaign_name=?, description=?, discount_rate=?,
-       has_image=?, has_html=?, has_youtube=?,
-       image_url=?, image_path=?, image_filename=?, image_width=?, image_height=?,
-       html_url=?, html_path=?, html_filename=?,
-       youtube_url=?, from_date=?, to_date=?,
-       ad_days=?,
-       collect_items=?, collect_item_options=?,
-       image_sns=?, html_sns=?, youtube_sns=?
-       WHERE id=?`,
-      [
-        campaign_name, description || '', discountRate,
-        adTypes.hasImage ? 1 : 0, adTypes.hasHtml ? 1 : 0, adTypes.hasYoutube ? 1 : 0,
-        finalImageUrl, imagePath, imageFilename, imgW, imgH,
-        finalHtmlUrl, htmlPath, htmlFilename,
-        finalYoutubeUrl, from_date, to_date,
-        adDays,
-        collectCsv, collectItemOptions,
-        adTypes.hasImage ? imageSnsCsv : '', adTypes.hasHtml ? htmlSnsCsv : '', adTypes.hasYoutube ? youtubeSnsCsv : '',
-        existing.id,
-      ]
+    const pending = {
+      campaign_name: String(campaign_name).trim(), description: description || '', discount_rate: discountRate,
+      has_image: +adTypes.hasImage, has_html: +adTypes.hasHtml, has_youtube: +adTypes.hasYoutube,
+      image_url: finalImageUrl, image_path: imagePath, image_filename: imageFilename,
+      image_width: imgW, image_height: imgH,
+      html_url: finalHtmlUrl, html_path: htmlPath, html_filename: htmlFilename,
+      youtube_url: finalYoutubeUrl, collect_items: collectCsv, collect_item_options: collectItemOptions,
+      image_sns: adTypes.hasImage ? imageSnsCsv : '', html_sns: adTypes.hasHtml ? htmlSnsCsv : '',
+      youtube_sns: adTypes.hasYoutube ? youtubeSnsCsv : '',
+    };
+    const [result] = await pool.execute<any>(
+      `UPDATE campaigns SET pending_edit=?, edit_version=?, edit_decision=NULL
+       WHERE id=? AND advertiser_id=? AND COALESCE(is_deleted,0)=0 AND COALESCE(edit_version,'')=?`,
+      [JSON.stringify(pending), uuidv4(), live.id, adv.id, live.edit_version || '']
     );
-
-    res.json({ ok: true, message: '캠페인이 수정되었습니다.' });
+    if (!result.affectedRows) return res.status(409).json({ error: '캠페인을 다시 열어 주세요.' });
+    req.app.get('io')?.to('adv:' + adv.id).emit('campaign:changed');
+    res.json({ ok: true, message: '수정 요청을 접수했습니다. 관리자 승인 후 반영됩니다.' });
   }
 );
 
@@ -622,6 +713,7 @@ router.delete('/:id(\\d{6}_\\d{4})', requireAdvertiser, async (req: Request, res
   }
 
   await pool.execute('UPDATE campaigns SET status = ?, files_backed_up = 0 WHERE id = ?', ['취소', campaign.id]);
+  req.app.get('io')?.to('adv:' + adv.id).emit('campaign:changed');
 
   backupCampaignFiles(campaign.id, adv.id);
   await pool.execute('UPDATE campaigns SET files_backed_up = 1 WHERE id = ?', [campaign.id]);
@@ -653,12 +745,12 @@ router.delete('/:id(\\d{6}_\\d{4})', requireAdvertiser, async (req: Request, res
 });
 
 // Excel 다운로드 (조회조건 전체)
-router.get('/excel/download', requireAdvertiser, async (req: Request, res: Response) => {
+router.get('/excel/download', requireAdvertiser, requireHospital, async (req: Request, res: Response) => {
   const adv = (req.session as any).advertiser;
   const { campaign_name, ad_type, from_date, to_date, status } = req.query;
 
-  let where = 'WHERE c.advertiser_id = ?';
-  const params: any[] = [adv.id];
+  let where = 'WHERE c.advertiser_id = ? AND c.hospital_id=?';
+  const params: any[] = [adv.id,hospitalId(req)];
   if (campaign_name) { where += ' AND c.campaign_name LIKE ?'; params.push(`%${campaign_name}%`); }
   if (ad_type === 'image')   { where += ' AND c.has_image = 1'; }
   if (ad_type === 'html')    { where += ' AND c.has_html = 1'; }
@@ -666,15 +758,17 @@ router.get('/excel/download', requireAdvertiser, async (req: Request, res: Respo
   if (from_date) { where += ' AND c.from_date >= ?'; params.push(from_date); }
   if (to_date)   { where += ' AND c.to_date <= ?';   params.push(to_date); }
   if (status)    { where += ' AND c.status = ?';     params.push(status); }
+  where += gridConditions(req, params, 'campaigns');
 
   const [rows] = await pool.execute<any[]>(
-    `SELECT c.* FROM campaigns c ${where} ORDER BY c.created_at DESC`, params
+    `SELECT c.*, ${metricSql} FROM campaigns c ${where} ORDER BY c.created_at DESC`, params
   );
 
   const wb  = new ExcelJS.Workbook();
   const ws  = wb.addWorksheet('캠페인 목록');
   ws.columns = [
     { header: '캠페인명',    key: 'campaign_name', width: 30 },
+    ...campaignMetrics.map(([key, header]) => ({ key, header, width: 17 })),
     { header: '이미지',      key: 'has_image',     width: 8  },
     { header: 'HTML',        key: 'has_html',      width: 8  },
     { header: 'YouTube',     key: 'has_youtube',   width: 10 },
@@ -685,9 +779,10 @@ router.get('/excel/download', requireAdvertiser, async (req: Request, res: Respo
     { header: '상태',        key: 'status',        width: 10 },
   ];
   ws.getRow(1).font = { bold: true };
-  for (const r of rows) {
+  for (const r of rows.map(withConversionRate)) {
     ws.addRow({
       campaign_name: r.campaign_name,
+      ...Object.fromEntries(campaignMetrics.map(([key]) => [key, r[key]])),
       has_image:     r.has_image  ? 'O' : '',
       has_html:      r.has_html   ? 'O' : '',
       has_youtube:   r.has_youtube? 'O' : '',
@@ -773,7 +868,7 @@ router.get('/form/:campaign_id', async (req: Request, res: Response) => {
 });
 
 // POST /api/campaigns/form/:campaign_id
-router.post('/form/:campaign_id', async (req: Request, res: Response) => {
+router.post('/form/:campaign_id', async (req: Request, res: Response, next) => {
   const campaignId = req.params.campaign_id;
   const [rows] = await pool.execute<any[]>(
     'SELECT id, collect_items, collect_item_options, status FROM campaigns WHERE id = ?',
@@ -807,10 +902,19 @@ router.post('/form/:campaign_id', async (req: Request, res: Response) => {
   vals.push(String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').slice(0, 45));
   vals.push(String(req.headers['user-agent'] || '').slice(0, 500));
 
-  await pool.execute(
-    `INSERT INTO customer_visits (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
-    vals
-  );
+  try {
+    const [visit] = await pool.execute<any>(
+      `INSERT INTO customer_visits (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
+      vals
+    );
+    const token = req.body.popup_token;
+    if (typeof token === 'string' && popupToken.test(token)) {
+      await pool.execute(
+        'UPDATE campaign_popup_views SET visit_id=? WHERE token=? AND campaign_id=? AND clicked=1 AND visit_id IS NULL',
+        [visit.insertId, token, campaignId]
+      ).catch(error => console.error('[Popup] attribution failed', error));
+    }
+  } catch (error) { return next(error); }
   res.json({ ok: true, message: String(options.__successMessage || '') || '제출되었습니다.' });
 });
 
@@ -853,12 +957,12 @@ router.get('/visit/:campaign_id', async (req: Request, res: Response) => {
 
 // ── 광고주의 고객 데이터 조회 ────────────────────────────────
 // GET /api/campaigns/customers?campaign=&customer_name=&email=&sns=&channel=&from_date=&to_date=&page=1&size=10
-router.get('/customers', requireAdvertiser, async (req: Request, res: Response) => {
+router.get('/customers', requireAdvertiser, requireHospital, async (req: Request, res: Response) => {
   const adv = (req.session as any).advertiser;
   const { campaign, customer_name, email, sns, channel, from_date, to_date, page = 1, size = 10 } = req.query;
 
-  let where = 'WHERE c.advertiser_id = ?';
-  const params: any[] = [adv.id];
+  let where = 'WHERE c.advertiser_id = ? AND c.hospital_id=?';
+  const params: any[] = [adv.id,hospitalId(req)];
   if (campaign)      { where += ' AND (c.campaign_name LIKE ? OR c.id LIKE ?)'; params.push(`%${campaign}%`, `%${campaign}%`); }
   if (customer_name) { where += ' AND cv.name LIKE ?';   params.push(`%${customer_name}%`); }
   if (email)         { where += ' AND cv.email LIKE ?';  params.push(`%${email}%`); }
@@ -867,12 +971,15 @@ router.get('/customers', requireAdvertiser, async (req: Request, res: Response) 
   if (from_date)     { where += ' AND DATE(cv.visited_at) >= ?'; params.push(from_date); }
   if (to_date)       { where += ' AND DATE(cv.visited_at) <= ?'; params.push(to_date); }
 
+  where += gridConditions(req, params, 'customers');
   const pageNum = Math.max(1, parseInt(String(page)));
   const sizeNum = Math.min(1000, Math.max(1, parseInt(String(size))));
   const offset  = (pageNum - 1) * sizeNum;
 
   const [countRows] = await pool.execute<any[]>(
-    `SELECT COUNT(*) AS total FROM customer_visits cv INNER JOIN campaigns c ON c.id = cv.campaign_id ${where}`,
+    `SELECT COUNT(*) AS total FROM customer_visits cv INNER JOIN campaigns c ON c.id = cv.campaign_id
+       LEFT JOIN doctors d ON d.id=cv.doctor_id LEFT JOIN managers m ON m.id=cv.manager_id
+       LEFT JOIN recruiters r ON r.id=cv.recruiter_id ${where}`,
     params
   );
   const total = countRows[0].total;
@@ -895,13 +1002,13 @@ router.get('/customers', requireAdvertiser, async (req: Request, res: Response) 
 });
 
 // ── 고객정보 대시보드 통계 ──────────────────────────────────
-// 고객=customer_visits 1행(유입). 병원ID 보유 = 환자(진료받음)로 간주.
-router.get('/customer-stats', requireAdvertiser, async (req: Request, res: Response) => {
+// 고객=customer_visits 1행(유입). 환자 ID가 등록된 유입만 환자 전환으로 집계.
+router.get('/customer-stats', requireAdvertiser, requireHospital, async (req: Request, res: Response) => {
   const adv = (req.session as any).advertiser;
   const monthStart = "DATE_FORMAT(NOW(),'%Y-%m-01')";
   const inMonth = `(cv.visited_at >= ${monthStart} AND cv.visited_at < ${monthStart} + INTERVAL 1 MONTH)`;
   const isToday = `DATE(cv.visited_at) = CURDATE()`;
-  const isPatient = `(cv.hospital_patient_id IS NOT NULL AND cv.hospital_patient_id <> '')`;
+  const isPatient = hasPatientId('cv');
   const [rows] = await pool.execute<any[]>(
     `SELECT
        COUNT(*)                                       AS total_customers,
@@ -914,8 +1021,8 @@ router.get('/customer-stats', requireAdvertiser, async (req: Request, res: Respo
        COUNT(DISTINCT cv.recruiter_id)                AS recruiter_count
      FROM customer_visits cv
      INNER JOIN campaigns c ON c.id = cv.campaign_id
-     WHERE c.advertiser_id = ?`,
-    [adv.id]
+     WHERE c.advertiser_id = ? AND c.hospital_id=?`,
+    [adv.id,hospitalId(req)]
   );
   const r: any = rows[0] || {};
   const stats: any = {};
@@ -951,7 +1058,7 @@ function calcPaymentAmount(amount: number, discountRate: number): number {
 // ── 단일 방문 수정 (병원ID / 노트 / 시술정보) ─────────────────
 // PUT /api/campaigns/customer-visits/:id
 // body: { hospital_patient_id?, customer_note?, visit_type?, treated_at?, treatment_amount?, treatment_discount_rate?, payment_method? }
-router.put('/customer-visits/:id', requireAdvertiser, async (req: Request, res: Response) => {
+router.put('/customer-visits/:id', requireAdvertiser, requireHospital, async (req: Request, res: Response) => {
   const adv = (req.session as any).advertiser;
   const id  = parseInt(req.params.id);
   const sets: string[] = [];
@@ -994,12 +1101,10 @@ router.put('/customer-visits/:id', requireAdvertiser, async (req: Request, res: 
     }
   }
   if (!sets.length) return res.status(400).json({ error: '변경할 항목이 없습니다.' });
-  vals.push(id, adv.id);
+  vals.push(id, adv.id, hospitalId(req));
   const [result]: any = await pool.execute(
-    `UPDATE customer_visits cv
-       INNER JOIN campaigns c ON c.id = cv.campaign_id
-       SET ${sets.join(', ')}
-       WHERE cv.id = ? AND c.advertiser_id = ?`,
+    `UPDATE customer_visits SET ${sets.map(s => s.replace(/^cv\./, '')).join(', ')}
+       WHERE id = ? AND campaign_id IN (SELECT id FROM campaigns WHERE advertiser_id = ? AND hospital_id=?)`,
     vals
   );
   if (!result.affectedRows) return res.status(404).json({ error: '대상을 찾을 수 없습니다.' });
@@ -1008,113 +1113,39 @@ router.put('/customer-visits/:id', requireAdvertiser, async (req: Request, res: 
 
 // ── 노트 일괄 수정: 동일 이름의 모든 방문 ─────────────────────
 // PUT /api/campaigns/customers-by-name/note  body: { name, customer_note }
-router.put('/customers-by-name/note', requireAdvertiser, async (req: Request, res: Response) => {
+router.put('/customers-by-name/note', requireAdvertiser, requireHospital, async (req: Request, res: Response) => {
   const adv = (req.session as any).advertiser;
   const { name } = req.body;
   if (!name) return res.status(400).json({ error: 'name이 필요합니다.' });
   const v   = req.body.customer_note;
   const val = (v == null || v === '') ? null : String(v).slice(0, 500);
   const [result]: any = await pool.execute(
-    `UPDATE customer_visits cv
-       INNER JOIN campaigns c ON c.id = cv.campaign_id
-       SET cv.customer_note = ?
-       WHERE cv.name = ? AND c.advertiser_id = ?`,
-    [val, name, adv.id]
+    `UPDATE customer_visits SET customer_note = ?
+       WHERE name = ? AND campaign_id IN (SELECT id FROM campaigns WHERE advertiser_id=? AND hospital_id=?)`,
+    [val, name, adv.id,hospitalId(req)]
   );
   res.json({ ok: true, affected: result.affectedRows });
 });
 
 // ── 환자(병원) ID 일괄 수정: 동일 이름의 모든 방문 ────────────
 // PUT /api/campaigns/customers-by-name/patient-id  body: { name, hospital_patient_id }
-router.put('/customers-by-name/patient-id', requireAdvertiser, async (req: Request, res: Response) => {
+router.put('/customers-by-name/patient-id', requireAdvertiser, requireHospital, async (req: Request, res: Response) => {
   const adv = (req.session as any).advertiser;
   const { name } = req.body;
   if (!name) return res.status(400).json({ error: 'name이 필요합니다.' });
   const v   = req.body.hospital_patient_id;
   const val = (v == null || v === '') ? null : String(v).slice(0, 50);
   const [result]: any = await pool.execute(
-    `UPDATE customer_visits cv
-       INNER JOIN campaigns c ON c.id = cv.campaign_id
-       SET cv.hospital_patient_id = ?
-       WHERE cv.name = ? AND c.advertiser_id = ?`,
-    [val, name, adv.id]
+    `UPDATE customer_visits SET hospital_patient_id = ?
+       WHERE name = ? AND campaign_id IN (SELECT id FROM campaigns WHERE advertiser_id = ? AND hospital_id=?)`,
+    [val, name, adv.id,hospitalId(req)]
   );
   res.json({ ok: true, affected: result.affectedRows });
 });
 
 // ── 광고주의 고객 데이터 (고객명 기준 집계) ─────────────────
 // GET /api/campaigns/customers-by-name?campaign=&customer_name=&...&page=1&size=10
-router.get('/customers-by-name', requireAdvertiser, async (req: Request, res: Response) => {
-  const adv = (req.session as any).advertiser;
-  const { campaign, customer_name, email, sns, channel, from_date, to_date, page = 1, size = 10 } = req.query;
-
-  let where = `WHERE c.advertiser_id = ? AND cv.name IS NOT NULL AND cv.name != ''`;
-  const params: any[] = [adv.id];
-  if (campaign)      { where += ' AND (c.campaign_name LIKE ? OR c.id LIKE ?)'; params.push(`%${campaign}%`, `%${campaign}%`); }
-  if (customer_name) { where += ' AND cv.name LIKE ?';   params.push(`%${customer_name}%`); }
-  if (email)         { where += ' AND cv.email LIKE ?';  params.push(`%${email}%`); }
-  if (sns)           { where += ' AND cv.sns LIKE ?';    params.push(`%${sns}%`); }
-  if (channel)       { where += ' AND cv.channel LIKE ?';params.push(`%${channel}%`); }
-  if (from_date)     { where += ' AND DATE(cv.visited_at) >= ?'; params.push(from_date); }
-  if (to_date)       { where += ' AND DATE(cv.visited_at) <= ?'; params.push(to_date); }
-
-  const pageNum = Math.max(1, parseInt(String(page)));
-  const sizeNum = Math.min(1000, Math.max(1, parseInt(String(size))));
-  const offset  = (pageNum - 1) * sizeNum;
-
-  // 고객별 grid: (name, campaign_id) 단위 행 — 같은 고객이 여러 캠페인이면 여러 행
-  const [countRows] = await pool.execute<any[]>(
-    `SELECT COUNT(*) AS total FROM (
-       SELECT cv.name, cv.campaign_id FROM customer_visits cv INNER JOIN campaigns c ON c.id = cv.campaign_id
-       ${where} GROUP BY cv.name, cv.campaign_id
-     ) sub`,
-    params
-  );
-  const total = countRows[0].total;
-
-  const [data] = await pool.execute<any[]>(
-    `SELECT cv.name AS name,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.id ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS visit_id,
-            c.id AS campaign_id, c.campaign_name AS campaign_name,
-            MIN(cv.visited_at) AS visited_at,
-            MAX(cv.treated_at) AS treated_at,
-            SUM(CASE WHEN cv.visit_type='treated' THEN 1 ELSE 0 END) AS treated_count,
-            SUM(CASE WHEN cv.visit_type='treated' THEN COALESCE(cv.treatment_amount, cv.payment_amount, 0) ELSE 0 END) AS treated_amount,
-            SUM(CASE WHEN cv.visit_type='treated' THEN COALESCE(cv.payment_amount,0) ELSE 0 END) AS payment_amount_sum,
-            MAX(cv.visit_type='treated') AS any_treated,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.email ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS email,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.user_id ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS user_id,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.hospital_patient_id ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS hospital_patient_id,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.customer_note ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS customer_note,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.nationality ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS nationality,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.pronunciation_ko ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS pronunciation_ko,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.birth_ymd ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS birth_ymd,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.birth_ym ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS birth_ym,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.referrer_name ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS referrer_name,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.referrer_email ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS referrer_email,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.payment_method ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS payment_method,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.payment_amount ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS payment_amount,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.treatment_amount ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS treatment_amount,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.treatment_discount_rate ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS treatment_discount_rate,
-            MAX(c.discount_rate) AS campaign_discount_rate,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.mobile ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS mobile,
-            SUBSTRING_INDEX(GROUP_CONCAT(cv.sns ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS sns,
-            SUBSTRING_INDEX(GROUP_CONCAT(d.name ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS doctor_name,
-            SUBSTRING_INDEX(GROUP_CONCAT(m.name ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS manager_name,
-            SUBSTRING_INDEX(GROUP_CONCAT(r.company_name ORDER BY cv.visited_at DESC SEPARATOR '||'), '||', 1) AS recruiter_name
-       FROM customer_visits cv
-       INNER JOIN campaigns c ON c.id = cv.campaign_id
-       LEFT  JOIN doctors    d ON d.id = cv.doctor_id
-       LEFT  JOIN managers   m ON m.id = cv.manager_id
-       LEFT  JOIN recruiters r ON r.id = cv.recruiter_id
-       ${where}
-       GROUP BY cv.name, cv.campaign_id
-       ORDER BY cv.name ASC, MAX(cv.visited_at) DESC
-       LIMIT ? OFFSET ?`,
-    [...params, sizeNum, offset]
-  );
-  res.json({ ok: true, data, total });
-});
+router.get('/customers-by-name', requireAdvertiser, requireHospital, customerList);
 
 // 견적서 읽음 추적
 router.get('/track/:token', async (req: Request, res: Response) => {

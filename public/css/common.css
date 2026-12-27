@@ -2,9 +2,37 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+.supervisor-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
+  padding-block: 6px;
+}
+.supervisor-heading > h1 { white-space: nowrap; }
+.supervisor-heading > p { color: #71717a; font-size: 12px; word-break: keep-all; }
+.supervisor-heading + .btn, .supervisor-heading + .actions { flex-shrink: 0; }
+
+.supervisor-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
+  padding-block: 6px;
+}
+.supervisor-heading > h1 { white-space: nowrap; }
+.supervisor-heading > p { color: #71717a; font-size: 12px; word-break: keep-all; }
+.supervisor-heading + .btn, .supervisor-heading + .actions { flex-shrink: 0; }
+
 :root {
   --primary:   #2563eb;
   --primary-d: #1d4ed8;
+  --primary-soft: #eff6ff;
+  --primary-selected: #dbeafe;
+  --primary-gradient-end: #e0e7ff;
+  --primary-rgb: 37,99,235;
   --success:   #16a34a;
   --warning:   #d97706;
   --danger:    #dc2626;
@@ -19,6 +47,16 @@
   --radius:    8px;
   --shadow:    0 4px 24px rgba(0,0,0,.10);
   --shadow-lg: 0 8px 40px rgba(0,0,0,.16);
+}
+
+:root[data-theme="admin"] {
+  --primary: #805037;
+  --primary-d: #603821;
+  --primary-soft: #faf3ec;
+  --primary-selected: #efddcc;
+  --primary-gradient-end: #e9d7c6;
+  --primary-rgb: 128,80,55;
+  accent-color: var(--primary);
 }
 
 body {
@@ -85,7 +123,7 @@ body {
 .tab-btn.active {
   color: var(--primary);
   border-bottom-color: var(--primary);
-  background: #eff6ff;
+  background: var(--primary-soft);
 }
 .tab-content { display: none; }
 .tab-content.active { display: block; }
@@ -112,7 +150,7 @@ body {
   flex-shrink: 0;
 }
 .collect-item:has(input:checked) {
-  background: #eff6ff;
+  background: var(--primary-soft);
   border-color: var(--primary);
 }
 .collect-item .info-icon {
@@ -149,7 +187,7 @@ body {
 .btn-danger     { background: var(--danger);   color: #fff; }
 .btn-danger:hover:not(:disabled)  { background: #b91c1c; }
 .btn-outline    { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
-.btn-outline:hover:not(:disabled) { background: #eff6ff; }
+.btn-outline:hover:not(:disabled) { background: var(--primary-soft); }
 .btn-ghost      { background: transparent; color: var(--gray-700); border: 1.5px solid var(--gray-300); }
 .btn-ghost:hover:not(:disabled)   { background: var(--gray-100); }
 .btn-sm { padding: 6px 12px; font-size: 13px; }
@@ -171,7 +209,7 @@ body {
   transition: border-color .15s, box-shadow .15s;
   outline: none;
 }
-.form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb),.12); }
 .form-control:disabled { background: var(--gray-100); color: var(--gray-500); cursor: not-allowed; }
 .form-control.is-invalid { border-color: var(--danger); }
 .form-hint { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
@@ -222,8 +260,8 @@ table.data-table td {
   padding: 9px 12px;
   color: var(--gray-700);
 }
-table.data-table tr:hover td { background: #eff6ff; }
-table.data-table tr.selected td { background: #dbeafe; }
+table.data-table tr:hover td { background: var(--primary-soft); }
+table.data-table tr.selected td { background: var(--primary-selected); }
 table.data-table tr { cursor: pointer; }
 table.data-table tr.subtotal-row td {
   background: #fef9c3;
@@ -260,8 +298,8 @@ table.data-table th { position: relative; }
   background: var(--gray-50);
   z-index: 3;
 }
-.data-table tr:hover .frozen-col          { background: #eff6ff; }
-.data-table tr.selected .frozen-col       { background: #dbeafe; }
+.data-table tr:hover .frozen-col          { background: var(--primary-soft); }
+.data-table tr.selected .frozen-col       { background: var(--primary-selected); }
 .data-table tr.subtotal-row .frozen-col   { background: #fef9c3; }
 .data-table .frozen-col.frozen-last {
   border-right: 2px solid var(--gray-400);
@@ -311,7 +349,7 @@ table.data-table th { position: relative; }
   transition: all .12s;
   color: var(--gray-700);
 }
-.page-btn:hover:not(:disabled) { background: #eff6ff; border-color: var(--primary); color: var(--primary); }
+.page-btn:hover:not(:disabled) { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
 .page-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
 .page-btn:disabled { opacity: .35; cursor: not-allowed; }
 
@@ -390,7 +428,7 @@ table.data-table th { position: relative; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
+  background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-gradient-end) 100%);
   padding: 20px;
 }
 .auth-card {
@@ -580,7 +618,7 @@ div[onclick]:hover .thumb-hover-mask { opacity: 1; }
   border-bottom: 1px solid var(--gray-200);
   transition: background .12s;
 }
-.sv-block-header:hover { background: #eff6ff; }
+.sv-block-header:hover { background: var(--primary-soft); }
 .sv-block-title {
   font-size: 13px; font-weight: 700; color: var(--gray-700);
 }
@@ -635,7 +673,7 @@ div[onclick]:hover .thumb-hover-mask { opacity: 1; }
 .cc-orig { font-size: 11px; opacity: .7; margin-top: 4px; border-top: 1px dashed rgba(0,0,0,.15); padding-top: 3px; }
 .cc-msg.me .cc-orig { border-top-color: rgba(255,255,255,.3); }
 .conv-item { padding: 10px 12px; border-bottom: 1px solid var(--gray-100); cursor: pointer; }
-.conv-item:hover, .conv-item.active { background: #eff6ff; }
+.conv-item:hover, .conv-item.active { background: var(--primary-soft); }
 
 /* 고객별 — 제출 카드 (모달 안에서 사용) */
 .cs-submission {
@@ -648,7 +686,7 @@ div[onclick]:hover .thumb-hover-mask { opacity: 1; }
   background: linear-gradient(to bottom, #f9fafb, #f3f4f6);
   border-bottom: 1px solid var(--gray-200);
 }
-.cs-submission-head:hover { background: #eff6ff; }
+.cs-submission-head:hover { background: var(--primary-soft); }
 .cs-submission.collapsed .cs-submission-head { border-bottom: none; }
 .cs-submission-title { font-weight: 700; color: var(--gray-700); flex: 1; }
 .cs-submission-date { font-size: 12px; color: var(--gray-500); }
@@ -752,11 +790,11 @@ div[onclick]:hover .thumb-hover-mask { opacity: 1; }
   transition: background .12s, border-color .12s, transform .12s;
 }
 .tab-config-list li:hover {
-  background: #eff6ff; border-color: var(--primary); transform: translateX(2px);
+  background: var(--primary-soft); border-color: var(--primary); transform: translateX(2px);
 }
 .tab-config-list li.dragging {
   opacity: 0.45; cursor: grabbing;
-  background: #dbeafe; border-color: var(--primary);
+  background: var(--primary-selected); border-color: var(--primary);
 }
 .tab-config-list li.drag-over {
   border-top: 3px solid var(--primary);
@@ -854,7 +892,7 @@ div[onclick]:hover .thumb-hover-mask { opacity: 1; }
   cursor: pointer;
   transition: all .12s;
 }
-.wyswyg-toolbar button:hover { background: #eff6ff; border-color: var(--primary); color: var(--primary); }
+.wyswyg-toolbar button:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
 .wyswyg-toolbar button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 .wyswyg-toolbar .wyswyg-sep { display: inline-block; width: 1px; height: 18px; background: var(--gray-300); margin: 0 4px; }
 .wyswyg-editor {
@@ -868,7 +906,7 @@ div[onclick]:hover .thumb-hover-mask { opacity: 1; }
   overflow-y: auto;
   max-height: 50vh;
 }
-.wyswyg-editor:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.wyswyg-editor:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb),.12); }
 .wyswyg-editor h2 { font-size: 22px; font-weight: 700; margin: 14px 0 8px; }
 .wyswyg-editor h3 { font-size: 18px; font-weight: 700; margin: 12px 0 6px; }
 .wyswyg-editor blockquote { border-left: 4px solid var(--primary); padding: 6px 12px; margin: 10px 0; background: #f3f4f6; color: var(--gray-700); }
@@ -886,7 +924,7 @@ div[onclick]:hover .thumb-hover-mask { opacity: 1; }
   outline: none;
   resize: vertical;
 }
-.wyswyg-source:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.wyswyg-source:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb),.12); }
 .wyswyg-readonly {
   font-size: 14px; line-height: 1.7;
 }
@@ -930,14 +968,14 @@ div[onclick]:hover .thumb-hover-mask { opacity: 1; }
 }
 .tag-input-wrap.focused {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb),.12);
 }
 .tag-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 3px 4px 3px 10px;
-  background: #eff6ff;
+  background: var(--primary-soft);
   color: var(--primary);
   border-radius: 12px;
   font-size: 12px;
@@ -1112,5 +1150,24 @@ div[onclick]:hover .thumb-hover-mask { opacity: 1; }
   font-size: 11px; cursor: pointer;
 }
 .sv-q-cond-check:has(input:checked) {
-  background: #dbeafe; border-color: var(--primary); color: var(--primary-d); font-weight: 600;
+  background: var(--primary-selected); border-color: var(--primary); color: var(--primary-d); font-weight: 600;
 }
+
+/* 세션 만료 안내 */
+.mx-session-dialog {
+  margin: auto; padding: 28px; width: min(400px, 92vw); border: 0; border-radius: 14px;
+  text-align: center; color: #18181b; background: white; box-shadow: 0 20px 60px #0003;
+}
+.mx-session-dialog::backdrop { background: rgba(0,0,0,.55); }
+.mx-session-dialog h2 { font-size: 19px; margin-bottom: 12px; }
+.mx-session-dialog p { font-size: 14px; color: #52525b; line-height: 1.6; }
+.mx-session-dialog #mx-countdown { margin: 12px 0; font-size: 32px; font-weight: 800; color: var(--danger); }
+.mx-session-dialog [role=alert] { color: var(--danger); }
+.mx-session-btns { display: flex; gap: 10px; margin-top: 20px; }
+.mx-session-btns button {
+  flex: 1; padding: 12px 4px; font: inherit; font-weight: 600; border: 0; border-radius: 8px;
+  color: #374151; background: #f3f4f6; cursor: pointer;
+}
+.mx-session-btns .mx-session-btn-extend { background: var(--primary); color: white; }
+.mx-session-btns .mx-session-btn-extend:hover { background: var(--primary-d); }
+.mx-session-btns button:disabled { opacity: .6; cursor: wait; }

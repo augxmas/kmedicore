@@ -7,8 +7,21 @@ import { generateVerificationCode } from '../utils/id-generator';
 import { uploadBizCert } from '../middleware/upload';
 import { generateTempPassword, PW_PATTERN } from '../utils/password';
 import crypto from 'crypto';
+import { checkLoginCode } from '../services/login-code';
+
+import { logout } from '../services/session-logout';
 
 const router = Router();
+
+// 직원은 대행사에 연결되어 있으므로 승인된 위탁 병원의 사업자번호도 확인한다.
+const staffAccountMatch = `LOWER(s.email)=LOWER(?) AND (
+  REPLACE(a.business_no,'-','')=? OR EXISTS (
+    SELECT 1 FROM hospital_agency_requests har
+    JOIN hospitals h ON h.id=har.hospital_id
+    WHERE har.advertiser_id=s.advertiser_id AND har.hospital_id=s.hospital_id AND har.status='approved'
+      AND h.status='approved' AND REPLACE(h.business_no,'-','')=?
+  )
+)`;
 
 function getClientIp(req: Request): string {
   return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '');
@@ -136,43 +149,52 @@ router.post('/register', uploadBizCert.single('biz_cert'), async (req: Request, 
   res.json({ ok: true, message: '대행사 등록 신청이 완료되었습니다. 승인 후 로그인이 가능합니다.' });
 });
 
-// 통합 로그인 — role: advertiser(관리자) / doctor(의사) / manager(담당자)
-router.post('/login', async (req: Request, res: Response) => {
-  const role = ['advertiser', 'doctor', 'manager'].includes(req.body.role) ? req.body.role : 'advertiser';
+router.post(['/login', '/login/verify', '/login/resend', '/hospital/login', '/hospital/login/verify', '/hospital/login/resend'], async (req: Request, res: Response) => {
+  const endpoint = req.path.replace(/\/$/, '').toLowerCase();
+  const hospitalLogin = endpoint.startsWith('/hospital/');
+  const followup = endpoint.endsWith('/verify') || endpoint.endsWith('/resend');
+  const pending = (req.session as any).loginChallenge;
+  if (followup && !pending) return res.status(410).json({ error: '인증 요청이 만료되었습니다. 다시 로그인해 주세요.' });
+  const role = followup ? pending.role : req.body.role ?? (hospitalLogin ? undefined : 'advertiser');
+  if (hospitalLogin ? !['doctor', 'manager'].includes(role) : role !== 'advertiser') {
+    return res.status(400).json({ error: '해당 로그인 화면에서 지원하지 않는 유형입니다.' });
+  }
   const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ error: '이메일과 비밀번호를 입력하세요.' });
+  if (!followup && (typeof email !== 'string' || !email || typeof password !== 'string' || !password))
+    return res.status(400).json({ error: '이메일과 비밀번호를 입력하세요.' });
 
   const ip = getClientIp(req);
 
   if (role === 'advertiser') {
     const { business_no } = req.body;
-    if (!business_no) return res.status(400).json({ error: '사업자등록번호를 입력하세요.' });
+    if (!followup && !business_no) return res.status(400).json({ error: '사업자등록번호를 입력하세요.' });
 
-    const emailHash = hashEmail(email);
     const [rows] = await pool.execute<any[]>(
       `SELECT id, password_hash, status, company_name, business_no,
               password_reset_required,
               fn_decrypt(contact_name) AS contact_name,
               fn_decrypt(contact_email) AS contact_email,
               last_login_ip, last_login_at
-         FROM advertisers WHERE email_hash = ?`,
-      [emailHash]
+         FROM advertisers WHERE ${followup ? 'id' : 'email_hash'} = ?`,
+      [followup ? pending.id : hashEmail(email)]
     );
     if (!rows.length) return res.status(401).json({ error: '입력하신 정보가 올바르지 않습니다.' });
     const advertiser = rows[0];
 
-    const normInput  = String(business_no).replace(/-/g, '');
-    const normStored = String(advertiser.business_no).replace(/-/g, '');
-    if (normInput !== normStored)
-      return res.status(401).json({ error: '입력하신 정보가 올바르지 않습니다.' });
-
-    const valid = await bcrypt.compare(password, advertiser.password_hash);
-    if (!valid) return res.status(401).json({ error: '입력하신 정보가 올바르지 않습니다.' });
+    if (!followup) {
+      const normInput = String(business_no).replace(/-/g, '');
+      const normStored = String(advertiser.business_no).replace(/-/g, '');
+      if (!normInput || normInput !== normStored || !(await bcrypt.compare(password, advertiser.password_hash)))
+        return res.status(401).json({ error: '입력하신 정보가 올바르지 않습니다.' });
+    }
 
     if (advertiser.status === 'pending')    return res.status(403).json({ error: '관리자 승인 대기 중입니다.' });
     if (advertiser.status === 'rejected')   return res.status(403).json({ error: '가입이 취소된 계정입니다.' });
     if (advertiser.status === 'terminated') return res.status(403).json({ error: '종료된 계정입니다.' });
 
+    if (advertiser.status !== 'approved') return res.status(403).json({ error: '승인된 계정만 로그인할 수 있습니다.' });
+    if (!await checkLoginCode(req, res, advertiser, !followup, 'advertiser')) return;
+    await new Promise<void>((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
     const prevIp = advertiser.last_login_ip;
     const prevAt = advertiser.last_login_at;
     await pool.execute(
@@ -196,6 +218,7 @@ router.post('/login', async (req: Request, res: Response) => {
       name: advertiser.contact_name,
       email: advertiser.contact_email,
     };
+    delete (req.session as any).customer;
     delete (req.session as any).selectedHospital;
     (req.session as any).lastActivity = Date.now();
 
@@ -212,32 +235,39 @@ router.post('/login', async (req: Request, res: Response) => {
 
   // 의사/담당자 로그인 — doctors / managers 테이블
   const table = role === 'doctor' ? 'doctors' : 'managers';
+  const staffBiz = followup ? pending.staffBiz : String(req.body.business_no || '').replace(/-/g, '');
+  if (!followup && !/^\d{10}$/.test(staffBiz))
+    return res.status(400).json({ error: '사업자등록번호를 확인하세요.' });
   const [staffRows] = await pool.execute<any[]>(
-    `SELECT s.id, s.name, s.email, s.password_hash, s.status, s.advertiser_id,
+    `SELECT s.id, s.name, s.email, s.password_hash, s.status, s.advertiser_id, s.hospital_id,
             a.company_name, a.business_no,
             fn_decrypt(a.contact_email) AS adv_email,
             fn_decrypt(a.contact_name)  AS adv_name
        FROM ${table} s
        INNER JOIN advertisers a ON a.id = s.advertiser_id
-       WHERE s.email = ? AND s.is_deleted = 0`,
-    [email]
+       WHERE ${followup ? 's.id = ?' : staffAccountMatch} AND s.is_deleted = 0 AND s.status='active' LIMIT 2`,
+    followup ? [pending.id] : [email.trim(), staffBiz, staffBiz]
   );
-  if (!staffRows.length) return res.status(401).json({ error: '입력하신 정보가 올바르지 않습니다.' });
+  if (staffRows.length !== 1) return res.status(401).json({ error: '입력하신 정보가 올바르지 않습니다.' });
   const staff = staffRows[0];
 
-  // 의사/담당자도 소속 병원의 사업자등록번호 일치 필요
-  const { business_no: staffBizNo } = req.body;
-  if (!staffBizNo) return res.status(400).json({ error: '사업자등록번호를 입력하세요.' });
-  if (String(staffBizNo).replace(/-/g, '') !== String(staff.business_no || '').replace(/-/g, ''))
+  if (!followup && (!staff.password_hash || !await bcrypt.compare(password, staff.password_hash)))
     return res.status(401).json({ error: '입력하신 정보가 올바르지 않습니다.' });
 
-  if (!staff.password_hash) return res.status(401).json({ error: '비밀번호가 설정되지 않았습니다. 관리자에게 문의하세요.' });
-  const valid = await bcrypt.compare(password, staff.password_hash);
-  if (!valid) return res.status(401).json({ error: '입력하신 정보가 올바르지 않습니다.' });
-
-  if (staff.status && staff.status !== 'active')
-    return res.status(403).json({ error: '활성 상태가 아닌 계정입니다.' });
-
+  if (!await checkLoginCode(req, res, { ...staff, staffBiz, contact_email: staff.email }, !followup, role)) return;
+  // 직원 등록 시 지정된 병원만 로그인 허용
+  const agencyLogin = staffBiz === String(staff.business_no).replace(/-/g, '');
+  const [hospitals] = await pool.execute<any[]>(
+    `SELECT h.id, h.company_name, h.serial_no FROM hospital_agency_requests har
+     JOIN hospitals h ON h.id=har.hospital_id
+     WHERE har.advertiser_id=? AND h.id=? AND har.status='approved' AND h.status='approved'
+       ${agencyLogin ? '' : "AND REPLACE(h.business_no,'-','')=?"} LIMIT 2`,
+    agencyLogin ? [staff.advertiser_id,staff.hospital_id] : [staff.advertiser_id,staff.hospital_id,staffBiz]
+  );
+  const hospital = hospitals.length === 1 ? hospitals[0] : null;
+  if (!hospital) return res.status(403).json({ error: '병원 연계 정보를 확인해 주세요.' });
+  await new Promise<void>((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
+  (req.session as any).selectedHospital = hospital;
   await pool.execute(
     `INSERT INTO login_histories (user_type, user_id, login_ip, session_id) VALUES (?, ?, ?, ?)`,
     [role, String(staff.id), ip, req.sessionID]
@@ -262,9 +292,76 @@ router.post('/login', async (req: Request, res: Response) => {
     ok:           true,
     role,
     contact_name: staff.name,
-    company_name: staff.company_name,
+    company_name: hospital?.company_name || staff.company_name,
     message: '환영합니다.',
   });
+});
+
+// 병원 직원은 메일 인증을 완료한 뒤에만 비밀번호를 변경한다.
+router.post('/hospital/forgot-password', async (req: Request, res: Response) => {
+  const { role, business_no, email } = req.body;
+  const table = role === 'doctor' ? 'doctors' : role === 'manager' ? 'managers' : null;
+  const biz = String(business_no || '').replace(/-/g, '');
+  if (!table || !/^\d{10}$/.test(biz) || typeof email !== 'string' || !/^[^\s@,;<>]+@[^\s@,;<>]+$/.test(email.trim()))
+    return res.status(400).json({ error: '로그인 유형, 사업자등록번호와 이메일을 확인하세요.' });
+  const sess = req.session as any;
+  if (sess.staffResetSentAt > Date.now() - 30000)
+    return res.status(429).json({ error: '인증번호는 발송 후 30초가 지나면 다시 요청할 수 있습니다.' });
+  const [rows] = await pool.execute<any[]>(
+    `SELECT s.id,s.email,s.advertiser_id,s.password_hash FROM ${table} s
+     JOIN advertisers a ON a.id=s.advertiser_id
+     WHERE ${staffAccountMatch} AND s.status='active'
+       AND s.is_deleted=0 AND s.password_hash IS NOT NULL LIMIT 2`,
+    [email.trim(), biz, biz]
+  );
+  delete sess.staffReset;
+  sess.staffResetSentAt = Date.now();
+  if (rows.length === 1) {
+    const staff = rows[0];
+    const code = crypto.randomInt(100000, 1000000).toString();
+    try {
+      await sendEmail({
+        templateKey: 'hospital_password_reset', to: staff.email, advertiserId: staff.advertiser_id, vars: {},
+        subject: '[KmediCore] 병원 직원 비밀번호 재설정 인증번호',
+        html: `<div style="max-width:480px;margin:auto;padding:28px;border:1px solid #ddd;border-radius:12px;text-align:center">
+          <h2>병원 직원 비밀번호 재설정</h2><p>${role === 'doctor' ? '의사' : '담당자'} 계정의 인증번호를 10분 안에 입력해 주세요.</p>
+          <div style="background:#eef2ff;color:#3346ce;font-size:30px;letter-spacing:6px;padding:18px;font-weight:bold">${code}</div>
+          <p>인증번호는 다른 사람에게 알려주지 마세요.<br>직접 요청하지 않으셨다면 이 메일을 무시하세요.</p></div>`,
+      });
+    } catch {
+      delete sess.staffResetSentAt;
+      return res.status(503).json({ error: '인증 메일을 보내지 못했습니다. 잠시 후 다시 요청하세요.' });
+    }
+    sess.staffReset = { table, staff, digest: crypto.createHash('sha256').update(code).digest('hex'),
+      expires: Date.now() + 600000, attempts: 0 };
+  }
+  res.json({ ok: true });
+});
+
+router.post('/hospital/reset-password', async (req: Request, res: Response) => {
+  const { code, new_password } = req.body;
+  const sess = req.session as any;
+  const reset = sess.staffReset;
+  if (!reset || reset.expires <= Date.now() || reset.attempts >= 5) {
+    delete sess.staffReset;
+    return res.status(400).json({ error: '인증번호를 다시 요청하세요.' });
+  }
+  if (typeof code !== 'string' || !/^\d{6}$/.test(code) ||
+      crypto.createHash('sha256').update(code).digest('hex') !== reset.digest) {
+    reset.attempts++;
+    return res.status(400).json({ error: reset.attempts >= 5 ? '인증번호를 다시 요청하세요.' : '인증번호가 일치하지 않습니다.' });
+  }
+  if (typeof new_password !== 'string' || !PW_PATTERN.test(new_password))
+    return res.status(400).json({ error: '새 비밀번호는 대소문자, 숫자, 특수문자를 포함한 8자리 이상이어야 합니다.' });
+  const { staff, table } = reset;
+  const [result] = await pool.execute<any>(
+    `UPDATE ${table} SET password_hash=? WHERE id=? AND advertiser_id=? AND email=?
+      AND password_hash=? AND is_deleted=0 AND status='active'`,
+    [await bcrypt.hash(new_password, 12), staff.id, staff.advertiser_id, staff.email, staff.password_hash]
+  );
+  delete sess.staffReset;
+  if (!result.affectedRows) return res.status(409).json({ error: '계정 정보가 변경되었습니다. 다시 요청하세요.' });
+  res.json({ ok: true });
 });
 
 // 비밀번호 분실 - 임시비밀번호 발급
@@ -275,7 +372,7 @@ router.post('/forgot-password', async (req: Request, res: Response) => {
 
   const emailHash = hashEmail(email);
   const [rows] = await pool.execute<any[]>(
-    `SELECT id, business_no, status,
+    `SELECT id, business_no, status, password_hash,
             fn_decrypt(contact_name) AS contact_name,
             fn_decrypt(contact_email) AS contact_email
      FROM advertisers WHERE email_hash = ?`,
@@ -301,11 +398,6 @@ router.post('/forgot-password', async (req: Request, res: Response) => {
   const tempPw = generateTempPassword();
   const hash   = await bcrypt.hash(tempPw, 12);
 
-  await pool.execute(
-    'UPDATE advertisers SET password_hash = ?, password_reset_required = 1 WHERE id = ?',
-    [hash, adv.id]
-  );
-
   try {
     await sendEmail({
       templateKey: 'temp_password',
@@ -313,8 +405,22 @@ router.post('/forgot-password', async (req: Request, res: Response) => {
       vars: { contact_name: adv.contact_name, temp_password: tempPw },
       advertiserId: adv.id,
     });
-  } catch (e: any) {
-    return res.status(500).json({ error: '이메일 발송에 실패했습니다: ' + e.message });
+  } catch {
+    return res.status(503).json({ error: '임시비밀번호 메일을 보내지 못했습니다. 비밀번호는 변경되지 않았습니다.' });
+  }
+
+  // Do not overwrite a newer password if the account changed while SMTP was pending.
+  try {
+    const [result] = await pool.execute<any>(
+      `UPDATE advertisers SET password_hash = ?, password_reset_required = 1
+       WHERE id = ? AND password_hash = ? AND email_hash = ? AND status = 'approved'`,
+      [hash, adv.id, adv.password_hash, emailHash]
+    );
+    if (!result.affectedRows) {
+      return res.status(409).json({ error: '계정 정보가 변경되어 발송된 임시비밀번호는 적용되지 않았습니다. 다시 요청해 주세요.' });
+    }
+  } catch {
+    return res.status(500).json({ error: '임시비밀번호를 저장하지 못했습니다. 다시 요청해 주세요.' });
   }
 
   res.json({ ok: true, message: '임시비밀번호가 이메일로 발송되었습니다.' });
@@ -444,15 +550,7 @@ router.put('/profile', async (req: Request, res: Response) => {
 });
 
 // 로그아웃
-router.post('/logout', async (req: Request, res: Response) => {
-  const sessionId = req.sessionID;
-  await pool.execute(
-    `UPDATE login_histories SET logout_at = NOW() WHERE session_id = ? AND logout_at IS NULL`,
-    [sessionId]
-  );
-  req.session.destroy(() => {});
-  res.json({ ok: true });
-});
+router.post('/logout', logout);
 
 router.get('/agency-hospitals', async (req: Request, res: Response) => {
   const sess: any = req.session;
@@ -533,14 +631,18 @@ router.post('/heartbeat', (req: Request, res: Response) => {
 
 // ── 고객(환자) 로그인 ──────────────────────────────────────
 // 병원별 이메일 유니크이므로 통보메일 링크의 ?h=<advertiser_id> 로 병원을 좁힌다.
-router.post('/customer-login', async (req: Request, res: Response) => {
+router.post(['/customer-login', '/customer-login/verify', '/customer-login/resend'], async (req: Request, res: Response) => {
+  const followup = /\/(verify|resend)\/?$/i.test(req.path);
+  const pending = (req.session as any).loginChallenge;
+  if (followup && pending?.role !== 'customer') return res.status(410).json({ error: '다시 로그인해 주세요.' });
   const { email, password } = req.body;
-  const advParam = req.body.advertiser_id ? parseInt(String(req.body.advertiser_id)) : null;
-  if (!email || !password) return res.status(400).json({ error: '이메일과 비밀번호를 입력하세요.' });
+  const advParam = !followup && req.body.advertiser_id ? parseInt(String(req.body.advertiser_id)) : null;
+  if (!followup && (typeof email !== 'string' || !email || typeof password !== 'string' || !password))
+    return res.status(400).json({ error: '이메일과 비밀번호를 입력하세요.' });
 
   const ip = getClientIp(req);
-  let where = 'WHERE c.email = ? AND c.is_deleted = 0 AND c.status = \'active\'';
-  const params: any[] = [email];
+  let where = `WHERE ${followup ? 'c.id' : 'c.email'} = ? AND c.is_deleted = 0 AND c.status = 'active'`;
+  const params: any[] = [followup ? pending.id : email];
   if (advParam) { where += ' AND c.advertiser_id = ?'; params.push(advParam); }
 
   const [rows] = await pool.execute<any[]>(
@@ -562,8 +664,10 @@ router.post('/customer-login', async (req: Request, res: Response) => {
   }
   const customer = rows[0];
   if (!customer.password_hash) return res.status(401).json({ error: '비밀번호가 설정되지 않았습니다.' });
-  const valid = await bcrypt.compare(password, customer.password_hash);
-  if (!valid) return res.status(401).json({ error: '입력하신 정보가 올바르지 않습니다.' });
+  if (!followup && !await bcrypt.compare(password, customer.password_hash))
+    return res.status(401).json({ error: '입력하신 정보가 올바르지 않습니다.' });
+  if (!await checkLoginCode(req, res, { ...customer, contact_email: customer.email }, !followup, 'customer')) return;
+  await new Promise<void>((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
 
   await pool.execute(
     'UPDATE customers SET last_login_at = NOW(), last_login_ip = ? WHERE id = ?',

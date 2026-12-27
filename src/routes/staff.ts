@@ -1,3 +1,5 @@
+import { hospitalId, requireHospital } from '../middleware/hospital';
+import { gridConditions } from '../utils/grid-conditions';
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import pool from '../config/database';
@@ -46,8 +48,8 @@ async function listStaff(table: 'doctors'|'managers', req: Request, res: Respons
   const adv = (req.session as any).advertiser;
   const { keyword, name, email, status, page = 1, size = 10 } = req.query;
   const fkCol = table === 'doctors' ? 'doctor_id' : 'manager_id';
-  let where = 'WHERE s.advertiser_id = ? AND s.is_deleted = 0';
-  const params: any[] = [adv.id];
+  let where = 'WHERE s.advertiser_id = ? AND s.hospital_id=? AND s.is_deleted = 0';
+  const params: any[] = [adv.id,hospitalId(req)];
   if (keyword) {  // 통합 검색(하위호환)
     where += ' AND (s.name LIKE ? OR s.email LIKE ?)';
     params.push(`%${keyword}%`, `%${keyword}%`);
@@ -55,6 +57,7 @@ async function listStaff(table: 'doctors'|'managers', req: Request, res: Respons
   if (name)  { where += ' AND s.name LIKE ?';  params.push(`%${name}%`); }
   if (email) { where += ' AND s.email LIKE ?'; params.push(`%${email}%`); }
   if (status) { where += ' AND s.status = ?'; params.push(status); }
+  where += gridConditions(req, params, table);
   const pageNum = Math.max(1, parseInt(String(page)));
   const sizeNum = Math.min(1000, Math.max(1, parseInt(String(size))));
   const offset  = (pageNum - 1) * sizeNum;
@@ -84,9 +87,9 @@ async function createStaff(table: 'doctors'|'managers', fields: string[], req: R
   const passwordHash = await bcrypt.hash(confirmCode, 12);
 
   // confirm_code_enc 는 fn_encrypt 로 저장 (관리자 화면에서 복호화 노출)
-  const cols = ['advertiser_id', ...Object.keys(body), 'password_hash'];
-  const placeholders = ['?', ...Object.keys(body).map(() => '?'), '?'];
-  const vals: any[] = [adv.id, ...Object.values(body), passwordHash];
+  const cols = ['advertiser_id','hospital_id', ...Object.keys(body), 'password_hash'];
+  const placeholders = ['?','?', ...Object.keys(body).map(() => '?'), '?'];
+  const vals: any[] = [adv.id, hospitalId(req), ...Object.values(body), passwordHash];
   cols.push('confirm_code_enc');
   placeholders.push('fn_encrypt(?)');
   vals.push(confirmCode);
@@ -129,10 +132,10 @@ async function updateStaff(table: 'doctors'|'managers', fields: string[], req: R
   for (const [k, v] of Object.entries(body)) { sets.push(`${k}=?`); vals.push(v); }
   if (password) { sets.push('password_hash=?'); vals.push(await bcrypt.hash(String(password), 12)); }
   if (!sets.length) return res.status(400).json({ error: '변경할 항목이 없습니다.' });
-  vals.push(id, adv.id);
+  vals.push(id, adv.id, hospitalId(req));
   try {
     const [result]: any = await pool.execute(
-      `UPDATE ${table} SET ${sets.join(', ')} WHERE id=? AND advertiser_id=? AND is_deleted=0`,
+      `UPDATE ${table} SET ${sets.join(', ')} WHERE id=? AND advertiser_id=? AND hospital_id=? AND is_deleted=0`,
       vals
     );
     if (!result.affectedRows) return res.status(404).json({ error: '대상을 찾을 수 없습니다.' });
@@ -148,8 +151,8 @@ async function deleteStaff(table: 'doctors'|'managers', req: Request, res: Respo
   const id = parseInt(req.params.id);
   const actor = getActor(req);
   const [result]: any = await pool.execute(
-    `UPDATE ${table} SET is_deleted=1, deleted_at=NOW(), deleted_by=? WHERE id=? AND advertiser_id=? AND is_deleted=0`,
-    [actor, id, adv.id]
+    `UPDATE ${table} SET is_deleted=1, deleted_at=NOW(), deleted_by=? WHERE id=? AND advertiser_id=? AND hospital_id=? AND is_deleted=0`,
+    [actor, id, adv.id, hospitalId(req)]
   );
   if (!result.affectedRows) return res.status(404).json({ error: '대상을 찾을 수 없습니다.' });
   res.json({ ok: true });
@@ -160,14 +163,15 @@ async function listAssignedPatients(role: 'doctor'|'manager', req: Request, res:
   const primaryCol = role === 'doctor' ? 'cv.doctor_id' : 'cv.manager_id';
   const { staff_id, campaign, customer_name, from_date, to_date, page = 1, size = 10 } = req.query;
 
-  let where = `WHERE c.advertiser_id = ? AND ${primaryCol} IS NOT NULL`;
-  const params: any[] = [adv.id];
+  let where = `WHERE c.advertiser_id = ? AND c.hospital_id=? AND ${primaryCol} IS NOT NULL`;
+  const params: any[] = [adv.id,hospitalId(req)];
   if (staff_id)      { where += ` AND ${primaryCol} = ?`; params.push(staff_id); }
   if (campaign)      { where += ' AND (c.campaign_name LIKE ? OR c.id LIKE ?)'; params.push(`%${campaign}%`, `%${campaign}%`); }
   if (customer_name) { where += ' AND cv.name LIKE ?'; params.push(`%${customer_name}%`); }
   if (from_date)     { where += ' AND DATE(cv.visited_at) >= ?'; params.push(from_date); }
   if (to_date)       { where += ' AND DATE(cv.visited_at) <= ?'; params.push(to_date); }
 
+  where += gridConditions(req, params, 'patients');
   const pageNum = Math.max(1, parseInt(String(page)));
   const sizeNum = Math.min(1000, Math.max(1, parseInt(String(size))));
   const offset  = (pageNum - 1) * sizeNum;
@@ -182,6 +186,7 @@ async function listAssignedPatients(role: 'doctor'|'manager', req: Request, res:
        FROM customer_visits cv
        INNER JOIN campaigns c ON c.id = cv.campaign_id
        ${joinPrimary}
+       ${joinOther}
        ${where}`,
     params
   );
@@ -256,12 +261,12 @@ router.put('/visits/:id/type', requireAdvertiser, async (req: Request, res: Resp
 });
 
 // 스탭 현황 통계 (의사/담당자 활성·비활성)
-router.get('/stats', requireAdvertiser, async (req: Request, res: Response) => {
+router.get('/stats', requireAdvertiser, requireHospital, async (req: Request, res: Response) => {
   const adv = (req.session as any).advertiser.id;
   const countOf = async (table: 'doctors' | 'managers') => {
     const [r] = await pool.execute<any[]>(
       `SELECT COUNT(*) AS total, COALESCE(SUM(status = 'active'), 0) AS active
-         FROM ${table} WHERE advertiser_id = ? AND is_deleted = 0`, [adv]);
+         FROM ${table} WHERE advertiser_id = ? AND hospital_id=? AND is_deleted = 0`, [adv,hospitalId(req)]);
     const total = Number(r[0].total) || 0;
     const active = Number(r[0].active) || 0;
     return { total, active, inactive: total - active };
@@ -270,17 +275,17 @@ router.get('/stats', requireAdvertiser, async (req: Request, res: Response) => {
 });
 
 // 의사 CRUD
-router.get   ('/doctors',     requireAdvertiser, (req, res) => listStaff   ('doctors',  req, res));
-router.post  ('/doctors',     requireAdvertiser, (req, res) => createStaff ('doctors',  DOCTOR_FIELDS, req, res));
-router.put   ('/doctors/:id', requireAdvertiser, (req, res) => updateStaff ('doctors',  DOCTOR_FIELDS, req, res));
-router.delete('/doctors/:id', requireAdvertiser, (req, res) => deleteStaff ('doctors',  req, res));
-router.get   ('/doctor-patients',  requireAdvertiser, (req, res) => listAssignedPatients('doctor',  req, res));
+router.get   ('/doctors',     requireAdvertiser, requireHospital, (req, res) => listStaff   ('doctors',  req, res));
+router.post  ('/doctors',     requireAdvertiser, requireHospital, (req, res) => createStaff ('doctors',  DOCTOR_FIELDS, req, res));
+router.put   ('/doctors/:id', requireAdvertiser, requireHospital, (req, res) => updateStaff ('doctors',  DOCTOR_FIELDS, req, res));
+router.delete('/doctors/:id', requireAdvertiser, requireHospital, (req, res) => deleteStaff ('doctors',  req, res));
+router.get   ('/doctor-patients',  requireAdvertiser, requireHospital, (req, res) => listAssignedPatients('doctor',  req, res));
 
 // 담당자 CRUD
-router.get   ('/managers',     requireAdvertiser, (req, res) => listStaff   ('managers', req, res));
-router.post  ('/managers',     requireAdvertiser, (req, res) => createStaff ('managers', MANAGER_FIELDS, req, res));
-router.put   ('/managers/:id', requireAdvertiser, (req, res) => updateStaff ('managers', MANAGER_FIELDS, req, res));
-router.delete('/managers/:id', requireAdvertiser, (req, res) => deleteStaff ('managers', req, res));
-router.get   ('/manager-patients', requireAdvertiser, (req, res) => listAssignedPatients('manager', req, res));
+router.get   ('/managers',     requireAdvertiser, requireHospital, (req, res) => listStaff   ('managers', req, res));
+router.post  ('/managers',     requireAdvertiser, requireHospital, (req, res) => createStaff ('managers', MANAGER_FIELDS, req, res));
+router.put   ('/managers/:id', requireAdvertiser, requireHospital, (req, res) => updateStaff ('managers', MANAGER_FIELDS, req, res));
+router.delete('/managers/:id', requireAdvertiser, requireHospital, (req, res) => deleteStaff ('managers', req, res));
+router.get   ('/manager-patients', requireAdvertiser, requireHospital, (req, res) => listAssignedPatients('manager', req, res));
 
 export default router;

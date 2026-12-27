@@ -1,13 +1,16 @@
 import { Server as SocketServer, Socket } from 'socket.io';
+import { approvedHospitalSerial } from '../middleware/hospital';
 import pool from '../config/database';
 import { translate, systemChat } from '../services/llm.service';
 import { appendChatTrainingLog } from '../services/chat-log.service';
+import { latestPlan, decidePlan, PlanError } from '../services/chat-context';
 import { countryToLang } from '../utils/lang';
 
 // socket.data 타입
 type SockCtx = {
   role: 'manager' | 'doctor' | 'advertiser' | 'customer';
   advertiserId: number;
+  hospitalId: number;
   participantType: 'manager' | 'doctor' | 'customer';
   participantId: number | null;
   name: string;
@@ -20,13 +23,13 @@ async function authSocket(socket: Socket): Promise<SockCtx | null> {
   const token = socket.handshake.auth?.chatToken;
   if (token) {
     const [rows] = await pool.execute<any[]>(
-      `SELECT ct.advertiser_id, ct.conversation_id, ct.customer_email, cc.customer_lang
+      `SELECT ct.advertiser_id, ct.conversation_id, ct.customer_email, cc.customer_lang, cc.hospital_id
          FROM chat_tokens ct INNER JOIN chat_conversations cc ON cc.id = ct.conversation_id
-        WHERE ct.token=? AND ct.revoked=0 AND ct.expires_at > NOW()`, [String(token)]);
+        WHERE cc.advertiser_id=ct.advertiser_id AND cc.hospital_id IS NOT NULL AND ct.token=? AND ct.revoked=0 AND ct.expires_at > NOW()`, [String(token)]);
     if (!rows.length) return null;
     const r = rows[0];
     return {
-      role: 'customer', advertiserId: r.advertiser_id, participantType: 'customer', participantId: null,
+      role: 'customer', hospitalId:r.hospital_id, advertiserId: r.advertiser_id, participantType: 'customer', participantId: null,
       name: r.customer_email, email: r.customer_email, conversationId: r.conversation_id, lang: r.customer_lang || 'en',
     };
   }
@@ -36,34 +39,60 @@ async function authSocket(socket: Socket): Promise<SockCtx | null> {
   const role = user.role || 'advertiser';
   if (!['manager', 'doctor', 'advertiser'].includes(role)) return null;
   return {
-    role, advertiserId: adv.id, participantType: role === 'doctor' ? 'doctor' : 'manager',
+    role, hospitalId:Number(sess.selectedHospital?.id), advertiserId: adv.id, participantType: role === 'doctor' ? 'doctor' : 'manager',
     participantId: user.id, name: user.name || '담당자', lang: 'ko',
   };
 }
 
 // 스탭이 해당 대화에 접근 가능한지
+// Post-linked chats follow the current assignment even before the first join.
+export const doctorChatScope = `(
+  EXISTS (SELECT 1 FROM consult_posts p0 WHERE p0.id=cc.post_id
+    AND p0.hospital_id=cc.hospital_id AND p0.advertiser_id=cc.advertiser_id
+    AND p0.is_deleted=0 AND p0.assigned_doctor_id=?)
+  OR (cc.post_id IS NULL AND EXISTS (SELECT 1 FROM chat_participants cp
+    WHERE cp.conversation_id=cc.id AND cp.advertiser_id=cc.advertiser_id
+      AND cp.participant_type='doctor' AND cp.participant_id=?))
+)`;
+
+export function refreshDoctorAccess(io: SocketServer, cid: number, doctorId: number) {
+  for (const socket of io?.sockets?.sockets.values() ?? []) {
+    const ctx = socket.data as SockCtx;
+    if (ctx.role !== 'doctor' || ctx.participantId === doctorId || !socket.rooms.has('conv:' + cid)) continue;
+    socket.leave('conv:' + cid);
+    socket.leave('conv-staff:' + cid);
+    const members = presence.get(cid);
+    const ids = members?.get(memberKey(ctx));
+    ids?.delete(socket.id);
+    if (!ids?.size) members?.delete(memberKey(ctx));
+    socket.emit('chat:unassigned', { conversationId: cid });
+  }
+}
+
 async function canAccess(ctx: SockCtx, conversationId: number): Promise<any | null> {
+  if (!ctx.hospitalId || (ctx.role!=='customer' && !await approvedHospitalSerial(ctx.advertiserId,ctx.hospitalId,{role:ctx.role,id:ctx.participantId??undefined}))) return null;
   const [rows] = await pool.execute<any[]>(
-    'SELECT * FROM chat_conversations WHERE id=? AND advertiser_id=?', [conversationId, ctx.advertiserId]);
+    'SELECT * FROM chat_conversations WHERE id=? AND advertiser_id=? AND hospital_id=?', [conversationId, ctx.advertiserId,ctx.hospitalId]);
   if (!rows.length) return null;
   const conv = rows[0];
   if (ctx.role === 'customer') return ctx.conversationId === conversationId ? conv : null;
   if (ctx.role === 'doctor') {
     const [p] = await pool.execute<any[]>(
-      `SELECT 1 FROM chat_participants WHERE conversation_id=? AND participant_type='doctor' AND participant_id=?`,
-      [conversationId, ctx.participantId]);
+      `SELECT 1 FROM chat_conversations cc WHERE cc.id=? AND ${doctorChatScope}`,
+      [conversationId, ctx.participantId, ctx.participantId]);
     return p.length ? conv : null;
   }
   return conv; // advertiser/manager
 }
 
 async function ensureCustomerLang(conv: any): Promise<string | null> {
+  if (conv.customer_lang) return conv.customer_lang;
   const [rows] = await pool.execute<any[]>(
     `SELECT cv.nationality
        FROM customer_visits cv INNER JOIN campaigns c ON c.id = cv.campaign_id
-      WHERE c.advertiser_id = ? AND cv.email = ? AND cv.nationality IS NOT NULL AND cv.nationality <> ''
+      WHERE c.advertiser_id = ? AND c.hospital_id=? AND cv.email = ? AND cv.nationality IS NOT NULL AND cv.nationality <> ''
       ORDER BY cv.visited_at DESC LIMIT 1`,
-    [conv.advertiser_id, conv.customer_email]);
+    [conv.advertiser_id, conv.hospital_id, conv.customer_email]);
   const lang = rows.length ? countryToLang(rows[0].nationality) : null;
   if (lang && conv.customer_lang !== lang) {
     await pool.execute('UPDATE chat_conversations SET customer_lang=? WHERE id=?', [lang, conv.id]);
@@ -115,9 +144,48 @@ export function initChat(io: SocketServer) {
     if (!ctx) { socket.emit('chat:error', { message: '인증 실패' }); socket.disconnect(true); return; }
     socket.data = ctx;
     if (ctx.role !== 'customer') socket.join('adv:' + ctx.advertiserId); // 스탭 기관방
+    if (ctx.role!=='customer' && ctx.hospitalId) {
+      approvedHospitalSerial(ctx.advertiserId,ctx.hospitalId,{role:ctx.role,id:ctx.participantId??undefined})
+        .then(serial=>{ if (serial && socket.connected) socket.join('consult:'+ctx.hospitalId); })
+        .catch(()=>{});
+    }
     if (ctx.role === 'customer' && ctx.conversationId) socket.join('conv:' + ctx.conversationId);
 
-    socket.on('chat:join', async (payload: any) => {
+    function onChat(event: string, handler: (payload: any) => Promise<void>) {
+      socket.on('chat:' + event, payload => {
+        handler(payload).catch(error => {
+          console.error('[chat]', event, error?.code || error?.name);
+          socket.emit('chat:error', { message: '상담 처리 중 오류가 발생했습니다. 다시 시도해 주세요.' });
+        });
+      });
+    }
+
+    const actor=()=>({type:ctx.role as 'doctor'|'manager'|'advertiser',id:ctx.participantId,hospitalId:ctx.hospitalId});
+    async function sendPlan(cid:number,broadcast=false) {
+      if (ctx.role==='customer') return;
+      const plan=await latestPlan(ctx.advertiserId,actor(),cid);
+      const target=broadcast && ctx.role!=='advertiser'?io.to('conv-staff:'+cid):socket;
+      target.emit('chat:plan',{conversationId:cid,plan});
+    }
+    onChat('plan-decision',async payload=>{
+      const cid=Number(payload?.conversationId);
+      if (!['doctor','manager'].includes(ctx.role)||!socket.rooms.has('conv-staff:'+cid)||
+          typeof payload.confirm!=='boolean'||!await canAccess(ctx,cid)) return;
+      try {
+        const result=await decidePlan(ctx.advertiserId,actor(),cid,Number(payload.id),payload.confirm);
+        if (result.message) {
+          io.to('conv:'+cid).emit('chat:message',rowToMsg(result.message));
+          io.to('consult:'+ctx.hospitalId).emit('chat:conversation-updated',{conversationId:cid});
+          if (result.changed) io.to('consult:'+ctx.hospitalId).emit('schedule:changed');
+        }
+      } catch(error) {
+        if (!(error instanceof PlanError)) console.error('[chat:plan-decision]',error?.code||error?.name);
+        socket.emit('chat:error',{message:error instanceof PlanError?error.message:'처리 결과를 확인할 수 없습니다. 일정을 다시 확인해 주세요.'});
+      }
+      await sendPlan(cid,true);
+    });
+
+    onChat('join', async (payload: any) => {
       const cid = parseInt(payload?.conversationId);
       const conv = await canAccess(ctx, cid);
       if (!conv) { socket.emit('chat:error', { message: '대화 접근 권한이 없습니다.' }); return; }
@@ -137,9 +205,10 @@ export function initChat(io: SocketServer) {
            FROM chat_messages m LEFT JOIN chat_attachments att ON att.id=m.attachment_id
           WHERE m.conversation_id=? ${onlyShared} ORDER BY m.id DESC LIMIT 100`, [cid]);
       socket.emit('chat:history', { conversationId: cid, messages: rows.reverse().map(rowToMsg) });
+      await sendPlan(cid);
     });
 
-    socket.on('chat:message', async (payload: any) => {
+    onChat('message', async (payload: any) => {
       const cid = parseInt(payload?.conversationId);
       const text = String(payload?.text || '').trim();
       if (!text) return;
@@ -188,11 +257,11 @@ export function initChat(io: SocketServer) {
         customerLang: customerLang || null,
       });
       io.to('conv:' + cid).emit('chat:message', msg);
-      io.to('adv:' + ctx.advertiserId).emit('chat:conversation-updated', { conversationId: cid });
+      io.to('consult:' + ctx.hospitalId).emit('chat:conversation-updated', { conversationId: cid });
     });
 
     // @시스템: 스탭 전용 LLM 질의 — 고객에게 보이지 않음(staff_only=1)
-    socket.on('chat:system', async (payload: any) => {
+    onChat('system', async (payload: any) => {
       if (ctx.role === 'customer') return; // 스탭 전용
       const cid = parseInt(payload?.conversationId);
       const text = String(payload?.text || '').trim();
@@ -222,49 +291,16 @@ export function initChat(io: SocketServer) {
         staffOnly: true,
       });
 
-      // 고객에게 처리 중 안내 표시(고객 언어로 번역)
-      const customerLang = await ensureCustomerLang(conv);
-      const waitingText = '조회중입니다. 잠시만 기다려주세요';
-      const waitingTargetLang = customerLang || 'en';
-      const waitingTr = await translate(waitingText, waitingTargetLang, {
-        advertiserId: ctx.advertiserId, conversationId: cid,
-        actorType: ctx.participantType as any, actorId: ctx.participantId, customerEmail: conv.customer_email,
-      });
-      const [waitRow]: any = await pool.execute(
-        `INSERT INTO chat_messages
-          (advertiser_id, conversation_id, sender_type, sender_id, original_text, original_lang, translated_text, translated_lang, staff_only)
-         VALUES (?,?, 'system', NULL, ?, 'ko', ?, ?, 0)`,
-        [ctx.advertiserId, cid, waitingText, waitingTr.translatedText, waitingTr.translatedText ? waitingTargetLang : null]);
-      const waitMsg = rowToMsg({
-        id: waitRow.insertId, conversation_id: cid, sender_type: 'system', sender_id: null,
-        original_text: waitingText, original_lang: 'ko',
-        translated_text: waitingTr.translatedText, translated_lang: waitingTr.translatedText ? waitingTargetLang : null,
-        staff_only: 0, read_by_customer_at: null, created_at: nowStamp(),
-      });
-      io.to('conv:' + cid).emit('chat:message', waitMsg);
-      await appendChatTrainingLog({
-        event: 'message_created',
-        advertiserId: ctx.advertiserId,
-        conversationId: cid,
-        messageId: waitRow.insertId,
-        senderType: 'system',
-        senderId: null,
-        originalText: waitingText,
-        originalLang: 'ko',
-        translatedText: waitingTr.translatedText,
-        translatedLang: waitingTr.translatedText ? waitingTargetLang : null,
-        customerEmail: conv.customer_email,
-        customerLang: customerLang || null,
-      });
-
+      // Internal prompts and drafts stay in the staff room.
       // LLM 호출
       let answer: string;
       try {
-        const today = new Date().toISOString().slice(0, 10);
-        const out = await systemChat(ctx.advertiserId, { type: ctx.role as any, id: ctx.participantId }, cid, [{ role: 'user', content: text }], today);
+        const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
+        const out = await systemChat(ctx.advertiserId,actor(),cid,[{role:'user',content:text}],today,
+          ()=>io.to('consult:'+ctx.hospitalId).emit('schedule:changed'),q.insertId);
         answer = out.answer;
       } catch (e) {
-        answer = '시스템 처리에 실패했습니다: ' + ((e as any)?.message || '');
+        answer = e instanceof PlanError ? e.message : '시스템 처리에 실패했습니다. 다시 시도해 주세요.';
       }
       const [aRow]: any = await pool.execute(
         `INSERT INTO chat_messages (advertiser_id, conversation_id, sender_type, sender_id, original_text, original_lang, staff_only)
@@ -273,6 +309,7 @@ export function initChat(io: SocketServer) {
         id: aRow.insertId, conversation_id: cid, sender_type: 'system', sender_id: null,
         original_text: answer, original_lang: 'ko', staff_only: 1, created_at: nowStamp(),
       }));
+      await sendPlan(cid,true);
       await appendChatTrainingLog({
         event: 'message_created',
         advertiserId: ctx.advertiserId,
@@ -289,7 +326,7 @@ export function initChat(io: SocketServer) {
     });
 
     // 시스템 답변을 고객에게 공유 → 고객 언어로 번역 후 일반 메시지로 브로드캐스트
-    socket.on('chat:share-system', async (payload: any) => {
+    onChat('share-system', async (payload: any) => {
       if (ctx.role === 'customer') return;
       const cid = parseInt(payload?.conversationId);
       const mid = parseInt(payload?.messageId);
@@ -330,15 +367,16 @@ export function initChat(io: SocketServer) {
         customerEmail: conv.customer_email,
         customerLang: customerLang || null,
       });
-      io.to('adv:' + ctx.advertiserId).emit('chat:conversation-updated', { conversationId: cid });
+      io.to('consult:' + ctx.hospitalId).emit('chat:conversation-updated', { conversationId: cid });
     });
 
-    socket.on('chat:typing', async (payload: any) => {
+    onChat('typing', async (payload: any) => {
       const cid = parseInt(payload?.conversationId);
+      if (!socket.rooms.has('conv:'+cid)) return;
       socket.to('conv:' + cid).emit('chat:typing', { conversationId: cid, who: ctx.participantType });
     });
 
-    socket.on('chat:read', async (payload: any) => {
+    onChat('read', async (payload: any) => {
       const cid = parseInt(payload?.conversationId);
       const conv = await canAccess(ctx, cid);
       if (!conv) return;
@@ -355,7 +393,7 @@ export function initChat(io: SocketServer) {
 }
 
 // 업로드 라우트에서 첨부 메시지 브로드캐스트용
-export function broadcastAttachment(io: SocketServer, advertiserId: number, conversationId: number, msg: any) {
+export function broadcastAttachment(io: SocketServer, hospitalId: number, conversationId: number, msg: any) {
   io.to('conv:' + conversationId).emit('chat:message', msg);
-  io.to('adv:' + advertiserId).emit('chat:conversation-updated', { conversationId });
+  io.to('consult:' + hospitalId).emit('chat:conversation-updated', { conversationId });
 }

@@ -1,158 +1,546 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="서울 청담 모즈클리닉에서 만나는 여행과 뷰티. 태국 고객을 위한 사전 상담과 맞춤 시술 안내.">
-  <title>MODS CLINIC | 서울에서 만나는 나다운 아름다움</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root{--ink:#20211f;--muted:#696b65;--cream:#f7f5f0;--paper:#fff;--sage:#7c8978;--sage-dark:#596554;--line:#deddd6;--blush:#d7aaa0;--max:1240px}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:var(--cream);font-family:'Noto Sans KR','Noto Sans Thai',sans-serif;word-break:keep-all}a{color:inherit;text-decoration:none}button{font:inherit}.wrap{width:min(var(--max),calc(100% - 48px));margin:auto}
-    .top-note{background:#29302a;color:#f5f3ec;text-align:center;padding:9px 20px;font-size:12px;letter-spacing:.06em}.header{position:sticky;top:0;z-index:50;background:rgba(247,245,240,.93);backdrop-filter:blur(16px);border-bottom:1px solid rgba(32,33,31,.09)}.nav{height:78px;display:flex;align-items:center;gap:34px}.brand{display:flex;flex-direction:column;line-height:1}.brand strong{font-family:'DM Serif Display',serif;font-size:27px;letter-spacing:.09em}.brand span{font-size:9px;letter-spacing:.28em;color:var(--sage-dark);margin-top:7px}.links{margin-left:auto;display:flex;gap:28px;font-size:13px;font-weight:600}.links a:hover{color:var(--sage-dark)}.lang{position:relative}.lang-btn{border:1px solid #c9cbc3;background:transparent;border-radius:99px;padding:9px 14px;cursor:pointer;font-size:12px}.lang-menu{display:none;position:absolute;right:0;top:44px;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 15px 35px rgba(0,0,0,.12)}.lang.open .lang-menu{display:block}.lang-menu button{width:100%;border:0;background:none;padding:9px 12px;text-align:left;border-radius:8px;cursor:pointer}.lang-menu button:hover,.lang-menu button.active{background:#eef0eb;color:var(--sage-dark)}
-    .hero{min-height:740px;display:grid;align-items:center;background-image:linear-gradient(90deg,rgba(247,245,240,.98) 0%,rgba(247,245,240,.93) 34%,rgba(247,245,240,.15) 64%,rgba(247,245,240,.05)),url('/assets/home/mods-seoul-beauty-hero.png');background-size:cover;background-position:center}.hero-copy{width:min(620px,54%);padding:86px 0}.eyebrow{display:flex;align-items:center;gap:12px;color:var(--sage-dark);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}.eyebrow:before{content:'';width:32px;height:1px;background:var(--sage)}h1{font-family:'DM Serif Display','Noto Sans KR','Noto Sans Thai',serif;font-size:clamp(48px,5.7vw,82px);line-height:1.04;font-weight:400;letter-spacing:-.035em;margin:24px 0}.hero h1 em{color:var(--sage-dark);font-weight:400}.lead{font-size:17px;line-height:1.9;color:#555851;max-width:570px}.actions{display:flex;gap:12px;margin-top:34px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:99px;font-size:13px;font-weight:700;transition:.2s;border:1px solid transparent}.btn-dark{background:var(--ink);color:#fff}.btn-dark:hover{background:var(--sage-dark);transform:translateY(-2px)}.btn-light{border-color:#b8bbb3;background:rgba(255,255,255,.55)}.btn-light:hover{background:#fff}.trust{display:flex;gap:28px;margin-top:52px;padding-top:25px;border-top:1px solid rgba(32,33,31,.15);font-size:12px;color:#5e625b}.trust span{display:flex;align-items:center;gap:8px}.trust i{width:6px;height:6px;border-radius:50%;background:var(--sage)}
-    section{padding:110px 0}.intro{background:#fff}.section-head{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px;align-items:start}.kicker{font-size:11px;letter-spacing:.18em;color:var(--sage-dark);font-weight:700}.section-head h2,.center-head h2{font-family:'DM Serif Display','Noto Sans KR','Noto Sans Thai',serif;font-weight:400;font-size:clamp(35px,4vw,57px);line-height:1.15;margin:15px 0}.section-copy{color:var(--muted);font-size:16px;line-height:2}.quote{margin-top:65px;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:24px;overflow:hidden}.quote article{padding:34px;border-right:1px solid var(--line)}.quote article:last-child{border:0}.quote b{display:block;font-family:'DM Serif Display',serif;color:var(--sage-dark);font-size:25px;font-weight:400;margin-bottom:10px}.quote p{margin:0;color:var(--muted);font-size:13px;line-height:1.8}
-    .programs{background:#edf0eb}.center-head{text-align:center;max-width:760px;margin:0 auto 48px}.center-head p{color:var(--muted);line-height:1.8}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:#fff;border-radius:20px;padding:34px;min-height:285px;position:relative;overflow:hidden;transition:.25s}.card:hover{transform:translateY(-5px);box-shadow:0 20px 45px rgba(45,52,45,.1)}.card-no{font-family:'DM Serif Display',serif;color:#c9cfc7;font-size:42px}.card h3{font-size:20px;margin:24px 0 12px}.card p{color:var(--muted);font-size:13px;line-height:1.8;margin:0}.card .tag{position:absolute;bottom:25px;left:34px;font-size:10px;letter-spacing:.12em;color:var(--sage-dark);font-weight:700}
-    .journey{background:#232824;color:#f3f1eb}.journey-grid{display:grid;grid-template-columns:1fr 1fr;gap:90px;align-items:center}.journey .kicker{color:#b7c2b2}.journey h2{font-family:'DM Serif Display','Noto Sans KR','Noto Sans Thai',serif;font-size:clamp(38px,4vw,58px);font-weight:400;line-height:1.15;margin:17px 0 24px}.journey-copy>p{color:#c5c9c3;line-height:1.9}.steps{display:grid;gap:0}.step{display:grid;grid-template-columns:54px 1fr;gap:20px;padding:25px 0;border-bottom:1px solid rgba(255,255,255,.13)}.step-num{width:42px;height:42px;border:1px solid #768075;border-radius:50%;display:grid;place-items:center;font-family:'DM Serif Display',serif;color:#d8ddd4}.step h3{font-size:15px;margin:0 0 7px}.step p{color:#9fa69e;font-size:12px;line-height:1.7;margin:0}
-    .proof{background:#fff}.proof-box{border-radius:30px;padding:70px;background:linear-gradient(120deg,#ece7de,#f6f4ee);display:grid;grid-template-columns:1.1fr .9fr;gap:70px;align-items:center}.proof h2{font-family:'DM Serif Display','Noto Sans KR','Noto Sans Thai',serif;font-size:clamp(37px,4vw,56px);font-weight:400;margin:12px 0 23px;line-height:1.18}.proof p{color:var(--muted);line-height:1.95}.proof-points{display:grid;gap:14px}.proof-point{background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.8);border-radius:15px;padding:18px 20px}.proof-point b{display:block;font-size:14px;margin-bottom:5px}.proof-point span{font-size:12px;color:var(--muted)}
-    .cta{padding:0 0 110px;background:#fff}.cta-box{background:var(--sage-dark);border-radius:28px;color:#fff;text-align:center;padding:78px 30px}.cta h2{font-family:'DM Serif Display','Noto Sans KR','Noto Sans Thai',serif;font-size:clamp(37px,4vw,55px);font-weight:400;margin:0 0 18px}.cta p{color:#dce1da;line-height:1.8}.cta .btn{background:#fff;color:var(--sage-dark);margin-top:20px}
-    footer{background:#191c19;color:#a9ada8;padding:55px 0}.foot{display:grid;grid-template-columns:1fr auto;gap:40px}.foot-brand{font-family:'DM Serif Display',serif;font-size:25px;letter-spacing:.08em;color:#fff}.foot p{font-size:11px;line-height:1.9;margin:15px 0 0}.foot-links{display:flex;gap:18px;font-size:12px;color:#d9dcd8}.mobile-menu{display:none}
-    @media(max-width:900px){.links{display:none}.hero{min-height:700px;background-position:63% center}.hero-copy{width:70%}.section-head,.journey-grid,.proof-box{grid-template-columns:1fr;gap:35px}.cards{grid-template-columns:1fr 1fr}.quote{grid-template-columns:1fr}.quote article{border-right:0;border-bottom:1px solid var(--line)}.proof-box{padding:45px}.mobile-menu{display:block;margin-left:auto}.nav>.lang{margin-left:0}}
-    @media(max-width:620px){.wrap{width:min(100% - 32px,var(--max))}.nav{height:68px;gap:12px}.brand strong{font-size:22px}.header .btn{display:none}.hero{min-height:760px;align-items:end;background-image:linear-gradient(0deg,rgba(247,245,240,1) 0%,rgba(247,245,240,.95) 41%,rgba(247,245,240,.05) 72%),url('/assets/home/mods-seoul-beauty-hero.png');background-position:65% top;background-size:auto 56%,auto 56%;background-repeat:no-repeat}.hero-copy{width:100%;padding:330px 0 55px}.hero h1{font-size:45px}.lead{font-size:14px}.actions{flex-direction:column}.trust{gap:10px;flex-wrap:wrap;margin-top:30px}.trust span{width:100%}section{padding:78px 0}.cards{grid-template-columns:1fr}.card{min-height:250px}.proof-box{padding:32px 24px}.cta{padding-bottom:78px}.cta-box{padding:55px 22px}.foot{grid-template-columns:1fr}.foot-links{flex-wrap:wrap}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kmedicare | 해외 환자 관리 CRM</title>
+<meta name="description" content="해외 마케팅부터 AI 다국어 상담, 예약과 내원, 귀국 후 사후 관리까지 병원과 대행사가 함께 관리하는 Kmedicare입니다.">
+<link rel="canonical" href="https://kmedicore.kr/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23D4B483' d='M11 1h10v10h10v10H21v10H11V21H1V11h10z'/%3E%3C/svg%3E">
+<link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_two@1.0/SeoulNamsanM.woff" as="font" type="font/woff" crossorigin>
+<style>
+/* 서울특별시 서울남산체 · https://www.seoul.go.kr/seoul/font.do */
+@font-face{
+  font-family:"SeoulNamsan";
+  src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_two@1.0/SeoulNamsanM.woff") format("woff");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+:root{
+  --site-font:"SeoulNamsan",system-ui,"Malgun Gothic",sans-serif;
+  --navy:#14213D;
+  --gold:#D4B483;
+  --bronze:#805C28;
+  --muted:#4B566D;
+  --line:#DFE3EA;
+  --cream:#F7EFDF;
+  --mist:#F0F3F8;
+}
+*{box-sizing:border-box}html{scroll-padding-top:98px}body{margin:0;font:16px/1.7 var(--site-font);letter-spacing:-.035em;color:var(--navy);word-break:keep-all;overflow-wrap:anywhere}
+.wrap{width:min(1140px,90%);margin:auto}header{background:white;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line)}
+nav,.row,.logo,.actions,.status,summary{display:flex;align-items:center}nav,.row,.status{justify-content:space-between}nav{min-height:80px;gap:20px}
+a{text-decoration:none;color:inherit}a:hover,summary:hover{color:var(--bronze)}.logo{gap:10px;font:bold 25px var(--site-font);letter-spacing:-1px}.logo i{background:var(--gold);width:30px;height:30px;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);transform:rotate(12deg)}
+.links a{margin:0 16px;font-weight:600}.button{display:inline-block;padding:13px 23px;border:1px solid #bac2ce;border-radius:10px;font-weight:700;background:white}.primary{background:var(--gold);border-color:var(--gold);color:var(--navy)}.primary:hover{background:var(--navy);border-color:var(--navy);color:white}nav .button{padding:8px 18px;font-size:15px}
+.hero{color:white;background:linear-gradient(90deg,#101c37fa,#14213de6 37%,transparent 66%),url("global-care.jpg") center 36%/cover}
+.logins,.languages{display:flex;gap:9px}
+.logins .agency-login{--login-color:#805037;--login-hover:#603821}
+.logins .hospital-login{--login-color:#2563eb;--login-hover:#1d4ed8}
+.logins .button{white-space:nowrap;background:var(--login-color);border-color:var(--login-color);color:white}
+.logins .button:is(:hover,:focus-visible){background:var(--login-hover);border-color:var(--login-hover)}
+.hero small,.hero em{color:var(--gold)}
+.hero small:before{content:"";display:inline-block;width:36px;height:2px;background:currentColor;margin-right:12px;vertical-align:middle}
+.hero .copy p{color:#f5f6fa;max-width:455px}
+.hero .button{color:white;background:#14213d80;border-color:#ffffffad}
+.hero .primary{color:var(--navy);background:var(--gold);border-color:var(--gold)}
+.hero .button:hover{background:white;color:var(--bronze)}
+#translation{background:linear-gradient(120deg,#f9f7f2,#e6ebf4)}
+#translation .row{gap:6%}
+#translation h2{margin-bottom:18px}
+.languages{margin-top:24px;flex-wrap:wrap}
+.languages button{font:inherit;font-size:15px;cursor:pointer;border:1px solid #bbc4d2;background:white;color:var(--navy);border-radius:24px;padding:8px 15px}
+.languages button[aria-pressed=true]{background:var(--navy);color:white;border-color:var(--navy)}
+.hero .row{padding:88px 0 94px;gap:3%}.copy{width:53%}small,summary span{color:var(--bronze);letter-spacing:.12em;font:bold 13px var(--site-font)}
+h1,h2,h3,h4,p{margin:0}h1{font-size:clamp(38px,4.3vw,65px);letter-spacing:-.065em;line-height:1.24;margin:20px 0 24px}em{color:var(--navy);font-style:normal}.copy p{font-size:19px;color:var(--muted);max-width:490px}.actions{gap:12px;margin-top:32px;flex-wrap:wrap}
+.panel{width:44%;position:relative;background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 26px 65px #14213d1c;padding:28px;margin:0 3% 24px 0}
+.status{border-bottom:1px solid var(--line);padding-bottom:18px;font-size:18px}.status span,.flow b{color:var(--bronze);background:var(--cream);border-radius:30px;padding:4px 12px;font-size:13px}
+.bubble{padding:14px 18px;background:var(--mist);width:fit-content;max-width:98%;margin:20px 0;border-radius:2px 16px 16px 16px}
+.bubble div{font-size:14px;border-top:1px solid #14213d18;padding-top:6px;margin-top:6px;color:var(--muted)}.reply{margin-left:auto;background:var(--navy);color:white;border-radius:16px 2px 16px 16px}.reply div{color:#f3dfbf;border-color:#ffffff38}
+.date{display:flex;align-items:center;gap:14px;background:white;border:1px solid var(--line);box-shadow:0 14px 34px #14213d16;margin:25px -61px -54px auto;padding:14px 20px;border-radius:15px;width:fit-content;font-size:14px}.date b{font-size:19px;background:var(--cream);color:var(--navy);border-radius:50%;padding:4px 12px}
+section.wrap{padding:78px 0}h2{font-size:clamp(28px,3vw,40px);line-height:1.35;letter-spacing:-.05em;margin:10px 0 34px}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}.photo{display:block;aspect-ratio:1.55;border-radius:16px;background:url("patient-journey.jpg") left top/201% auto;color:white;padding:12px 18px;font:bold 17px var(--site-font);text-shadow:0 1px 6px #101b33;box-shadow:inset 0 50px 60px -45px #101b33aa;margin-bottom:20px}
+.steps div:nth-child(2) .photo{background-position:right top}
+.steps div:nth-child(3) .photo{background-position:left bottom}
+.steps div:nth-child(4) .photo{background-position:right bottom}.steps h3{margin:10px 0;font-size:21px}.steps p,article{color:var(--muted)}
+#guide{max-width:910px}details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}summary{gap:24px;padding:22px 0;cursor:pointer;font-weight:700;font-size:20px;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:'+';margin-left:auto;font:26px var(--site-font)}details[open] summary:after{content:'−'}article{padding:0 0 28px;line-height:1.9}article h3,article h4{margin:25px 0 8px;color:var(--navy)}article p,li{margin:10px 0}article ol,ul{padding-left:24px}pre,.scroll{overflow:auto}pre{background:var(--mist);padding:16px;font-size:14px}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;border:1px solid var(--line)}th{background:var(--mist)}
+footer{background:var(--navy);color:#fff;padding:50px 0}footer .row{gap:22px;flex-wrap:wrap}footer a{margin-right:18px}footer a:hover{color:var(--gold)}
+footer .operator{margin-top:24px;padding-top:20px;border-top:1px solid #ffffff38;color:#dce3ef;font:normal 14px/1.8 var(--site-font)}
+footer .operator div{display:flex;flex-wrap:wrap;gap:4px 24px}
+footer .operator strong{color:white;font-size:16px}
+footer .operator a{margin:0;text-decoration:underline;text-underline-offset:3px}
+footer .operator p{margin-top:4px}
+@media(max-width:640px){footer .operator div{flex-direction:column}}
+@media(max-width:1100px){.links{display:none}.hero .row{padding:66px 0}.hero .copy{width:48%}.hero .copy p{font-size:17px}.steps{grid-template-columns:1fr 1fr}.date{margin-right:-32px}}
+@media(max-width:820px){
+.hero{background:var(--navy)}
+.hero:before{content:"";display:block;height:clamp(220px,60vw,380px);background:linear-gradient(transparent 68%,var(--navy)),url("global-care.jpg") 88% 30%/cover}
+.hero .row{padding:0 0 40px}.hero .copy,.copy,.panel{width:100%}
+#translation .row{display:block}.panel{padding:20px;margin:32px 0 16px}
+.hero h1{margin:10px 0 16px}.actions{margin-top:22px}
+}
+@media(max-width:640px){
+html{scroll-padding-top:120px}nav{padding:12px 0;flex-direction:column;gap:10px}.logo{font-size:21px}.logo i{width:24px;height:24px}.logins{width:100%}.logins .button{flex:1;text-align:center;padding:7px 3px;font-size:14px}
+.hero .copy p,.copy p{font-size:16px}h1{font-size:clamp(30px,8.5vw,40px)}.button{padding:12px 10px;font-size:14px}.steps{grid-template-columns:1fr}section.wrap{padding:44px 0}.date{margin-right:-20px}.bubble{font-size:14px}summary{font-size:17px;gap:12px}footer a{font-size:14px}.languages button{padding:6px 10px;font-size:14px}
+}
+h2,.copy p{text-wrap:balance}
+.guide-art{display:block;flex:none;width:62px;aspect-ratio:1;background:url("guide-art.jpg") var(--tile)/400% 200% no-repeat}
+#guide summary{padding:12px 0;gap:18px}
+.guide-figure{display:flex;align-items:center;gap:4%;margin:0 0 28px;padding:24px 4%;background:linear-gradient(115deg,#f9f6ef,#f0f3f8);border-radius:18px;color:var(--navy)}
+#ai .guide-art{background:url("/guide-ai-automation.jpg") center/contain no-repeat}
+.guide-figure .guide-art{width:23%;mix-blend-mode:multiply}
+.guide-figure figcaption{flex:1;min-width:0;font-size:14px;line-height:1.65}
+.guide-figure strong{display:block;font-size:19px;margin-bottom:14px}
+.diagram{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.diagram span{background:white;padding:7px 12px;border:1px solid var(--line);border-radius:8px;font-weight:600}
+.diagram b{color:var(--bronze);font-size:18px}
+#finance .diagram span:last-child{background:var(--navy);color:white}
+.conversion{margin-bottom:10px}
+.conversion b{display:inline-block;min-width:80px}
+.conversion div{display:flex;align-items:center;gap:10px;font-weight:700}
+.conversion meter{flex:1;min-width:0;height:22px;appearance:none;background:none}
+.conversion meter::-webkit-meter-bar{background:#dce0e8;border:none;height:10px}
+.conversion meter::-webkit-meter-optimum-value{background:var(--navy);border-radius:6px}
+.conversion meter::-moz-meter-bar{background:var(--navy)}
+@media(max-width:900px){
+  #guide summary{gap:10px;font-size:16px}
+  summary .guide-art{width:46px}
+  .guide-figure{display:block;padding:16px}
+  .guide-figure .guide-art{width:144px;margin:auto}
+  .guide-figure strong{font-size:17px;text-align:center;text-wrap:balance}
+  .diagram{flex-direction:column;gap:4px}
+  .diagram b{line-height:1;transform:rotate(90deg)}
+  #finance .diagram b{transform:none}
+  .diagram span{width:100%;text-align:center}
+}
+#campaigns{background:var(--navy);color:white}
+#campaigns small{color:var(--gold)}
+#campaigns h2{margin-bottom:20px}
+#campaigns p{color:#e2e7f0;line-height:1.85}
+.campaign-layout{display:grid;grid-template-columns:1.12fr 1fr;gap:6%;align-items:center}
+.campaign-layout h3{margin:28px 0 8px;font-size:21px}
+.form-demo{color:var(--navy);background:white;padding:clamp(18px,3vw,32px);border-radius:20px;min-width:0}
+.form-demo h3{margin:0}
+.form-demo label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.form-demo select{font:inherit;font-size:15px;background:white;color:var(--navy);border:1px solid #bac2ce;border-radius:8px;padding:6px 10px}
+.form-demo .status{flex-wrap:wrap;gap:10px}
+.field-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px 18px;margin:20px 0}
+.field-settings label{font-size:15px}
+.preview-sheet{background:var(--mist);border-radius:12px;padding:18px}
+.preview-sheet strong{display:block;margin-bottom:10px;font-size:18px}
+.preview-sheet div{background:white;border:1px solid var(--line);border-radius:7px;padding:7px 12px;font-size:15px;margin-top:6px}
+.preview-sheet b{color:#a14128}
+.demo-note{display:block;margin-top:12px;color:var(--muted);font-size:13px}
+.results{border-top:1px solid #ffffff38;margin-top:44px;padding-top:30px;display:flex;gap:5%;align-items:center}
+.results h3{font-size:21px;margin-bottom:6px}
+.results a{color:var(--gold);font-weight:700;white-space:nowrap}
+@media(max-width:900px){
+  .campaign-layout,.results{display:block}
+  .form-demo{margin-top:28px}
+  .results a{display:inline-block;margin-top:14px}
+}
+.chat-work{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:6%}
+.chat-copy{grid-column:2;grid-row:1}
+.chat-copy h2{margin-bottom:20px;font-size:clamp(26px,2.7vw,38px)}
+.chat-copy p{color:var(--muted);font-size:17px;margin-top:12px}
+.chat-copy strong,.chat-visual strong{color:var(--bronze)}
+.chat-example-title{margin-top:22px;font-size:17px}
+.chat-examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chat-examples button{font:inherit;font-size:15px;font-weight:600;border:1px solid #bbc4d2;background:white;color:var(--navy);padding:9px 16px;border-radius:30px;cursor:pointer}
+.chat-examples button:hover{border-color:var(--navy)}
+.chat-examples button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:white}
+.chat-copy .chat-hint{font-size:14px}
+.chat-visual{margin:0;min-width:0;grid-column:1;grid-row:1}
+.chat-visual img{width:100%;height:auto;display:block;border-radius:22px}
+.chat-visual figcaption{position:relative;background:white;border-radius:18px;margin:-18% 5% 0;padding:18px 22px;box-shadow:0 12px 36px #14213d1c;border:1px solid var(--line);font-size:16px;line-height:1.6}
+#chat-result{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;color:var(--muted)}
+@media(max-width:900px){
+  .chat-work{display:block}
+  .chat-visual{margin:22px auto 0;max-width:560px}
+  .chat-examples button{padding:8px 12px;font-size:14px}
+  .chat-visual figcaption{font-size:15px;padding:14px;margin-inline:3%}
+}
+.inquiry-nav{font-weight:700;color:var(--bronze);white-space:nowrap}
+@media(max-width:1240px){.links{display:none}}
+@media(max-width:640px){
+  header nav.wrap{display:grid;grid-template-columns:1fr auto;gap:10px}
+  .logins{grid-column:1/-1}
+  .inquiry-nav{font-size:15px}
+}
+#inquiry{background:var(--mist)}
+.inquiry-layout{display:grid;grid-template-columns:1fr 1.65fr;gap:7%;align-items:start}
+.inquiry-copy h2{margin-bottom:18px}
+.inquiry-copy p{color:var(--muted);font-size:18px}
+.inquiry-copy .inquiry-note{border-top:1px solid #ccd3df;padding-top:18px;margin-top:24px;font-size:14px}
+#inquiry-form,#inquiry-success{background:white;border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 50px #14213d0c;padding:clamp(20px,3vw,38px);color:var(--navy)}
+#inquiry-form{display:grid;gap:20px;min-width:0}
+#inquiry-form fieldset{padding:0;border:0;margin:0;min-width:0}
+#inquiry-form legend,#inquiry-form label{font-weight:700;padding:0;font-size:15px}
+#inquiry-form span,#contact-hint{font-weight:400;font-size:13px;color:var(--muted)}
+#inquiry-form label{min-width:0;display:block}
+#inquiry-form .inquiry-kind label{display:inline-flex;align-items:center;gap:6px;margin:6px 24px 0 0;cursor:pointer}
+.inquiry-kind input{width:18px;height:18px;margin:0;accent-color:var(--navy)}
+#inquiry-form :is(input:not([type=radio]),textarea){display:block;margin:6px 0 0;width:100%;padding:10px 12px;border:1px solid #bdc5d3;border-radius:9px;font:inherit;font-size:16px;font-weight:400;color:var(--navy);resize:vertical}
+#inquiry-form input::file-selector-button{border:0;border-radius:6px;padding:7px 12px;background:var(--mist);color:var(--navy);cursor:pointer;margin-right:12px}
+#inquiry-form .inquiry-contact{border-top:1px solid var(--line)}
+#inquiry-form .inquiry-contact legend{padding-right:12px;font-size:18px}
+.inquiry-contact div{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:15px}
+#inquiry .button{background:var(--navy);border:none;color:white;cursor:pointer;font:inherit;font-weight:700}
+#inquiry .button:hover{background:#28416e}
+#inquiry .button:disabled{opacity:.6;cursor:wait}
+#inquiry-error{color:#aa2828;font-size:14px}
+#inquiry-error:empty{display:none}
+#inquiry-success{text-align:center;width:min(90%,420px)}
+#inquiry-success::backdrop{background:#101c3799}
+#inquiry-success .button{min-width:100px;margin-top:22px}
+@media(max-width:820px){
+  .inquiry-layout{display:block}
+  .inquiry-copy{margin-bottom:22px}
+}
+@media(max-width:540px){.inquiry-contact div{grid-template-columns:1fr}}
+button,input,textarea,select,code,input::file-selector-button{font-family:var(--site-font)}
+</style>
 </head>
 <body>
-  <div class="top-note" data-i18n="topNote">서울 여행 전, 온라인 상담으로 나에게 맞는 뷰티 플랜을 준비하세요.</div>
-  <header class="header">
-    <div class="wrap nav">
-      <a class="brand" href="/"><strong>MODS</strong><span>CLINIC · SEOUL</span></a>
-      <nav class="links">
-        <a href="#story" data-i18n="navStory">서울 뷰티 여행</a><a href="#programs" data-i18n="navPrograms">시술 프로그램</a><a href="#journey" data-i18n="navJourney">상담·예약 과정</a><a href="#trust" data-i18n="navTrust">모즈의 신뢰</a><a href="/notices" data-i18n="navNotices">공지사항</a>
-      </nav>
-      <a class="btn btn-dark" href="/consult?h=3" data-i18n="navConsult">온라인 상담</a>
-      <div class="lang" id="langPicker">
-        <button type="button" class="lang-btn" id="langBtn" aria-haspopup="true" aria-expanded="false">한국어 ▾</button>
-        <div class="lang-menu"><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="th">ไทย</button></div>
-      </div>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div class="wrap"><div class="hero-copy">
-        <div class="eyebrow" data-i18n="heroEyebrow">Beauty trip to Cheongdam, Seoul</div>
-        <h1 data-i18n-html="heroTitle">서울을 즐기고,<br><em>나다운 아름다움</em>을 만나다.</h1>
-        <p class="lead" data-i18n="heroLead">한국에 오기 전 간단한 온라인 상담과 예약을 준비하세요. 서울의 문화와 여행을 충분히 즐기면서, 나에게 꼭 맞는 뷰티 케어까지 편안하게 경험할 수 있습니다.</p>
-        <div class="actions"><a class="btn btn-dark" href="/consult?h=3" data-i18n="heroCta">여행 전 상담 시작하기</a><a class="btn btn-light" href="#programs" data-i18n="heroMore">프로그램 둘러보기</a></div>
-        <div class="trust"><span><i></i><b data-i18n="trust1">청담동 프리미엄 클리닉</b></span><span><i></i><b data-i18n="trust2">개인별 맞춤 디자인</b></span><span><i></i><b data-i18n="trust3">외국인 고객 상담</b></span></div>
-      </div></div>
-    </section>
-
-    <section class="intro" id="story"><div class="wrap">
-      <div class="section-head"><div><div class="kicker">SEOUL BEAUTY JOURNEY</div><h2 data-i18n-html="storyTitle">여행의 설렘에<br>아름다움을 더하는 시간</h2></div><div class="section-copy" data-i18n-html="storyCopy">K-뷰티를 경험하기 위해 한국을 찾는 일은 이제 세계적으로 자연스러운 여행 방식이 되었습니다. 복잡한 수술이 아니어도 피부 컨디션, 얼굴선, 볼륨과 탄력을 세심하게 다듬는 짧은 시술로 여행의 만족을 더할 수 있습니다.<br><br>입국 전에 원하는 모습과 여행 일정을 알려주세요. 충분한 사전 상담을 통해 무리 없는 시술과 회복 계획을 준비하면, 서울의 문화와 미식을 즐기면서 한층 더 자신감 있는 모습으로 돌아갈 수 있습니다.</div></div>
-      <div class="quote"><article><b data-i18n="valueTitle1">Plan before arrival</b><p data-i18n="valueCopy1">방문 전 상담으로 고민, 일정, 선호 시술을 미리 확인합니다.</p></article><article><b data-i18n="valueTitle2">Beauty in your rhythm</b><p data-i18n="valueCopy2">여행을 방해하지 않는 범위에서 개인별 뷰티 플랜을 제안합니다.</p></article><article><b data-i18n="valueTitle3">Enjoy Seoul fully</b><p data-i18n="valueCopy3">청담에서의 케어와 서울의 문화·쇼핑·미식을 함께 즐겨보세요.</p></article></div>
-    </div></section>
-
-    <section class="programs" id="programs"><div class="wrap">
-      <div class="center-head"><div class="kicker">SIGNATURE BEAUTY</div><h2 data-i18n="programTitle">여성 고객이 많이 찾는 뷰티 프로그램</h2><p data-i18n="programLead">피부 상태와 얼굴의 균형, 여행 일정에 따라 의료진 상담 후 적합한 방법을 안내합니다.</p></div>
-      <div class="cards">
-        <article class="card"><div class="card-no">01</div><h3 data-i18n="p1Title">리프팅 & 탄력</h3><p data-i18n="p1Copy">처짐과 탄력 저하를 세심하게 살펴 자연스럽고 정돈된 인상을 위한 맞춤 리프팅을 제안합니다.</p><span class="tag">LIFTING · FIRMING</span></article>
-        <article class="card"><div class="card-no">02</div><h3 data-i18n="p2Title">V라인 & 얼굴 윤곽</h3><p data-i18n="p2Copy">얼굴형과 근육, 지방의 균형을 고려해 매끄럽고 세련된 페이스 라인을 디자인합니다.</p><span class="tag">V-LINE · CONTOUR</span></article>
-        <article class="card"><div class="card-no">03</div><h3 data-i18n="p3Title">필러 & 보톡스</h3><p data-i18n="p3Copy">과하지 않은 볼륨과 표정의 자연스러움을 중요하게 생각하는 섬세한 쁘띠 케어입니다.</p><span class="tag">FILLER · BOTOX</span></article>
-        <article class="card"><div class="card-no">04</div><h3 data-i18n="p4Title">스킨 퀄리티 케어</h3><p data-i18n="p4Copy">민감성, 수분, 모공, 색소와 피부결 등 현재 피부 고민에 맞춘 맑고 건강한 피부 관리입니다.</p><span class="tag">SKIN · GLOW</span></article>
-        <article class="card"><div class="card-no">05</div><h3 data-i18n="p5Title">얼굴 볼륨 디자인</h3><p data-i18n="p5Copy">개인의 얼굴 비율을 존중하며 필요한 부분에 부드러운 입체감과 생기를 더합니다.</p><span class="tag">VOLUME · BALANCE</span></article>
-        <article class="card"><div class="card-no">06</div><h3 data-i18n="p6Title">바디 라인 & 탄력</h3><p data-i18n="p6Copy">팔, 복부, 허벅지 등 신경 쓰이는 부위의 라인과 탄력을 위한 선택형 바디 프로그램입니다.</p><span class="tag">BODY · CONTOUR</span></article>
-      </div>
-    </div></section>
-
-    <section class="journey" id="journey"><div class="wrap journey-grid">
-      <div class="journey-copy"><div class="kicker">BEFORE YOU FLY</div><h2 data-i18n-html="journeyTitle">한국에 오기 전부터<br>편안하게 준비하세요.</h2><p data-i18n="journeyCopy">낯선 나라에서의 시술이 걱정되지 않도록 방문 목적과 일정을 먼저 듣고 준비합니다. 상담 내용은 의료진의 대면 진료를 대신하지 않으며, 최종 시술은 내원 후 상태를 확인해 결정합니다.</p><a class="btn btn-light" style="color:#fff;border-color:#737b72;margin-top:20px" href="/consult?h=3" data-i18n="journeyCta">온라인 상담 연결</a></div>
-      <div class="steps"><div class="step"><div class="step-num">1</div><div><h3 data-i18n="step1Title">온라인 사전 상담</h3><p data-i18n="step1Copy">고민 부위, 원하는 변화, 한국 체류 일정을 편하게 알려주세요.</p></div></div><div class="step"><div class="step-num">2</div><div><h3 data-i18n="step2Title">맞춤 일정 제안</h3><p data-i18n="step2Copy">여행 동선과 회복 시간을 고려해 상담·예약 일정을 안내합니다.</p></div></div><div class="step"><div class="step-num">3</div><div><h3 data-i18n="step3Title">청담 모즈클리닉 방문</h3><p data-i18n="step3Copy">내원 후 의료진이 상태를 확인하고 적합한 방법과 주의사항을 설명합니다.</p></div></div><div class="step"><div class="step-num">4</div><div><h3 data-i18n="step4Title">서울 여행과 애프터케어</h3><p data-i18n="step4Copy">안내받은 주의사항을 지키며 서울에서의 특별한 시간을 즐기세요.</p></div></div></div>
-    </div></section>
-
-    <section class="proof" id="trust"><div class="wrap"><div class="proof-box">
-      <div><div class="kicker">TRUSTED BY ASIA</div><h2 data-i18n-html="proofTitle">다시 찾는 고객이 말해주는<br>모즈의 신뢰</h2><p data-i18n="proofCopy">모즈클리닉에는 일본과 중국을 비롯한 해외 고객의 방문이 이어지고 있으며, 다시 찾아주시는 고객이 많은 검증된 의료기관입니다. 이제 그 경험을 바탕으로 태국 여성의 얼굴 특징과 피부 고민, 여행 방식에 맞춘 서비스를 본격적으로 준비합니다. 태국 고객 한 분 한 분이 안심하고 아름다움을 발견할 수 있도록 세심하게 듣겠습니다.</p></div>
-      <div class="proof-points"><div class="proof-point"><b data-i18n="proof1Title">아시아 고객 진료 경험</b><span data-i18n="proof1Copy">일본·중국 등 다양한 해외 고객과 쌓아온 상담 경험</span></div><div class="proof-point"><b data-i18n="proof2Title">높은 재방문 신뢰</b><span data-i18n="proof2Copy">한 번의 방문을 넘어 지속적인 관계로 이어지는 케어</span></div><div class="proof-point"><b data-i18n="proof3Title">태국 고객 맞춤 서비스</b><span data-i18n="proof3Copy">얼굴 특징, 피부 고민과 여행 일정을 고려한 세심한 제안</span></div></div>
-    </div></div></section>
-
-    <section class="cta"><div class="wrap"><div class="cta-box"><h2 data-i18n="ctaTitle">당신의 서울 뷰티 여행은 상담에서 시작됩니다.</h2><p data-i18n-html="ctaCopy">궁금한 시술과 한국 방문 일정을 알려주세요.<br>모즈클리닉이 편안한 첫걸음을 함께 준비하겠습니다.</p><a class="btn" href="/consult?h=3" data-i18n="ctaButton">지금 상담하기</a></div></div></section>
-  </main>
-
-  <footer><div class="wrap foot"><div><div class="foot-brand">MODS CLINIC</div><p data-i18n-html="footerInfo">서울특별시 강남구 압구정로80길 33, 2층 (청담동, 아트빌딩)<br>의료기관명: 모즈의원 · 대표번호: 02-545-1618<br>© MODS CLINIC. All Rights Reserved.</p></div><div class="foot-links"><a href="/consult?h=3" data-i18n="footerConsult">온라인 상담</a><a href="https://www.modsclinic.co.kr/bbs/content.php?co_id=location" target="_blank" rel="noopener" data-i18n="footerLocation">오시는 길</a><a href="/admin" data-i18n="footerAdmin">관리자</a></div></div></footer>
-
-  <div id="campaignLaunchPopup" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(17,20,18,.72);backdrop-filter:blur(6px);padding:22px;align-items:center;justify-content:center">
-    <div id="campaignLaunchBox" style="position:relative;width:fit-content;max-width:100%;max-height:calc(100vh - 44px);background:transparent;border-radius:14px;overflow:hidden;box-shadow:0 28px 80px rgba(0,0,0,.35)">
-      <button type="button" id="campaignLaunchClose" aria-label="팝업 닫기" style="position:absolute;z-index:2;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(20,24,21,.82);color:#fff;font-size:24px;cursor:pointer">×</button>
-      <a id="campaignLaunchLink" href="#" style="display:block;line-height:0"><img id="campaignLaunchImage" alt="태국 최초 회원가입 이벤트" style="display:block;width:auto;max-width:min(100%,920px);height:auto;max-height:calc(100vh - 44px);object-fit:contain;background:transparent"></a>
-      <button type="button" id="campaignHideToday" data-i18n="campaignHideToday" style="position:absolute;z-index:2;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap;border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:9px 18px;background:rgba(20,24,21,.82);color:#fff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.24)">오늘 하루 안 열기</button>
-    </div>
+<header><nav class="wrap" aria-label="주요 메뉴">
+<a class="logo" href="#top"><i></i>Kmedicare</a>
+<div class="links"><a href="#journey">서비스 소개</a><a href="#translation">AI 다국어 상담</a><a href="#campaigns">다국어 캠페인</a><a href="#guide">이용 가이드</a></div>
+<a class="inquiry-nav" href="#inquiry">문의하기</a>
+<div class="logins"><a class="button agency-login" href="/admin">대행사 로그인</a><a class="button hospital-login" href="/hospital">병원관계자 로그인</a></div>
+</nav></header>
+<main id="top">
+<div class="hero"><div class="wrap row">
+<div class="copy"><small>GLOBAL PATIENT CARE</small>
+<h1>해외 마케팅부터<br><em>귀국 후 관리까지</em></h1>
+<p>해외 환자의 첫 문의부터 예약과 진료, 귀국 후 상담까지. 병원과 대행사가 AI 다국어 번역으로 환자와 소통합니다.</p>
+<div class="actions"><a class="button primary" href="/hospital/register">병원 등록 신청 ↗</a><a class="button" href="/admin/register">대행사 가입 신청 ↗</a></div>
+</div>
+</div></div>
+<section id="journey" class="wrap"><small>PATIENT JOURNEY</small><h2>국경을 넘어 이어지는 환자 관리</h2>
+<div class="steps">
+<div><span aria-hidden="true" class="photo">01</span><h3><a href="#campaigns">해외 마케팅 ↗</a></h3><p>어떤 채널에서 시작한 문의가 실제 내원으로 이어졌는지 비교합니다.</p></div>
+<div><span aria-hidden="true" class="photo">02</span><h3><a href="#ai">다국어 상담 ↗</a></h3><p>환자는 모국어로 질문하고 담당자는 원문과 AI 번역을 함께 확인합니다.</p></div>
+<div><span aria-hidden="true" class="photo">03</span><h3><a href="#chat-scheduling">예약과 진료 ↗</a></h3><p>환자의 체류 일정에 맞춰 예약을 조율하고 의료진에게 문진 내용을 전달합니다.</p></div>
+<div><span aria-hidden="true" class="photo">04</span><h3><a href="#process">귀국 후 관리 ↗</a></h3><p>환자가 귀국한 뒤에도 상담 기록을 보며 경과를 확인하고 후속 진료를 안내합니다.</p></div>
+</div></section>
+<div id="translation"><section class="wrap row">
+<div class="copy"><small>AI TRANSLATION</small>
+<h2>서로의 언어로 나누는 상담</h2>
+<p>환자는 모국어로 질문하고, 의료진은 한국어로 답합니다. 언어를 선택해 AI가 번역한 상담 예시를 확인해 보세요.</p>
+<div class="languages" role="group" aria-label="상담 예시 언어">
+<button lang="en" aria-pressed="true">English</button>
+<button lang="ja" aria-pressed="false">日本語</button>
+<button lang="th" aria-pressed="false">ไทย</button>
+<button lang="vi" aria-pressed="false">Tiếng Việt</button>
+</div></div>
+<div class="panel" aria-live="polite">
+<div class="status"><strong>다국어 상담 예시</strong><span>✦ AI 번역</span></div>
+<div class="bubble"><span lang="en">Can I visit next Friday?</span><div>다음 주 금요일에 방문할 수 있나요?</div></div>
+<div class="bubble reply">네, 오전 10시에 예약 가능합니다.<div lang="en">Yes, we have a slot at 10 AM.</div></div>
+<div class="date"><b>✓</b> 금요일 오전 10시 · 예약 확정</div>
+</div>
+</section></div>
+<section class="wrap chat-work" id="chat-scheduling" aria-labelledby="chat-title">
+<div class="chat-copy">
+<small>AI ASSISTANT</small>
+<h2 id="chat-title">환자와 대화하던 채팅창에서<br>CRM 업무를 처리하세요</h2>
+<p><strong>@시스템</strong>을 입력하고 한 칸 띄운 뒤, 확인할 내용이나 처리할 일을 평소 말하듯 적으세요. 메뉴를 일일이 클릭하거나 다른 화면으로 이동할 필요가 없습니다.</p>
+<p>문진 응답 통계를 확인하는 방법을 묻거나, 환자와 합의한 일정으로 예약 변경을 요청해 보세요. AI가 상담 맥락을 참고해 기능 사용법을 안내하고, 권한에 따라 CRM 기능을 실행합니다.</p>
+<h3 class="chat-example-title">활용 예시 · 채팅 중 예약 관리</h3>
+<div class="chat-examples" role="group" aria-label="예약 업무 예시 선택">
+<button type="button" aria-pressed="true" data-prompt="이 환자의 다음 예약이 언제야?" data-result="다음 주 금요일 오전 10시, 김하늘 의사 진료입니다.">예약 조회</button>
+<button type="button" aria-pressed="false" data-prompt="다음 주 금요일 오전 10시에 김하늘 의사 진료를 30분 예약해 줘." data-result="예약 확정 · 금요일 10:00~10:30, 담당 의사에게 알림을 보냈습니다.">예약 확정</button>
+<button type="button" aria-pressed="false" data-prompt="환자와 합의한 화요일 오후 1시로 변경하고 알려 줘." data-result="금요일 10:00 → 화요일 13:00 · 변경안과 환자에게 보낼 안내문을 확인해 주세요.">예약 변경</button>
+</div>
+<p class="chat-hint">버튼을 누르면 예약 업무별 요청과 응답 예시가 바뀝니다.</p>
+</div>
+<figure class="chat-visual">
+<img src="/chat-scheduling.jpg" width="1536" height="1024" loading="lazy" alt="병원 상담 담당자가 헤드셋을 착용하고 컴퓨터로 환자와 상담하는 모습">
+<figcaption aria-live="polite" aria-atomic="true">
+<div><strong>@시스템</strong> <span id="chat-prompt">이 환자의 다음 예약이 언제야?</span></div>
+<div id="chat-result">다음 주 금요일 오전 10시, 김하늘 의사 진료입니다.</div>
+</figcaption>
+</figure>
+</section>
+<div id="campaigns"><section class="wrap" aria-labelledby="campaign-title">
+<div class="campaign-layout">
+<div>
+<small>GLOBAL CAMPAIGNS</small>
+<h2 id="campaign-title">언어에 제약 없는<br>캠페인 등록</h2>
+<p>한국어로 캠페인명과 설명을 작성하고 지원 언어 중 필요한 언어를 선택하세요. AI 번역을 검토한 뒤 언어별로 이미지와 영상을 지정해 하나의 캠페인으로 등록할 수 있습니다.</p>
+<h3>캠페인과 문진의 수집 항목도 직접 설정</h3>
+<p>관리자가 캠페인과 문진의 수집 항목을 각각 지정합니다. 캠페인 신청 때는 이름과 이메일만 받고, 방문 전 문진에서는 생년월일과 국적, 연락처를 추가로 받을 수 있습니다.</p>
+</div>
+<div class="form-demo">
+<div class="status"><h3>수집 폼 설정 체험</h3>
+<select id="preview-language" aria-label="환자용 폼 미리보기 언어">
+<option value="th">태국어</option><option value="vi">베트남어</option><option value="ar">아랍어</option>
+<option value="en">영어</option><option value="zh">중국어</option><option value="ja">일본어</option>
+</select></div>
+<div class="field-settings"></div>
+<div class="preview-sheet" aria-live="polite" aria-atomic="true"></div>
+<span class="demo-note">언어와 수집 항목을 바꿔 보세요. 별표(*)는 필수 항목입니다. 이 예시에서는 개인정보를 수집하지 않습니다.</span>
+</div></div>
+<div class="results"><div><h3>캠페인 유입부터 환자 전환까지 성과 측정</h3>
+<p>캠페인별 유입 건수를 클릭하면 해당 고객 목록과 환자 ID 등록 여부를 확인할 수 있습니다. 대시보드에서는 전체 기간과 이번 달의 유입 건수 중 환자 ID가 등록된 비율을 비교할 수 있습니다.</p></div>
+<a href="#marketing">채널별 성과 비교 예시 ↗</a></div>
+<div class="results"><div><h3>홈페이지와 SNS까지 함께 운영하면 캠페인 효과가 커집니다</h3>
+<p>캠페인을 맡은 대행사에 병원 홈페이지와 SNS 운영도 함께 맡겨 보세요. SNS에서 본 행사와 홈페이지의 안내, 상담창의 답변이 일치하면 환자가 필요한 정보를 찾고 예약하기가 쉬워집니다. 대행사는 채널별 문의와 실제 내원 결과를 비교해 다음 홍보에 반영할 수 있습니다.</p></div>
+<a href="#inquiry" id="partnership-link">제휴 문의하기 ↗</a></div>
+</section></div>
+<section id="guide" class="wrap"><small>SERVICE GUIDE</small><h2>Kmedicare 이용 가이드</h2>
+<details id="overview" style="--tile:0% 0%"><summary><i class="guide-art" aria-hidden="true"></i><span>01</span>개요</summary><article><figure class="guide-figure"><div class="guide-art" role="img" aria-label="지구를 돌며 병원으로 향하는 항공기"></div>
+    <figcaption><strong>해외에서 시작한 상담을 귀국 후에도 이어갑니다.</strong><div class="diagram"><span>해외 홍보</span><b>→</b><span>다국어 상담</span><b>→</b><span>예약·내원</span><b>→</b><span>사후 관리</span></div></figcaption></figure><p>Kmedicare는 병원이 <strong>해외 마케팅과 홍보로 외국인 고객을 유치하고, 상담과 예약을 통해 실제 진료로 연결하며, 귀국 후에도 환자를 관리하는 전 과정</strong>을 지원하는 CRM 시스템입니다.</p>
+<p>병원과 대행사는 어떤 홍보 채널을 통해 고객이 처음 문의했는지, 그 문의가 예약과 내원으로 이어졌는지 확인할 수 있습니다. 진료 후에는 이전 상담과 진료 기록을 바탕으로 환자의 회복 경과를 확인하고 필요한 후속 진료를 안내합니다.</p>
+<p><strong>AI 다국어 번역</strong>을 활용하면 병원과 대행사는 언어에 구애받지 않고 해외 고객과 소통할 수 있습니다. 홍보 문구와 공지사항을 여러 언어로 제공하고, 상담 중에는 환자가 모국어로 보낸 질문을 한국어로 읽고 한국어로 작성한 답변을 환자의 언어로 전달할 수 있습니다.</p>
+<h3>병원과 대행사의 업무 관계</h3>
+<p>병원은 <strong>한 곳 이상의 대행사</strong>를 지정할 수 있고, 대행사도 <strong>한 곳 이상의 병원</strong>을 관리할 수 있습니다.</p>
+<p>병원은 대행사별로 맡길 업무와 공유할 정보의 범위를 정합니다. 예를 들어 한 병원이 A 대행사에 해외 광고와 캠페인 운영을, B 대행사에 외국어 상담과 예약 조율을 맡길 수 있습니다. A 대행사는 다른 병원의 광고도 맡을 수 있습니다.</p>
+<p>대행사는 외국인 환자 유치업을 겸하는 법인일 수도 있습니다. 유치업 겸업은 병원이 대행사를 지정하는 데 필요한 조건이 아닙니다.</p>
+<p><strong>병원과 대행사 간 결제와 송금은 Kmedicare 외부에서 별도로 진행합니다.</strong> Kmedicare에는 양측이 대금을 결제하거나 송금하는 기능이 없습니다. 대행사는 약정한 대금의 결제·송금이 완료된 것을 전제로 Kmedicare에서 병원이 맡긴 업무를 수행합니다.</p>
+<h3>대행사와 유치업자의 역할 구분</h3>
+<ul><li><strong>대행사</strong>는 병원이 지정한 업무 범위에 따라 광고·마케팅과 해외 환자 관리를 담당합니다.</li><li><strong>유치업자</strong>는 외국인 환자를 병원에 유치합니다. Kmedicare에서는 환자의 방문 기록에 해당 유치업자를 <strong>유치기관</strong>으로 등록하고, 유치기관별로 진료 건수와 결제금액, 유치 수수료 예정액을 집계합니다.</li></ul>
+<p>예를 들어 A사가 병원의 광고와 예약 관리를 맡고 B사가 환자를 유치했다면, 해당 환자의 유치 실적은 B사에 귀속됩니다. A사가 유치업을 겸하더라도 대행사로 지정된 것만으로는 유치 실적이나 수수료가 발생하지 않습니다.</p>
+<h3>병원이 얻는 이점</h3>
+<p>병원은 외국어 문의 응대, 예약 조율, 방문 전 준비 사항 안내, 진료 후 연락을 대행사에 맡길 수 있습니다. 이를 통해 언어별 전담 인력을 직접 채용하고 교육하는 부담을 줄이고, 의료진은 진료와 의학적 판단에 집중할 수 있습니다.</p>
+<p>대행사가 캠페인별 유입 경로와 환자별 문의 내용, 예약 진행 상황을 기록하면 병원은 홍보 성과와 응대 현황을 살펴보고 의료진의 답변이 필요한 문의를 확인할 수 있습니다.</p>
+<h3>환자가 얻는 이점</h3>
+<p>해외 환자는 출국 전부터 대행사를 통해 익숙한 언어로 질문하고, 여행 일정에 맞춰 진료 예약을 조율할 수 있습니다. 방문 전에 필요한 준비 사항을 미리 확인할 수 있어 낯선 환경에서 진료를 받는 데 따르는 불확실성이 줄어듭니다.</p>
+<p>귀국 후에도 같은 창구로 문의할 수 있습니다. 대행사가 이전 상담 기록을 바탕으로 응대하고 필요한 질문을 의료진에게 전달하므로, 환자는 매번 처음부터 상황을 설명하거나 병원 내 담당자를 직접 찾는 수고를 덜 수 있습니다.</p></article></details>
+<details id="roles" style="--tile:33.333333333333336% 0%"><summary><i class="guide-art" aria-hidden="true"></i><span>02</span>역할과 책임</summary><article><figure class="guide-figure"><div class="guide-art" role="img" aria-label="환자 정보를 함께 검토하는 대행사와 의료진"></div>
+    <figcaption><strong>환자의 질문에 누가 답할까요?</strong><div class="diagram"><span>대행사 · 문의 접수</span><b>→</b><span>병원 담당자 · 상담 배정</span><b>→</b><span>의사 · 의학적 답변</span></div></figcaption></figure><h3>대행사가 할 일</h3>
+<p>대행사는 병원별로 위임받은 범위 안에서 광고와 마케팅을 진행하고 해외 환자의 연락 창구를 맡습니다.</p>
+<ul><li><strong>광고와 마케팅</strong> — 병원과 협의한 홍보 채널에 맞춰 캠페인을 기획하고 다국어 광고를 운영합니다. 채널별 유입과 환자 전환 실적을 확인해 다음 캠페인에 반영합니다.</li><li><strong>첫 문의 응대</strong> — 환자의 선호 언어, 방문 목적, 희망 일정과 질문을 기록합니다. 진료 가능 여부나 치료 방법처럼 의학적 판단이 필요한 질문은 병원 담당자에게 전달합니다.</li><li><strong>예약 조율</strong> — 환자의 체류 일정과 병원이 제시한 진료 가능 시간을 조율합니다. 병원이 예약을 확정하면 환자에게 일시와 장소, 방문 전 준비 사항을 안내합니다.</li><li><strong>변경 사항 관리</strong> — 예약 변경이나 취소 요청을 병원에 전달하고, 처리 결과를 환자에게 알립니다. 다음 연락이 필요한 경우 상담 기록에 남겨 후속 연락을 챙깁니다.</li><li><strong>진료 후 연락</strong> — 귀국 후에도 환자의 문의를 접수합니다. 증상이나 치료 경과에 관한 질문은 의료진에게 전달하고, 의료진의 답변과 추가 진료 일정을 환자에게 안내합니다.</li></ul>
+<h3>병원에서 할 일</h3>
+<p>병원은 대행사에 맡길 업무의 범위를 정하고, 진료 일정과 환자에게 제공할 의료 정보를 최종 확인합니다.</p>
+<h3>병원 관리자</h3>
+<ul><li>업무를 맡길 대행사를 지정하고 각 대행사와 위임 범위, 공유할 환자 정보, 병원에 직접 확인해야 하는 사항을 정합니다.</li><li>병원 내 담당자와 부재 시 대체 담당자를 지정하고, 각자의 업무에 맞게 시스템 접근 권한을 관리합니다.</li><li>답변이 늦어진 문의와 예약 누락 사례를 검토하고, 대행사와 병원 사이의 업무 절차를 개선합니다.</li></ul>
+<h3>병원 담당자</h3>
+<ul><li>대행사가 전달한 요청을 검토하고, 의료진의 일정과 병원 사정을 확인해 예약을 확정하거나 대체 일정을 제시합니다.</li><li>의학적 판단이 필요한 문의를 담당 의사에게 전달하고, 답변을 받아 대행사에 회신합니다.</li><li>환자가 방문하면 예약과 사전 상담 내용을 확인해 접수를 진행합니다. 진료 후에는 다음 방문 일정과 후속 안내 사항을 대행사와 공유합니다.</li></ul>
+<h3>의사</h3>
+<ul><li>사전 상담 내용을 검토하고, 진료 가능 여부를 판단하는 데 필요한 추가 자료나 검사 항목을 알려 줍니다.</li><li>환자를 진찰하고 치료 방법과 예상 효과, 위험 및 주의 사항을 환자에게 설명합니다. 진료 내용과 향후 계획을 기록합니다.</li><li>진료 후 환자가 알려 온 증상과 경과를 검토하고, 추가 진료 필요 여부와 환자에게 전달할 조치 사항을 병원 담당자에게 알립니다.</li></ul></article></details>
+<details id="structure" style="--tile:66.66666666666667% 0%"><summary><i class="guide-art" aria-hidden="true"></i><span>03</span>애플리케이션 구조</summary><article><figure class="guide-figure"><div class="guide-art" role="img" aria-label="병원과 연결된 컴퓨터와 스마트폰"></div>
+    <figcaption><strong>하나의 플랫폼에서 역할에 따라 다른 화면을 사용합니다.</strong><div class="diagram"><span>환자용 홈페이지</span><span>대행사 업무 화면</span><span>병원별 CRM</span><span>운영자 화면</span></div></figcaption></figure></article></details>
+<details id="features" style="--tile:100% 0%"><summary><i class="guide-art" aria-hidden="true"></i><span>04</span>기능</summary><article><figure class="guide-figure"><div class="guide-art" role="img" aria-label="환자 정보와 예약 일정이 보이는 모니터"></div>
+    <figcaption><strong>환자 기록을 중심으로 진료 전후의 업무를 연결합니다.</strong><div class="diagram"><span>사전 문진 확인</span><b>→</b><span>의사 배정</span><b>→</b><span>예약 확정</span><b>→</b><span>방문 기록</span></div></figcaption></figure><p>현재 CRM의 <strong>관리자</strong> 로그인은 대행사 계정에 연결됩니다. 이 문서에서 병원 관리자는 병원 내부의 업무 분담을 정하는 사람을 뜻합니다. 직원 계정 등록 등 시스템 관리가 필요한 일은 대행사 관리자와 협의해 진행합니다.</p>
+<h3>대행사</h3>
+<h4>1. 대행 요청 확인과 병원 선택</h4>
+<p>병원이 대행사를 지정하면 대행사 담당자는 대행 요청 이메일에서 <strong>승인 요청 확인</strong>을 누릅니다. 병원명과 사업자등록번호, 일련번호를 확인한 뒤 요청을 승인하거나 반려합니다. 승인한 병원이 여러 곳이면 로그인 후 업무 대상 병원을 선택합니다.</p>
+<h4>2. 병원 광고와 마케팅</h4>
+<p><strong>캠페인</strong>에서 선택한 병원의 광고 소재와 홍보 채널을 등록하고, 해외 환자가 이용할 언어로 안내문을 준비합니다. 캠페인별 신청 내역을 확인하고 유입 경로별로 문의와 진료 실적을 비교합니다.</p>
+<h4>3. 다국어 문의 접수와 응대</h4>
+<p><strong>상담</strong>에서 환자가 작성한 문의 원문과 첨부 자료를 확인합니다. 외국어 문의는 번역 미리보기로 내용을 파악하고, 작성한 답변도 환자의 언어로 어떻게 표시되는지 확인할 수 있습니다. 방문 방법이나 준비물은 병원이 제공한 안내에 따라 답하고, 시술 가능 여부와 같은 질문은 병원 담당자에게 전달합니다.</p>
+<h4>4. 방문 일정 조율</h4>
+<p>환자의 입국일과 귀국일, 희망 진료일을 확인하고 <strong>일정관리</strong>에서 의사별 진료·수술·부재 시간을 살펴봅니다. 병원 담당자와 가능한 시간을 조율한 뒤 환자에게 확정된 일정을 안내합니다. 환자가 항공편 변경 등으로 일정을 바꾸려는 경우 기존 예약을 확인하고 병원과 변경 시간을 협의합니다.</p>
+<h4>5. 귀국 후 상담 이어가기</h4>
+<p>환자가 다시 문의하면 이전 상담과 채팅 기록을 확인해 어떤 안내를 받았는지 파악합니다. 환자가 보낸 사진이나 경과에 관한 질문은 병원 담당자에게 전달합니다. 의료진의 답변을 환자에게 안내하고 추가 문의나 재방문 요청이 남아 있는지 확인합니다.</p>
+<h3>병원 관리자</h3>
+<h4>1. 대행사 지정과 업무 인계</h4>
+<p>병원 관리자는 광고, 마케팅, 해외 환자 관리를 맡길 대행사를 지정하고 대행사별 업무 범위와 연락처를 확인합니다. 여러 대행사가 함께 일할 때는 어느 대행사가 어떤 문의를 맡고 누구에게 인계할지 정합니다. 의료진이 직접 판단해야 하는 사항은 병원 담당자에게 전달하도록 안내합니다.</p>
+<h4>2. 의료진과 담당자 관리</h4>
+<p><strong>스탭</strong>에서 의사와 담당자를 구분해 등록하고 직원 정보와 계정 상태를 관리합니다. 직원별 담당 환자 목록을 확인해 특정 직원에게 업무가 몰리는지 살펴보고, 담당자가 바뀌면 인계할 환자와 진행 중인 상담을 확인합니다.</p>
+<h4>3. 상담과 예약 현황 점검</h4>
+<p>대시보드에서 상담과 예약 현황을 살펴보고 <strong>상담</strong>에서 답변을 기다리는 문의와 의사 배정 내역을 확인합니다. <strong>일정관리</strong>에서 의사별 예약과 부재 일정을 비교해 일정 조정이 필요한 환자를 파악합니다.</p>
+<h4>4. 환자 유치와 정산 현황 확인</h4>
+<p><strong>캠페인</strong>에서 홍보 채널과 캠페인별 신청 내역을 확인합니다. <strong>정산</strong>에서는 기간·유치기관·환자·의사·결제수단·국가별로 실적을 조회하고 엑셀로 내려받을 수 있습니다. 예를 들어 특정 기간의 유치기관별 실적을 확인한 뒤 환자별 내역과 대조할 수 있습니다.</p>
+<h3>병원 담당자</h3>
+<h4>1. 환자 조회와 사전 문진 확인</h4>
+<p>신규 환자는 이메일로, 재방문 환자는 병원 환자 ID로 검색해 기존 기록을 확인합니다. <strong>고객정보</strong>와 <strong>문진</strong>에서 방문 이력과 제출한 문진 답변을 살펴보고, 진료 전에 추가로 확인할 내용을 정리합니다.</p>
+<h4>2. 상담 분류와 의사 배정</h4>
+<p><strong>상담</strong>에서 문의 내용과 첨부 자료를 확인합니다. 접수 절차나 예약 관련 질문에는 직접 답하고, 의학적 판단이 필요한 상담은 해당 의사에게 배정합니다. 상담 처리 이력에서 배정과 답변 경과를 확인하고 후속 안내가 끝나면 상담을 종료합니다.</p>
+<h4>3. 예약 등록과 변경</h4>
+<p><strong>일정관리</strong>에서 환자와 의사를 선택하고 진료 또는 수술 시간과 메모를 등록합니다. 같은 의사의 일정이 겹치면 다른 시간을 찾아 조율합니다. 예약 변경이나 취소가 발생하면 기존 일정을 수정하거나 삭제하고, 환자와 대행사에 변경 결과를 안내합니다.</p>
+<h4>4. 방문 기록과 후속 안내</h4>
+<p>방문 기록에서 담당 의사와 담당자, 초진·재진 구분을 확인합니다. 진료 후에는 의료진이 전달한 주의 사항을 환자에게 안내하고, 추가 방문이 필요하면 다음 예약을 등록합니다. 귀국 후 새로 접수된 증상 관련 문의는 담당 의사에게 연결합니다.</p>
+<h3>의사</h3>
+<h4>1. 본인 일정 확인</h4>
+<p><strong>일정관리</strong>에서 본인에게 등록된 진료·수술·부재 일정을 날짜별로 조회합니다. 예약 시간과 메모를 확인해 진료를 준비하고, 일정 조정이 필요하면 병원 담당자에게 변경을 요청합니다.</p>
+<h4>2. 배정된 상담 검토와 답변</h4>
+<p>의사는 본인에게 배정된 상담을 열어 환자의 질문과 첨부 자료를 확인하고 답변을 작성할 수 있습니다. 외국어 문의는 원문과 번역문을 함께 검토합니다. 제공된 정보만으로 판단하기 어려운 경우 추가로 필요한 자료나 대면 진료가 필요한 이유를 답변에 명시합니다.</p>
+<h4>3. 진료 후 경과 확인</h4>
+<p>담당 환자가 진료 후 보내온 질문이나 사진을 이전 상담 내용과 함께 검토합니다. 환자에게 필요한 조치와 추가 진료 여부를 답변에 기록하고, 재방문이 필요하면 병원 담당자에게 권장 시기를 전달해 예약을 조율하도록 합니다.</p></article></details>
+<details id="ai"><summary><i class="guide-art" aria-hidden="true"></i><span>05</span>AI를 활용한 병원 업무 간소화와 자동화</summary><article><figure class="guide-figure"><div class="guide-art" role="img" aria-label="AI를 중심으로 연결된 환자 기록, 예약 달력, 상담 메시지와 알림"></div>
+    <figcaption><strong>채팅창에서 요청하면 AI가 상담 맥락을 파악하고 업무를 돕습니다.</strong><div class="diagram"><span>상담 내용 파악</span><b>→</b><span>환자 기록 조회</span><b>→</b><span>예약 변경 확인</span><b>→</b><span>환자·의사 알림</span></div></figcaption></figure><p>AI는 상담 내용을 번역하고, 환자의 예약 기록을 찾아 변경안과 안내문을 준비합니다. 담당자가 확인하면 일정이 변경되고 환자와 의사에게 자동으로 안내가 전달됩니다. 캠페인과 공지사항도 여러 언어로 번역해 반복 작업을 줄입니다.</p>
+<h3>실시간 채팅과 상담 번역</h3>
+<p>채팅에서는 AI가 환자의 메시지를 한국어로, 직원의 답변을 환자의 언어로 번역합니다. 상담 게시판에서는 문의 원문과 번역문을 비교하고 답변을 보내기 전에 번역 결과를 검토할 수 있습니다. 대행사와 병원 담당자는 별도 번역기에 내용을 옮기는 수고를 덜고, 환자는 익숙한 언어로 대화를 이어갈 수 있습니다.</p>
+<h3>채팅창에서 <code>@시스템</code>으로 CRM 업무 처리</h3>
+<p>환자와 대화하던 채팅창에서 <code>@시스템</code>을 입력하고 한 칸 띄운 뒤, 확인할 내용이나 처리할 일을 평소 말하듯 적으세요. 메뉴를 일일이 클릭하거나 화면을 옮기지 않아도 AI가 상담 맥락을 참고해 필요한 정보를 찾고, 사용자 권한에 따라 지원하는 CRM 기능을 실행합니다.</p>
+<p>예를 들어 <code>@시스템 문진 응답 통계는 어디서 확인해?</code>라고 물어 기능 사용법을 안내받거나, 환자와 협의한 내용을 바탕으로 예약을 처리할 수 있습니다. <code>@시스템</code>으로 시작한 요청은 환자에게 보이지 않습니다.</p>
+<h4>활용 예시 · 채팅 중 예약 관리</h4>
+<ul><li><strong>예약 현황 조회</strong> — <code>@시스템 이 환자의 다음 예약이 언제야?</code></li><li><strong>예약 확정</strong> — <code>@시스템 다음 주 금요일 오전 10시에 김하늘 의사 진료를 30분 예약해 줘.</code></li><li><strong>예약 변경</strong> — <code>@시스템 환자와 합의한 화요일 오후 1시로 변경하고 알려 줘.</code></li></ul>
+<p>새 예약은 저장 결과를 확인합니다. 예약을 변경할 때는 기존 일정과 변경안, 환자 언어로 작성된 안내문을 검토합니다. <strong>변경 및 통보</strong>를 누르면 일정관리에 반영되고 담당 의사에게 알림이 가며 환자에게는 채팅으로 안내문이 전달됩니다.</p>
+<h3>캠페인과 문진의 수집 항목 설정</h3>
+<p>관리자는 업무 목적에 맞춰 캠페인과 문진에서 수집할 항목을 각각 지정할 수 있습니다. 예를 들어 캠페인 신청 시에는 이름과 이메일만 받고, 방문 전 문진에서는 생년월일과 국적, 연락처를 추가로 받을 수 있습니다. 캠페인 신청 폼에서는 항목별로 필수 입력 여부도 정할 수 있습니다.</p>
+<h3>언어에 제약 없는 캠페인 등록</h3>
+<p>한국어로 캠페인명과 설명을 작성한 뒤 지원 언어 중 환자에게 필요한 언어를 선택합니다. AI 번역을 검토하고 언어별 이미지와 영상을 지정해 하나의 캠페인으로 등록합니다. 공지사항도 원문의 서식을 유지한 채 선택한 언어로 번역할 수 있습니다.</p></article></details>
+<details id="finance" style="--tile:33.333333333333336% 100%"><summary><i class="guide-art" aria-hidden="true"></i><span>06</span>환자 진료비 기록과 유치기관별 정산</summary><article><figure class="guide-figure"><div class="guide-art" role="img" aria-label="진료비 영수증과 계산기"></div>
+    <figcaption><strong>유치 수수료 예정액 계산 예시</strong><div class="diagram"><span>정산 대상 진료비 300만 원</span><b>×</b><span>수수료율 10%</span><b>=</b><span>예정액 30만 원</span></div></figcaption></figure><p><strong>정산</strong> 화면에서는 환자가 병원에 낸 진료비를 기준으로 병원 매출과 유치기관별 수수료를 집계합니다. 병원이 광고·마케팅·해외 환자 관리 업무를 맡기면서 대행사에 지급한 대금은 이 집계에 포함하지 않습니다.</p>
+<h3>방문 기록 확인</h3>
+<ul><li><strong>환자</strong>는 영수증에 표시된 금액과 실제 결제한 금액을 비교합니다. 차이가 있으면 병원에 해당 방문 건의 수납 내역을 확인해 달라고 요청할 수 있습니다.</li><li><strong>병원</strong>은 진료일, 환자 ID, 결제금액, 결제수단을 실제 수납 내역과 대조합니다. 유치기관을 통해 방문한 경우 해당 기관이 정확히 기록됐는지 확인합니다.</li><li><strong>유치기관</strong>은 병원에서 공유받은 정산 자료를 유치 실적과 대조하고, 대상 건수와 금액에 약정한 수수료율이 적용됐는지 확인합니다.</li></ul>
+<h3>유치 수수료 계산 방법</h3>
+<p>Kmedicare는 진료일을 기준으로 정산 기간을 정하고, 진료가 완료된 방문 건 중 결제금액이 0원보다 큰 건을 유치기관별로 합산합니다.</p>
+<p><strong>유치 수수료 예정액 = 해당 유치기관의 정산 대상 진료비 합계 × 등록 수수료율</strong> (원 단위 반올림)</p>
+<p>예를 들어 한 유치기관을 통해 방문한 환자들의 진료비가 각각 100만 원, 150만 원, 50만 원이고 수수료율이 10%라면 수수료 예정액은 30만 원입니다. 환자의 진료비에 이 수수료를 추가하지 않습니다.</p>
+<h3>누락과 오차 확인</h3>
+<p>위 사례에서 50만 원을 결제한 방문 건에 유치기관이 누락되면 병원 매출은 300만 원이지만 해당 기관의 수수료 예정액은 25만 원으로 표시됩니다. 병원이 유치 내역을 확인해 누락된 기관을 기록하면 수수료 예정액은 30만 원으로 정정됩니다. Kmedicare는 계산 결과를 보여 주며 실제 지급은 시스템 외부에서 진행합니다.</p></article></details>
+<details id="marketing" style="--tile:66.66666666666667% 100%"><summary><i class="guide-art" aria-hidden="true"></i><span>07</span>마케팅</summary><article><figure class="guide-figure"><div class="guide-art" role="img" aria-label="광고 확성기와 성과 그래프"></div>
+    <figcaption><strong>채널별 환자 전환율 비교 예시</strong><div class="conversion"><b>Instagram</b> 유입 1,000건 중 환자 전환 150건
+          <div><meter min="0" max="100" value="15" aria-label="Instagram 전환율"></meter> 15%</div></div><div class="conversion"><b>LINE</b> 유입 300건 중 환자 전환 90건
+          <div><meter min="0" max="100" value="30" aria-label="LINE 전환율"></meter> 30%</div></div><span>가상 데이터를 별도로 집계한 예시입니다.</span></figcaption></figure><p>병원과 대행사는 <strong>어떤 SNS가 관심을 끌었고, 어느 채널에서 유입된 고객이 실제 환자로 이어졌는지</strong> 비교할 수 있습니다. 캠페인별 유입 경로를 환자 등록 및 결제 기록과 함께 살펴보면 다음 캠페인에서 어느 채널에 예산을 배분할지 판단하는 데 도움이 됩니다.</p>
+<h3>유입 경로를 기록하는 방법</h3>
+<p>대행사는 캠페인을 만들 때 수집 항목에 <strong>채널</strong>을 추가하고 홍보에 사용할 SNS를 선택합니다. 환자가 신청 양식에서 유입 경로를 선택하거나 캠페인 링크를 통해 채널 정보가 전달되면 CRM이 해당 값을 유입 기록에 저장합니다. SNS 출처를 자동으로 판별하지 않으므로, 게시 전에 채널별 링크나 신청 양식에서 올바른 값이 기록되는지 확인하는 것이 중요합니다.</p>
+<div class="scroll"><table><thead><tr><th>채널</th><th>유입 경로 예시</th></tr></thead><tbody><tr><td>Instagram</td><td>게시물, 스토리, 프로필 링크</td></tr><tr><td>X</td><td>게시물, 프로필, 광고 링크</td></tr><tr><td>Facebook</td><td>게시물, 광고 링크</td></tr><tr><td>LINE</td><td>공식 계정, 메시지에 포함된 링크</td></tr><tr><td>TikTok</td><td>영상, 프로필, 광고 링크</td></tr></tbody></table></div>
+<p>현재 TikTok은 캠페인 설정과 서버에서 지원하지만, 환자용 신청 양식의 선택 목록에는 포함되어 있지 않습니다.</p>
+<h3>유입부터 환자 전환까지 확인하는 방법</h3>
+<ol><li><strong>캠페인</strong>에서 캠페인별 유입고객, 전환환자, 전환율을 확인하고 유입고객 숫자를 눌러 해당 고객 목록을 엽니다.</li><li><strong>고객정보</strong>에서 같은 기간을 지정하고 채널별로 검색해 유입일, 환자 ID, 진료 및 결제 내역을 확인합니다.</li><li><strong>대시보드</strong>에서 전체 및 이번 달 환자 전환율을 확인합니다. CRM은 유입 기록 중 환자 ID가 등록된 건의 비율을 전환율로 계산합니다. 같은 사람이 여러 번 신청하면 유입 건수와 실제 인원은 다를 수 있습니다.</li></ol>
+<h3>채널별 마케팅 효과 비교</h3>
+<p>아래는 같은 기간의 유입 기록을 채널별로 별도 집계한 가상 사례입니다. 채널별 전환율은 환자 ID가 등록된 건수를 해당 채널의 전체 유입 건수로 나누어 계산하고, 매출은 해당 채널에 연결된 결제금액을 합산합니다.</p>
+<div class="scroll"><table><thead><tr><th>채널</th><th>유입 건수</th><th>환자 전환 건수</th><th>전환율</th><th>매출</th></tr></thead><tbody><tr><td>Instagram</td><td>1,000건</td><td>150건</td><td>15%</td><td>1억 5천만 원</td></tr><tr><td>X</td><td>500건</td><td>50건</td><td>10%</td><td>5천만 원</td></tr><tr><td>Facebook</td><td>800건</td><td>80건</td><td>10%</td><td>8천만 원</td></tr><tr><td>LINE</td><td>300건</td><td>90건</td><td>30%</td><td>9천만 원</td></tr></tbody></table></div>
+<p>이 사례에서는 Instagram의 유입 건수와 매출이 가장 높고, LINE의 환자 전환율이 가장 높습니다. 특히 LINE은 Facebook보다 유입이 500건 적어도 환자 전환은 10건 더 많습니다. 병원과 대행사는 이런 차이를 바탕으로 신규 고객을 넓게 확보할 채널과 환자 전환을 높일 채널을 구분해 다음 캠페인을 계획할 수 있습니다.</p>
+<p>현재 CRM에서는 채널별 고객 검색과 전체 전환율 조회를 지원합니다. 위 표와 같은 <strong>채널별 전환율과 매출은 별도로 집계해야 합니다.</strong> 광고비 대비 매출액 비율(ROAS)을 비교하려면 같은 기간의 채널별 광고비도 확보해 매출을 광고비로 나눈 뒤 100을 곱합니다.</p></article></details>
+<details id="process" style="--tile:100% 100%"><summary><i class="guide-art" aria-hidden="true"></i><span>08</span>업무 흐름</summary><article><figure class="guide-figure"><div class="guide-art" role="img" aria-label="비행기와 병원, 집을 잇는 이동 경로"></div>
+    <figcaption><strong>대행사 지정부터 환자 귀국 후까지의 업무 순서입니다.</strong><div class="diagram"><span>지정·수락</span><b>→</b><span>캠페인</span><b>→</b><span>상담·예약</span><b>→</b><span>내원·진료</span><b>→</b><span>귀국 후 상담</span></div></figcaption></figure><h3>1. 가입 승인과 대행사 지정</h3>
+<ol><li>병원과 대행사는 각각 가입을 신청합니다. 어느 쪽이 먼저 가입해도 되며, 플랫폼 운영자가 두 기관을 심사해 승인합니다.</li><li><strong>병원이 대행사를 지정합니다.</strong> 병원은 한 곳 이상의 대행사에 업무를 나누어 맡길 수 있습니다. 운영자는 병원의 요청을 각 대행사 담당자에게 이메일로 보냅니다.</li><li>대행사는 병원별 요청을 검토해 승인하거나 반려합니다. 승인하면 대행사 관리자는 로그인 후 해당 병원을 선택할 수 있습니다. 이때 병원 관리자 계정이 별도로 발급되지는 않습니다.</li><li>병원과 대행사는 약정한 대금의 결제·송금을 Kmedicare 외부에서 마칩니다.</li><li>대행사는 Kmedicare에서 대상 병원을 선택하고 위임받은 업무를 시작합니다. 병원 관리자가 환자 응대 담당자와 의사를 지정하면 대행사 관리자는 협의한 명단에 따라 <strong>스탭</strong>에서 직원을 등록합니다. 직원은 각자 역할을 선택하고 소속 계정의 사업자등록번호와 개인 이메일, 비밀번호로 로그인합니다.</li></ol>
+<h3>2. 대행사 지정부터 환자 귀국 후 관리까지</h3>
+<ul class="flow"><li>병원이 대행사 지정 · 업무 범위 협의 → 대행사가 해당 병원의 요청 수락</li><li>대행사가 해당 병원의 요청 수락 → 병원과 대행사가 외부에서 결제·송금 완료</li><li>병원과 대행사가 외부에서 결제·송금 완료 → 대행사가 Kmedicare에서 병원 선택 · 캠페인 운영</li><li>대행사가 Kmedicare에서 병원 선택 · 캠페인 운영 → SNS 캠페인으로 유입</li><li>SNS 캠페인으로 유입 → 대행사가 문의 접수 · 유입 채널 확인</li><li>대행사가 문의 접수 · 유입 채널 확인 → 병원 담당자와 의사가 사전 문의 검토</li><li>병원 담당자와 의사가 사전 문의 검토 → 환자가 방문을 희망하나요?</li><li>환자가 방문을 희망하나요? → <b>보류</b> 상담 기록 보관 · 재문의 시 상담 재개</li><li>상담 기록 보관 · 재문의 시 상담 재개 → <b>재문의</b> 대행사가 문의 접수 · 유입 채널 확인</li><li>환자가 방문을 희망하나요? → <b>예</b> 대행사가 체류 일정 조율 · 병원이 예약 확정</li><li>대행사가 체류 일정 조율 · 병원이 예약 확정 → 국내 입국 · 병원 내원 · 환자 ID 등록 또는 확인</li><li>국내 입국 · 병원 내원 · 환자 ID 등록 또는 확인 → 진찰과 설명 후 치료를 결정했나요?</li><li>진찰과 설명 후 치료를 결정했나요? → <b>보류</b> 상담 결과와 후속 계획 기록</li><li>진찰과 설명 후 치료를 결정했나요? → <b>예</b> 수술·시술 또는 진료 진행</li><li>수술·시술 또는 진료 진행 → 병원이 환자 진료비 수납 내역 기록</li><li>병원이 환자 진료비 수납 내역 기록 → <b>유치기관을 통한 방문</b> 유치기관별 실적과 수수료 예정액 확인</li><li>수술·시술 또는 진료 진행 → 귀국 전 주의 사항과 연락 방법 안내</li><li>귀국 전 주의 사항과 연락 방법 안내 → 귀국 후 대행사가 문의 접수 · 의료진이 경과 확인</li><li>귀국 후 대행사가 문의 접수 · 의료진이 경과 확인 → <b>재방문 필요</b> 대행사가 체류 일정 조율 · 병원이 예약 확정</li></ul>
+<h3>3. 단계별 업무와 확인 사항</h3>
+<h4>첫 문의와 사전 상담</h4>
+<p>환자가 SNS의 캠페인 링크로 신청하면 대행사는 유입 채널과 연락처, 희망 진료 내용, 방문 가능 시기를 확인합니다. 온라인 상담이나 채팅으로 환자의 언어에 맞춰 답하고, 치료 가능 여부에 관한 질문과 첨부 자료는 병원 담당자가 의사에게 전달합니다. 환자가 방문 결정을 미루면 상담 내용을 남겨 다음 문의 때 이어서 응대합니다.</p>
+<h4>입국 준비와 예약 확정</h4>
+<p>환자가 방문을 희망하면 대행사는 입국일과 귀국일을 확인합니다. 병원 담당자는 진료 가능 시간과 의료진이 안내한 회복·경과 확인 일정을 고려해 예약을 확정합니다. 대행사는 환자에게 방문 일시, 병원 위치, 준비 사항과 일정 변경 시 연락 방법을 안내합니다.</p>
+<h4>내원과 환자 전환</h4>
+<p>병원 담당자는 내원한 환자의 사전 상담 기록을 찾아 신규 환자에게는 환자 ID를 등록하고, 재방문 환자는 기존 ID를 확인합니다. CRM은 이 ID가 연결된 유입 건을 환자 전환으로 집계합니다. 의사는 환자를 진찰하고 가능한 치료 방법과 주의 사항을 설명합니다. 환자가 치료를 선택하면 진료·수술·시술을 진행하고, 상담만 받은 경우에는 상담 결과를 기록합니다.</p>
+<h4>진료비 수납 기록과 유치 실적 확인</h4>
+<p>병원은 환자의 진료일, 금액, 할인율과 결제수단을 기록하고 영수증과 실제 수납액을 대조합니다. 유치기관을 통해 방문한 경우 해당 기관을 기록하고 <strong>정산</strong>에서 집계된 건수와 수수료 예정액을 확인합니다. 같은 법인이 대행 업무와 유치 업무를 함께 수행하더라도 유치 실적은 해당 방문 건을 기준으로 확인합니다.</p>
+<h4>귀국 후 사후 관리</h4>
+<p>귀국 전 병원은 환자에게 주의 사항과 경과를 확인할 시점을 안내하고, 대행사는 환자가 귀국 후에도 이용할 수 있는 온라인 상담·채팅 접속 방법을 확인해 줍니다. 환자가 귀국 후 증상이나 사진을 보내면 대행사는 이전 상담 내용을 바탕으로 병원에 전달합니다. 의료진이 경과를 검토하면 대행사는 그 답변을 환자에게 전달하고, 재방문이 필요한 경우 병원 담당자와 다시 일정을 조율합니다.</p></article></details>
+</section>
+<div id="inquiry">
+<section class="wrap inquiry-layout" aria-labelledby="inquiry-title">
+  <div class="inquiry-copy">
+    <small>CONTACT US</small>
+    <h2 id="inquiry-title">문의하기</h2>
+    <p>시스템 이용이나 제휴에 대해 궁금한 점을 남겨 주세요. 담당자가 내용을 확인하고 연락드리겠습니다.</p>
+    <p class="inquiry-note">환자 진료나 예약은 해당 병원의 상담창을 이용해 주세요. 문의 내용과 첨부파일에 환자 개인정보를 포함하지 마세요.</p>
   </div>
-  <script>
-    const COPY = {
-      ko: {},
-      th: {
-        topNote:'เตรียมแผนความงามที่เหมาะกับคุณด้วยการปรึกษาออนไลน์ก่อนเดินทางไปโซล',navStory:'ทริปความงามโซล',navPrograms:'โปรแกรมความงาม',navJourney:'ขั้นตอนปรึกษาและจอง',navTrust:'ความไว้วางใจ',navNotices:'ประกาศ',navConsult:'ปรึกษาออนไลน์',
-        heroEyebrow:'Beauty trip to Cheongdam, Seoul',heroTitle:'เที่ยวโซลให้เต็มที่<br>และพบกับ<em>ความงามในแบบคุณ</em>',heroLead:'ปรึกษาและนัดหมายออนไลน์ก่อนเดินทางมาเกาหลี เพลิดเพลินกับวัฒนธรรมและการท่องเที่ยวในโซล พร้อมรับการดูแลความงามที่เหมาะกับคุณอย่างสบายใจ',heroCta:'เริ่มปรึกษาก่อนเดินทาง',heroMore:'ดูโปรแกรม',trust1:'คลินิกพรีเมียมย่านชองดัม',trust2:'ออกแบบเฉพาะบุคคล',trust3:'บริการลูกค้าต่างชาติ',
-        storyTitle:'เติมความงาม<br>ให้กับความตื่นเต้นของการเดินทาง',storyCopy:'การมาเกาหลีเพื่อสัมผัส K-Beauty กลายเป็นรูปแบบการท่องเที่ยวที่เป็นสากล คุณสามารถเพิ่มความพึงพอใจให้ทริปด้วยหัตถการเบา ๆ ที่ช่วยดูแลผิว กรอบหน้า วอลลุ่ม และความกระชับ โดยไม่จำเป็นต้องผ่าตัดใหญ่<br><br>แจ้งภาพลักษณ์ที่ต้องการและกำหนดการเดินทางก่อนมาถึง การปรึกษาล่วงหน้าช่วยให้วางแผนการดูแลและเวลาพักฟื้นอย่างเหมาะสม เพื่อให้คุณสนุกกับวัฒนธรรมและอาหารของโซล พร้อมกลับไปด้วยความมั่นใจที่มากขึ้น',
-        valueTitle1:'Plan before arrival',valueCopy1:'พูดคุยปัญหา กำหนดการ และบริการที่สนใจก่อนเดินทาง',valueTitle2:'Beauty in your rhythm',valueCopy2:'เสนอแผนความงามเฉพาะบุคคลที่ไม่รบกวนการท่องเที่ยว',valueTitle3:'Enjoy Seoul fully',valueCopy3:'เพลิดเพลินกับการดูแลที่ชองดัม วัฒนธรรม ช้อปปิ้ง และอาหารของโซล',
-        programTitle:'โปรแกรมความงามยอดนิยมสำหรับผู้หญิง',programLead:'แพทย์จะแนะนำวิธีที่เหมาะสมหลังประเมินสภาพผิว ความสมดุลของใบหน้า และกำหนดการเดินทาง',p1Title:'ยกกระชับและความยืดหยุ่น',p1Copy:'การยกกระชับเฉพาะบุคคลเพื่อภาพลักษณ์ที่เป็นธรรมชาติและเรียบร้อย',p2Title:'วีไลน์และกรอบหน้า',p2Copy:'ออกแบบกรอบหน้าโดยคำนึงถึงรูปหน้า กล้ามเนื้อ และไขมันอย่างสมดุล',p3Title:'ฟิลเลอร์และโบท็อกซ์',p3Copy:'การดูแลอย่างละเอียดที่ให้ความสำคัญกับวอลลุ่มพอดีและสีหน้าเป็นธรรมชาติ',p4Title:'ดูแลคุณภาพผิว',p4Copy:'ดูแลผิวแพ้ง่าย ความชุ่มชื้น รูขุมขน เม็ดสี และผิวสัมผัสให้ดูใสสุขภาพดี',p5Title:'ออกแบบวอลลุ่มใบหน้า',p5Copy:'เพิ่มมิติและความสดใสอย่างนุ่มนวล โดยเคารพสัดส่วนใบหน้าแต่ละคน',p6Title:'รูปร่างและความกระชับ',p6Copy:'โปรแกรมเลือกได้สำหรับแขน หน้าท้อง ต้นขา และบริเวณที่กังวล',
-        journeyTitle:'เตรียมตัวอย่างสบายใจ<br>ตั้งแต่ก่อนเดินทางมาเกาหลี',journeyCopy:'เรารับฟังเป้าหมายและกำหนดการก่อน เพื่อช่วยลดความกังวลในการรับบริการต่างประเทศ การปรึกษาออนไลน์ไม่ทดแทนการตรวจโดยแพทย์ และบริการสุดท้ายจะตัดสินหลังประเมินที่คลินิก',journeyCta:'เชื่อมต่อการปรึกษาออนไลน์',step1Title:'ปรึกษาออนไลน์ล่วงหน้า',step1Copy:'แจ้งจุดกังวล การเปลี่ยนแปลงที่ต้องการ และระยะเวลาพำนักในเกาหลี',step2Title:'เสนอแผนเฉพาะบุคคล',step2Copy:'แนะนำวันนัดโดยคำนึงถึงเส้นทางท่องเที่ยวและเวลาพักฟื้น',step3Title:'เยี่ยม MODS Clinic ชองดัม',step3Copy:'แพทย์ตรวจประเมินและอธิบายวิธีที่เหมาะสมรวมถึงข้อควรระวัง',step4Title:'เที่ยวโซลและดูแลหลังทำ',step4Copy:'ปฏิบัติตามคำแนะนำและเพลิดเพลินกับช่วงเวลาพิเศษในโซล',
-        proofTitle:'ความไว้วางใจที่สะท้อนผ่าน<br>ลูกค้าที่กลับมาอีกครั้ง',proofCopy:'MODS Clinic ต้อนรับลูกค้าต่างชาติจากญี่ปุ่น จีน และประเทศอื่น ๆ อย่างต่อเนื่อง และได้รับความไว้วางใจจากลูกค้าที่กลับมาใช้บริการซ้ำ จากประสบการณ์นี้ เรากำลังพัฒนาบริการสำหรับผู้หญิงไทยโดยคำนึงถึงลักษณะใบหน้า ปัญหาผิว และรูปแบบการเดินทางของแต่ละคน',proof1Title:'ประสบการณ์ดูแลลูกค้าเอเชีย',proof1Copy:'ประสบการณ์การให้คำปรึกษากับลูกค้าจากญี่ปุ่น จีน และหลายประเทศ',proof2Title:'ความไว้วางใจจากการกลับมาใช้บริการ',proof2Copy:'การดูแลที่สร้างความสัมพันธ์ต่อเนื่องมากกว่าการมาเพียงครั้งเดียว',proof3Title:'บริการเฉพาะสำหรับลูกค้าไทย',proof3Copy:'คำแนะนำที่คำนึงถึงใบหน้า ผิว และกำหนดการเดินทาง',
-        ctaTitle:'ทริปความงามในโซลของคุณ เริ่มต้นจากการปรึกษา',ctaCopy:'บอกบริการที่สนใจและกำหนดการเดินทางมาเกาหลี<br>MODS Clinic จะช่วยเตรียมก้าวแรกอย่างสบายใจ',ctaButton:'ปรึกษาตอนนี้',footerInfo:'ชั้น 2 อาคาร Art Building, 33 Apgujeong-ro 80-gil, Gangnam-gu, Seoul<br>MODS Clinic · โทร. +82-2-545-1618<br>© MODS CLINIC. All Rights Reserved.',footerConsult:'ปรึกษาออนไลน์',footerLocation:'แผนที่',footerAdmin:'ผู้ดูแลระบบ',campaignHideToday:'วันนี้ไม่แสดงอีก'
-      }
-    };
-    const korean = {};
-    document.querySelectorAll('[data-i18n]').forEach(el => korean[el.dataset.i18n] = el.textContent);
-    document.querySelectorAll('[data-i18n-html]').forEach(el => korean[el.dataset.i18nHtml] = el.innerHTML);
-    COPY.ko = korean;
-    const picker = document.getElementById('langPicker');
-    function setLanguage(lang, persist=true){
-      if (!COPY[lang]) lang='ko';
-      document.documentElement.lang=lang;
-      document.documentElement.dir='ltr';
-      document.querySelectorAll('[data-i18n]').forEach(el => { const v=COPY[lang][el.dataset.i18n]; if(v!=null) el.textContent=v; });
-      document.querySelectorAll('[data-i18n-html]').forEach(el => { const v=COPY[lang][el.dataset.i18nHtml]; if(v!=null) el.innerHTML=v; });
-      document.getElementById('langBtn').textContent=(lang==='th'?'ไทย':'한국어')+' ▾';
-      document.querySelectorAll('[data-lang]').forEach(btn=>btn.classList.toggle('active',btn.dataset.lang===lang));
-      document.title=lang==='th'?'MODS CLINIC | ทริปความงามในโซล':'MODS CLINIC | 서울에서 만나는 나다운 아름다움';
-      if(persist) localStorage.setItem('mods_language',lang);
-      picker.classList.remove('open');
+  <form id="inquiry-form" action="/api/public/inquiries" method="post" enctype="multipart/form-data">
+    <fieldset class="inquiry-kind">
+      <legend>문의 구분</legend>
+      <label><input type="radio" name="type" value="이용문의" checked required> 이용문의</label>
+      <label><input type="radio" name="type" value="제휴문의"> 제휴문의</label>
+    </fieldset>
+    <label>제목 <span>(필수)</span><input name="title" required maxlength="150" placeholder="문의 제목을 입력해 주세요"></label>
+    <label>내용 <span>(필수)</span><textarea name="content" required rows="5" maxlength="5000" placeholder="궁금한 점이나 제휴 제안을 작성해 주세요"></textarea></label>
+    <label>첨부파일 <span>PDF, JPG, PNG 중 1개 · 최대 10MB</span>
+      <input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png">
+    </label>
+    <fieldset class="inquiry-contact" aria-describedby="contact-hint">
+      <legend>연락처</legend>
+      <p id="contact-hint">아래 항목 중 하나 이상 입력해 주세요. 답변을 받으려면 전화번호나 이메일을 남겨 주세요.</p>
+      <div>
+        <label>이름<input name="name" autocomplete="name" maxlength="80"></label>
+        <label>전화번호<input name="phone" type="tel" autocomplete="work tel" inputmode="numeric" placeholder="02-1234-5678"></label>
+        <label>휴대폰 번호<input name="mobile" type="tel" autocomplete="mobile tel" inputmode="numeric" placeholder="010-1234-5678"></label>
+        <label>이메일<input name="email" type="email" autocomplete="email" maxlength="254"></label>
+      </div>
+    </fieldset>
+    <p id="inquiry-error" role="alert"></p>
+    <button class="button" type="submit">문의 보내기</button>
+  </form>
+</section>
+<dialog id="inquiry-success" aria-labelledby="inquiry-confirmation">
+  <form method="dialog">
+    <h3 id="inquiry-confirmation">확인 후 연락드리도록 하겠습니다.</h3>
+    <button class="button" autofocus>확인</button>
+  </form>
+</dialog>
+</div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="row"><strong>Kmedicare</strong><div><a href="/admin">대행사 로그인</a><a href="/hospital">병원관계자 로그인</a><a href="#inquiry">문의하기</a><a href="#top">맨 위로 ↑</a></div></div>
+    <address class="operator" aria-label="시스템 운영회사 정보">
+      <div>
+        <strong>(주)JYJGlobal</strong>
+        <span>대표 정연정</span>
+        <span>연락처 <a href="mailto:jyjsoo@jyjglobal.com">jyjsoo@jyjglobal.com</a></span>
+        <span>통신판매업 신고번호 2019-서울강남-01184</span>
+      </div>
+      <p>주소 서울특별시 서초구 서초대로 17, 220호 (방배동, 방배대우디오빌)</p>
+    </address>
+  </div>
+</footer>
+<script>
+const campaignExample = {
+  th:['ขอรับคำปรึกษา','ชื่อ','อีเมล','โทรศัพท์มือถือ','สัญชาติ'],
+  vi:['Đăng ký tư vấn','Họ và tên','Email','Số điện thoại di động','Quốc tịch'],
+  ar:['طلب استشارة','الاسم','البريد الإلكتروني','رقم الهاتف المحمول','الجنسية'],
+  en:['Request a consultation','Name','Email','Mobile phone','Nationality'],
+  zh:['预约咨询','姓名','电子邮箱','手机号码','国籍'],
+  ja:['相談のお申し込み','氏名','メールアドレス','携帯電話番号','国籍']
+};
+const previewLanguage = document.getElementById('preview-language');
+const previewSheet = document.querySelector('.preview-sheet');
+const settings = document.querySelector('.field-settings');
+const choices = ['이름','이메일','휴대전화','국적'].map((name,i)=>{
+  const label = document.createElement('label');
+  const select = document.createElement('select');
+  select.add(new Option('필수','required'));
+  select.add(new Option('선택','optional'));
+  select.add(new Option('제외','off'));
+  select.value = ['required','required','optional','off'][i];
+  label.append(name,select);
+  settings.append(label);
+  return select;
+});
+function updateCampaignExample(){
+  const lang = previewLanguage.value;
+  const [title,...fields] = campaignExample[lang];
+  previewSheet.lang = lang;
+  previewSheet.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const heading = document.createElement('strong');
+  heading.textContent = title;
+  previewSheet.replaceChildren(heading);
+  choices.forEach((select,i)=>{
+    if(select.value === 'off') return;
+    const field = document.createElement('div');
+    field.textContent = fields[i];
+    if(select.value === 'required'){
+      const star = document.createElement('b');
+      star.textContent = ' *';
+      field.append(star);
     }
-    document.getElementById('langBtn').addEventListener('click',()=>{picker.classList.toggle('open');document.getElementById('langBtn').setAttribute('aria-expanded',picker.classList.contains('open'))});
-    document.querySelectorAll('[data-lang]').forEach(btn=>btn.addEventListener('click',()=>setLanguage(btn.dataset.lang)));
-    document.addEventListener('click',e=>{if(!picker.contains(e.target))picker.classList.remove('open')});
-    const saved=localStorage.getItem('mods_language');
-    const browserLanguage=String(navigator.language || navigator.languages?.[0] || 'ko').toLowerCase();
-    const browserThai=browserLanguage.startsWith('th');
-    setLanguage(saved || (browserThai?'th':'ko'),false);
-    const campaignPopup=document.getElementById('campaignLaunchPopup');
-    const campaignImage=document.getElementById('campaignLaunchImage');
-    const campaignLink=document.getElementById('campaignLaunchLink');
-    const campaignHideToday=document.getElementById('campaignHideToday');
-    const campaignDismissKey='mods_campaign_260802_0002_hidden_date';
-    const localDateKey=()=>{const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`};
-    const closeCampaignPopup=()=>{campaignPopup.style.display='none';campaignImage.removeAttribute('src');document.body.style.overflow=''};
-    document.getElementById('campaignLaunchClose').addEventListener('click',closeCampaignPopup);
-    campaignHideToday.addEventListener('click',()=>{localStorage.setItem(campaignDismissKey,localDateKey());closeCampaignPopup()});
-    campaignPopup.addEventListener('click',event=>{if(event.target===campaignPopup)closeCampaignPopup()});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&campaignPopup.style.display==='flex')closeCampaignPopup()});
-    setTimeout(async()=>{
-      if(localStorage.getItem(campaignDismissKey)===localDateKey())return;
-      const browserLanguages=(navigator.languages?.length?navigator.languages:[navigator.language||'en']).map(value=>String(value).toLowerCase().split('-')[0]).join(',');
-      try{
-        const response=await fetch(`/api/campaigns/image-page/260802_0002?lang=${encodeURIComponent(browserLanguages)}`);
-        const data=await response.json();
-        if(!response.ok||!data.ok||!data.data?.image_url)return;
-        campaignImage.src=data.data.image_url;
-        campaignImage.alt=data.data.campaign_name||'Campaign image';
-        campaignLink.href=data.data.form_url||'#';
-        campaignPopup.style.display='flex';
-        document.body.style.overflow='hidden';
-      }catch{}
-    },450);
-  </script>
+    previewSheet.append(field);
+  });
+}
+document.querySelector('.form-demo').addEventListener('change',updateCampaignExample);
+updateCampaignExample();
+const phrases = {
+  en:['Can I visit next Friday?', 'Yes, we have a slot at 10 AM.'],
+  ja:['来週の金曜日に伺えますか？', 'はい、午前10時にご予約いただけます。'],
+  th:['วันศุกร์หน้าเข้าพบคุณหมอได้ไหมคะ', 'ได้ค่ะ นัดเวลา 10 โมงเช้าได้ค่ะ'],
+  vi:['Thứ Sáu tuần sau tôi đến khám được không?', 'Được ạ, bạn có thể đặt lịch lúc 10 giờ sáng.']
+};
+const chatExamples = document.querySelectorAll('.chat-examples button');
+chatExamples.forEach(button=>button.addEventListener('click',()=>{
+  chatExamples.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  document.getElementById('chat-prompt').textContent=button.dataset.prompt;
+  document.getElementById('chat-result').textContent=button.dataset.result;
+}));
+const languages = document.querySelectorAll('.languages button');
+languages.forEach(button=>button.addEventListener('click',()=>{
+  languages.forEach(option=>option.setAttribute('aria-pressed', String(button===option)));
+  document.querySelectorAll('.bubble [lang]').forEach((line,i)=>{
+    line.lang=button.lang;
+    line.textContent=phrases[button.lang][i];
+  });
+}));
+function reveal(hash){
+  const item=document.getElementById(hash.slice(1));
+  if(item instanceof HTMLDetailsElement){item.open=true;item.scrollIntoView();}
+}
+document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',()=>reveal(link.hash)));
+window.addEventListener('hashchange',()=>reveal(location.hash));
+reveal(location.hash);
+</script>
+<script src="/js/inquiry.js?v=phone-1"></script>
 </body>
 </html>

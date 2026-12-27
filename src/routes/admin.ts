@@ -5,12 +5,17 @@ import fs from 'fs';
 import ExcelJS from 'exceljs';
 import crypto from 'crypto';
 import pool from '../config/database';
+import { checkSupervisorSession, verifySupervisorOtp } from '../services/supervisor-otp';
 import { requireSupervisor } from '../middleware/auth';
 import { uploadBizCert } from '../middleware/upload';
 import { sendEmail, sendRawEmail, getSystemVars } from '../services/email.service';
+import { v4 as uuidv4 } from 'uuid';
 import { adTypeLabel, backupCampaignFiles, buildQuotationVars } from '../services/campaign.service';
 
+import { logout } from '../services/session-logout';
+
 const router = Router();
+router.use(checkSupervisorSession);
 
 const HOSPITAL_FIELDS = [
   'company_name', 'company_name_en', 'hospital_id', 'ceo_name', 'business_no', 'biz_cert', 'representative_phone',
@@ -18,7 +23,7 @@ const HOSPITAL_FIELDS = [
   'contact_name', 'contact_mobile', 'contact_email', 'serial_no',
 ];
 const AGENCY_FIELDS = [
-  'company_name', 'company_name_en', 'ceo_name', 'business_no', 'biz_cert', 'contact_phone',
+  'company_name', 'company_name_en', 'ceo_name', 'business_no', 'foreign_patient_registration_no', 'biz_cert', 'contact_phone',
   'address1', 'address2', 'postal_code', 'contact_name', 'contact_mobile',
   'contact_email', 'bank_name', 'bank_account',
 ];
@@ -111,58 +116,61 @@ function getClientIp(req: Request): string {
 
 // ── Supervisor 로그인 ──────────────────────────────────────
 router.post('/login', async (req: Request, res: Response) => {
+  res.set('Cache-Control', 'no-store');
+  if (!req.is('application/json')) return res.sendStatus(415);
   const { username, password } = req.body;
   const expectedUser = process.env.SUPERVISOR_USERNAME || 'supervisor';
-  const expectedPass = process.env.SUPERVISOR_PASSWORD || 'sup2rv!sor';
+  const expectedPass = process.env.SUPERVISOR_PASSWORD;
 
   if (username !== expectedUser) {
     return res.status(401).json({ error: '아이디 또는 비밀번호가 올바르지 않습니다.' });
   }
-  if (password !== expectedPass) {
+  if (!expectedPass || password !== expectedPass) {
     return res.status(401).json({ error: '아이디 또는 비밀번호가 올바르지 않습니다.' });
   }
 
-  const ip = getClientIp(req);
-  const [previousRows] = await pool.execute<any[]>(
-    `SELECT login_ip,logout_at
-       FROM login_histories
-      WHERE user_type='supervisor' AND user_id=? AND logout_at IS NOT NULL
-      ORDER BY logout_at DESC,id DESC
-      LIMIT 1`,
-    [username],
-  );
-  const prevIp = previousRows[0]?.login_ip || null;
-  const prevLogoutAt = previousRows[0]?.logout_at || null;
+  try {
+    const otpVersion = await verifySupervisorOtp(req, res);
+    if (!otpVersion) return;
+    await new Promise<void>((resolve, reject) =>
+      req.session.regenerate(err => err ? reject(err) : resolve()));
+    const ip = getClientIp(req);
+    const [previousRows] = await pool.execute<any[]>(
+      `SELECT login_ip,logout_at
+         FROM login_histories
+        WHERE user_type='supervisor' AND user_id=? AND logout_at IS NOT NULL
+        ORDER BY logout_at DESC,id DESC
+        LIMIT 1`,
+      [username],
+    );
+    const prevIp = previousRows[0]?.login_ip || null;
+    const prevLogoutAt = previousRows[0]?.logout_at || null;
 
-  await pool.execute(
-    `INSERT INTO login_histories (user_type, user_id, login_ip, session_id) VALUES ('supervisor', ?, ?, ?)`,
-    [username, ip, req.sessionID]
-  );
+    await pool.execute(
+      `INSERT INTO login_histories (user_type, user_id, login_ip, session_id) VALUES ('supervisor', ?, ?, ?)`,
+      [username, ip, req.sessionID]
+    );
 
-  (req.session as any).supervisor       = { username };
-  (req.session as any).lastActivity     = Date.now();
+    (req.session as any).supervisor       = { username, otpVersion };
+    (req.session as any).lastActivity     = Date.now();
 
-  req.session.save((err) => {
-    if (err) console.error('[Supervisor Login] Session save error:', err);
-    res.json({ ok: true, prevIp, prevLogoutAt, message: '환영합니다. 많은 이용을 바랍니다.' });
-  });
+    req.session.save((err) => {
+      if (err) return res.status(503).json({ error: '로그인 세션 저장에 실패했습니다.' });
+      res.json({ ok: true, prevIp, prevLogoutAt, message: '환영합니다. 많은 이용을 바랍니다.' });
+    });
+  } catch {
+    res.status(503).json({ error: '관리자 인증에 실패했습니다. 서버의 OTP 설정과 저장소를 확인하세요.' });
+  }
 });
 
 // ── Supervisor 로그아웃 ────────────────────────────────────
-router.post('/logout', async (req: Request, res: Response) => {
-  await pool.execute(
-    'UPDATE login_histories SET logout_at = NOW() WHERE session_id = ? AND logout_at IS NULL',
-    [req.sessionID]
-  );
-  req.session.destroy(() => {});
-  res.json({ ok: true });
-});
+router.post('/logout', logout);
 
 // ── Supervisor 세션 확인 ───────────────────────────────────
 router.get('/me', (req: Request, res: Response) => {
   const sv = (req.session as any).supervisor;
   if (!sv) return res.status(401).json({ error: 'not_logged_in' });
-  res.json({ ok: true, user: sv });
+  res.json({ ok: true, user: { username: sv.username } });
 });
 
 // ── 현황 통계 ─────────────────────────────────────────────
@@ -224,13 +232,8 @@ router.get('/stats', requireSupervisor, async (_req: Request, res: Response) => 
 });
 
 // ── 캠페인 목록 (전체) ────────────────────────────────────
-router.get('/campaigns', requireSupervisor, async (req: Request, res: Response) => {
-  const {
-    advertiser, campaign_name, status,
-    reg_from, reg_to, from_date, to_date,
-    page = 1, size = 10,
-  } = req.query;
-
+function campaignFilters(query: Request['query']) {
+  const { advertiser, campaign_name, status, reg_from, reg_to, from_date, to_date } = query;
   let where = 'WHERE 1=1';
   const params: any[] = [];
 
@@ -242,6 +245,27 @@ router.get('/campaigns', requireSupervisor, async (req: Request, res: Response) 
   if (from_date)      { where += ' AND c.from_date >= ?';                 params.push(from_date); }
   if (to_date)        { where += ' AND c.to_date <= ?';                   params.push(to_date); }
 
+  if (query.id) { where += ' AND c.id LIKE ?'; params.push('%' + query.id + '%'); }
+  if (query.advertiser_status) { where += ' AND a.status = ?'; params.push(query.advertiser_status); }
+  if (query.total_fee) { where += ' AND c.total_fee = ?'; params.push(query.total_fee); }
+  for (const key of ['has_image', 'has_html', 'has_youtube']) {
+    if (query[key] === '0' || query[key] === '1') {
+      where += ' AND COALESCE(c.' + key + ',0) = ?';
+      params.push(Number(query[key]));
+    }
+  }
+  for (const key of ['payment_confirmed_at', 'approved_at', 'cancelled_at']) {
+    if (query[key]) { where += ' AND DATE(c.' + key + ') = ?'; params.push(query[key]); }
+  }
+  if (query.quotation_read === 'unsent') where += ' AND c.quotation_sent_at IS NULL';
+  if (query.quotation_read === 'unread') where += ' AND c.quotation_sent_at IS NOT NULL AND c.quotation_read_at IS NULL';
+  if (query.quotation_read === 'read') where += ' AND c.quotation_sent_at IS NOT NULL AND c.quotation_read_at IS NOT NULL';
+  return { where, params };
+}
+
+router.get('/campaigns', requireSupervisor, async (req: Request, res: Response) => {
+  const { page = 1, size = 10 } = req.query;
+  const { where, params } = campaignFilters(req.query);
   const pageNum  = Math.max(1, parseInt(String(page)) || 1);
   const pageSize = Math.min(100, Math.max(1, parseInt(String(size)) || 10));
   const offset   = (pageNum - 1) * pageSize;
@@ -274,10 +298,24 @@ router.get('/campaigns', requireSupervisor, async (req: Request, res: Response) 
   res.json({ ok: true, data: rows, total, page: pageNum, size: pageSize });
 });
 
+router.get('/campaign-edit-requests', requireSupervisor, async (_req, res, next) => {
+  try {
+    const [data] = await pool.execute<any[]>(
+      `SELECT c.id, c.campaign_name, a.company_name, c.edit_version
+         FROM campaigns c JOIN advertisers a ON a.id=c.advertiser_id
+        WHERE c.pending_edit IS NOT NULL AND COALESCE(c.is_deleted,0)=0
+        ORDER BY c.updated_at DESC, c.id DESC`
+    );
+    res.set('Cache-Control', 'private, no-store').json({ ok: true, data });
+  } catch (error) { next(error); }
+});
+
 // ── 캠페인 상세 ───────────────────────────────────────────
 router.get('/campaigns/:id', requireSupervisor, async (req: Request, res: Response) => {
   const [rows] = await pool.execute<any[]>(
     `SELECT c.*,
+            h.company_name AS hospital_name, h.hospital_id AS hospital_code,
+            h.serial_no AS hospital_serial_no, h.business_no AS hospital_business_no,
             a.company_name, a.business_no,
             fn_decrypt(a.ceo_name) AS ceo_name,
             fn_decrypt(a.contact_name) AS contact_name,
@@ -288,6 +326,7 @@ router.get('/campaigns/:id', requireSupervisor, async (req: Request, res: Respon
             a.status AS advertiser_status
      FROM campaigns c
      JOIN advertisers a ON c.advertiser_id = a.id
+     LEFT JOIN hospitals h ON h.id = c.hospital_id
      WHERE c.id = ?`,
     [req.params.id]
   );
@@ -295,7 +334,37 @@ router.get('/campaigns/:id', requireSupervisor, async (req: Request, res: Respon
   res.json({ ok: true, data: rows[0] });
 });
 
-// ── 입금 확인 ─────────────────────────────────────────────
+// Only content fields can be published. Payment, schedule and delivery stay independent.
+const editableCampaignFields = [
+  'campaign_name','description','discount_rate','has_image','has_html','has_youtube',
+  'image_url','image_path','image_filename','image_width','image_height',
+  'html_url','html_path','html_filename','youtube_url','collect_items','collect_item_options',
+  'image_sns','html_sns','youtube_sns',
+];
+router.put('/campaigns/:id/edit-review', requireSupervisor, async (req, res, next) => {
+  try {
+    const { decision, version } = req.body || {};
+    if (!['approve','reject'].includes(decision) || typeof version !== 'string' || !version) {
+      return res.status(400).json({ error: '수정 요청과 처리 방식을 확인하세요.' });
+    }
+    const where = 'WHERE id=? AND edit_version=? AND pending_edit IS NOT NULL AND COALESCE(is_deleted,0)=0';
+    const keys = [req.params.id, version];
+    const conflict = () => res.status(409).json({ error: '이미 처리되었거나 변경된 요청입니다. 상세 화면을 다시 열어 주세요.' });
+    const [rows] = await pool.execute<any[]>('SELECT advertiser_id, pending_edit FROM campaigns ' + where, keys);
+    if (!rows.length) return conflict();
+    const pending = JSON.parse(rows[0].pending_edit);
+    const fields = decision === 'approve' ? editableCampaignFields : [];
+    const updates = [...fields.map(field => field + '=?'), 'pending_edit=NULL', 'edit_version=?', 'edit_decision=?'];
+    const [result] = await pool.execute<any>(
+      'UPDATE campaigns SET ' + updates.join(',') + ' ' + where,
+      [...fields.map(field => pending[field] ?? null), uuidv4(), decision, ...keys]
+    );
+    if (!result.affectedRows) return conflict();
+    req.app.get('io')?.to('adv:' + rows[0].advertiser_id).emit('campaign:changed');
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 router.put('/campaigns/:id/payment', requireSupervisor, async (req: Request, res: Response) => {
   const sv = (req.session as any).supervisor;
   const [rows] = await pool.execute<any[]>(
@@ -328,6 +397,8 @@ router.put('/campaigns/:id/payment', requireSupervisor, async (req: Request, res
       [newStatus, sv.username, campaign.id]
     );
   }
+
+  req.app.get('io')?.to('adv:' + campaign.advertiser_id).emit('campaign:changed');
 
   const fmtDate = (d: any) =>
     d instanceof Date ? d.toISOString().split('T')[0] : String(d || '').split('T')[0];
@@ -373,6 +444,8 @@ router.put('/campaigns/:id/approve', requireSupervisor, async (req: Request, res
     ['광고중', sv.username, campaign.id]
   );
 
+  req.app.get('io')?.to('adv:' + campaign.advertiser_id).emit('campaign:changed');
+
   const fmtDate = (d: any) =>
     d instanceof Date ? d.toISOString().split('T')[0] : String(d || '').split('T')[0];
 
@@ -412,6 +485,8 @@ router.put('/campaigns/:id/cancel', requireSupervisor, async (req: Request, res:
     ['취소', sv.username, campaign.id]
   );
 
+  req.app.get('io')?.to('adv:' + campaign.advertiser_id).emit('campaign:changed');
+
   const vars = {
     contact_name:     campaign.contact_name,
     campaign_id:      campaign.id,
@@ -431,11 +506,21 @@ router.get('/hospital-form-config/public', async (_req: Request, res: Response) 
   res.json({ ok: true, data: rows });
 });
 
+function hospitalRegistrationUrl() {
+  // 공개 도메인이 없으면 브라우저에서 현재 접속 주소를 기준으로 완성한다.
+  const path = '/hospital/register';
+  const base = process.env.BASE_URL?.trim();
+  if (!base || !URL.canParse(base)) return path;
+  const url = new URL(base);
+  if (!['http:', 'https:'].includes(url.protocol) || ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return path;
+  return url.origin + path;
+}
+
 router.get('/hospital-form-config', requireSupervisor, async (_req: Request, res: Response) => {
   const [rows] = await pool.execute<any[]>(
     'SELECT field_key, enabled, required, searchable, sort_order FROM hospital_form_fields ORDER BY sort_order',
   );
-  res.json({ ok: true, data: rows });
+  res.json({ ok: true, data: rows, registrationUrl: hospitalRegistrationUrl() });
 });
 
 router.put('/hospital-form-config', requireSupervisor, async (req: Request, res: Response) => {
@@ -453,7 +538,7 @@ router.put('/hospital-form-config', requireSupervisor, async (req: Request, res:
       [enabled ? 1 : 0, required ? 1 : 0, searchable ? 1 : 0, index + 1, key],
     );
   }
-  res.json({ ok: true });
+  res.json({ ok: true, registrationUrl: hospitalRegistrationUrl() });
 });
 
 router.get('/agency-form-config/public', async (_req: Request, res: Response) => {
@@ -502,13 +587,13 @@ router.post('/agencies/register', uploadBizCert.single('biz_cert'), async (req: 
   try {
     const [result]: any = await pool.execute(
       `INSERT INTO advertisers
-       (company_name,company_name_en,business_no,ceo_name,address1,address2,postal_code,contact_name,
+       (company_name,company_name_en,business_no,foreign_patient_registration_no,ceo_name,address1,address2,postal_code,contact_name,
         contact_mobile,contact_phone,contact_email,email_hash,password_hash,biz_cert_path,
         biz_cert_name,status,bank_name,bank_account,password_reset_required)
-       VALUES (?, ?, ?, fn_encrypt(?), ?, ?, ?, fn_encrypt(?), fn_encrypt(?), fn_encrypt(?),
+       VALUES (?, ?, ?, ?, fn_encrypt(?), ?, ?, ?, fn_encrypt(?), fn_encrypt(?), fn_encrypt(?),
                fn_encrypt(?), ?, ?, ?, ?, 'pending', ?, ?, 1)`,
       [
-        req.body.company_name, req.body.company_name_en || '', businessNo, req.body.ceo_name || '', req.body.address1 || '',
+        req.body.company_name, req.body.company_name_en || '', businessNo, req.body.foreign_patient_registration_no || '', req.body.ceo_name || '', req.body.address1 || '',
         req.body.address2 || '', req.body.postal_code || '', req.body.contact_name || '',
         req.body.contact_mobile || '', req.body.contact_phone || '', email, emailHash(email),
         passwordHash, req.file?.path || null, req.file?.originalname || null,
@@ -525,6 +610,10 @@ router.post('/agencies/register', uploadBizCert.single('biz_cert'), async (req: 
 });
 
 router.post('/hospitals/register', uploadBizCert.single('biz_cert'), async (req: Request, res: Response) => {
+  if (req.body.terms_consent !== '1' || req.body.privacy_consent !== '1') {
+    if (req.file) await fs.promises.unlink(req.file.path).catch(() => {});
+    return res.status(400).json({ error: '이용약관과 개인정보 수집·이용에 동의해 주세요.' });
+  }
   const [config] = await pool.execute<any[]>('SELECT field_key, required FROM hospital_form_fields WHERE enabled=1');
   for (const field of config) {
     if (!field.required) continue;
@@ -574,9 +663,10 @@ router.post('/hospitals/register', uploadBizCert.single('biz_cert'), async (req:
     `INSERT INTO hospitals
       (company_name,company_name_en,hospital_id,business_no,ceo_name,address1,address2,postal_code,
        contact_name,contact_mobile,contact_email,representative_phone,
-       medical_subjects,fax,homepage,serial_no,biz_cert_path,biz_cert_name,status)
+       medical_subjects,fax,homepage,serial_no,biz_cert_path,biz_cert_name,
+       terms_consent,privacy_consent,push_consent,email_consent,status)
      VALUES (?,?,?,?,fn_encrypt(?),?,?,?,fn_encrypt(?),fn_encrypt(?),fn_encrypt(?),
-             ?,?,?,?,?,?,?,'pending')`,
+             ?,?,?,?,?,?,?,1,1,?,?,'pending')`,
     [
       req.body.company_name || '', req.body.company_name_en || '', hospitalId, businessNo, req.body.ceo_name || '',
       req.body.address1 || '', req.body.address2 || '', req.body.postal_code || '',
@@ -584,6 +674,7 @@ router.post('/hospitals/register', uploadBizCert.single('biz_cert'), async (req:
       representativePhone, req.body.medical_subjects || '',
       fax, req.body.homepage || '', serialNo,
       req.file?.path || null, req.file?.originalname || null,
+      req.body.push_consent === '1' ? 1 : 0, req.body.email_consent === '1' ? 1 : 0,
     ],
   );
   res.status(201).json({ ok: true, id: result.insertId, serial_no: serialNo, status: 'pending' });
@@ -599,10 +690,8 @@ router.get('/hospitals', requireSupervisor, async (req: Request, res: Response) 
     params.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`, `%${keyword}%`);
   }
   if (status) { where += ' AND status=?'; params.push(status); }
-  const [searchConfig] = await pool.execute<any[]>(
-    'SELECT field_key FROM hospital_form_fields WHERE searchable=1',
-  );
-  const searchable = new Set(searchConfig.map(row => String(row.field_key)));
+  // Form settings supply the defaults. The grid can select any supported field.
+  const searchable = HOSPITAL_FIELDS;
   const plainColumns: Record<string, string> = {
     company_name: 'company_name', company_name_en: 'company_name_en', hospital_id: 'hospital_id', business_no: 'business_no', representative_phone: 'representative_phone',
     address1: 'address1', address2: 'address2', postal_code: 'postal_code',
@@ -639,7 +728,7 @@ router.get('/hospitals', requireSupervisor, async (req: Request, res: Response) 
        FROM hospitals ${where} ORDER BY created_at DESC`,
     params,
   );
-  const filtered = rows.filter(row => encryptedFilters.every(filter =>
+  const filtered = rows.filter(row => matchesGridSummary(row, req, 'agency_count') && encryptedFilters.every(filter =>
     String(row[filter.key] || '').toLocaleLowerCase('ko-KR').includes(filter.value),
   ));
   res.json({
@@ -729,7 +818,9 @@ router.post('/hospitals/:id/agency-requests', requireSupervisor, async (req: Req
   const html = `<div style="font-family:Apple SD Gothic Neo,Malgun Gothic,sans-serif;max-width:600px;margin:auto;padding:28px;border:1px solid #e5e7eb;border-radius:10px"><h2 style="text-align:center">병원 대행 승인 요청</h2><p>${escapeHtml(agency.contact_name || '담당자')}님, 안녕하세요.</p><p><b>${escapeHtml(hospital.company_name)}</b> 병원에서 <b>${escapeHtml(agency.company_name)}</b>에 대행사 관계 승인을 요청했습니다.</p><table style="width:100%;border-collapse:collapse;margin:20px 0"><tr><th style="padding:10px;background:#f3f4f6;text-align:left">병원명</th><td style="padding:10px;border-bottom:1px solid #eee">${escapeHtml(hospital.company_name)}</td></tr><tr><th style="padding:10px;background:#f3f4f6;text-align:left">사업자등록번호</th><td style="padding:10px;border-bottom:1px solid #eee">${escapeHtml(hospital.business_no)}</td></tr><tr><th style="padding:10px;background:#f3f4f6;text-align:left">일련번호</th><td style="padding:10px;border-bottom:1px solid #eee">${escapeHtml(hospital.serial_no)}</td></tr></table><div style="text-align:center;margin:28px 0"><a href="${responseUrl}" style="display:inline-block;padding:13px 28px;background:#2563eb;color:#fff;text-decoration:none;border-radius:7px;font-weight:bold">승인 요청 확인</a></div><p style="font-size:12px;color:#6b7280">위 버튼을 눌러 승인 또는 반려해 주세요.</p></div>`;
   let emailSent = false;
   try {
-    await sendRawEmail({ to: agency.contact_email, subject, html, sentBy: requestedBy });
+    // 승인 링크에는 일회용 토큰이 포함되므로 메일 본문은 이력에 저장하지 않습니다.
+    await sendEmail({ templateKey: 'hospital_agency_request', to: agency.contact_email,
+      subject, html, vars: {}, advertiserId: agency.id });
     emailSent = true;
   } catch (error) {
     console.error('[Hospital Agency Request Email Error]', error);
@@ -924,6 +1015,17 @@ router.put('/advertisers/:id/status', requireSupervisor, async (req: Request, re
   res.json({ ok: true });
 });
 
+function matchesGridSummary(row: any, req: Request, countKey: 'agency_count' | 'hospital_count') {
+  const count = String(req.query[countKey] ?? '').trim();
+  if (count && Number(row[countKey]) !== Number(count)) return false;
+  return ['created_at', 'approved_at'].every(key => {
+    const date = String(req.query[key] || '');
+    if (!date) return true;
+    const value = row[key];
+    return (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10) === date;
+  });
+}
+
 // ── 광고주 목록 ────────────────────────────────────────────
 router.get('/advertisers', requireSupervisor, async (req: Request, res: Response) => {
   const { company_name, status, page = 1, size = 10 } = req.query;
@@ -931,23 +1033,29 @@ router.get('/advertisers', requireSupervisor, async (req: Request, res: Response
   const params: any[] = [];
   if (company_name) { where += ' AND company_name LIKE ?'; params.push(`%${company_name}%`); }
   if (status)       { where += ' AND status = ?';          params.push(status); }
-  for (const key of ['company_name_en', 'business_no', 'address1', 'address2', 'postal_code', 'bank_name', 'bank_account']) {
+  for (const key of ['company_name_en', 'business_no', 'foreign_patient_registration_no', 'address1', 'address2', 'postal_code', 'bank_name', 'bank_account']) {
     const value = String(req.query[key] || '').trim();
     if (value) { where += ` AND ${key} LIKE ?`; params.push(`%${value}%`); }
   }
-  for (const key of ['ceo_name', 'contact_name', 'contact_mobile', 'contact_phone', 'contact_email']) {
-    const value = String(req.query[key] || '').trim();
-    if (value) { where += ` AND fn_decrypt(${key}) LIKE ?`; params.push(`%${value}%`); }
+  for (const key of ['terms_consent', 'privacy_consent', 'push_consent', 'email_consent']) {
+    const value = req.query[key];
+    if (value === '0' || value === '1') { where += ` AND COALESCE(${key},0)=?`; params.push(Number(value)); }
   }
+  // SQLite decrypts projected fields after the query. Filter those before pagination.
+  const encrypted = ['ceo_name', 'contact_name', 'contact_mobile', 'contact_phone', 'contact_email']
+    .map(key => ({ key, text: String(req.query[key] || '').trim().toLowerCase() }))
+    .filter(filter => filter.text);
+  const filterRows = encrypted.length || req.query.hospital_count || req.query.created_at || req.query.approved_at;
 
   const pageNum  = Math.max(1, parseInt(String(page)) || 1);
   const pageSize = Math.min(100, Math.max(1, parseInt(String(size)) || 10));
   const offset   = (pageNum - 1) * pageSize;
 
-  const [countRows] = await pool.execute<any[]>(`SELECT COUNT(*) AS total FROM advertisers ${where}`, params);
+  const [countRows] = filterRows ? [[]] : await pool.execute<any[]>(`SELECT COUNT(*) AS total FROM advertisers ${where}`, params);
   const [rows] = await pool.execute<any[]>(
-    `SELECT id, company_name, company_name_en, business_no, status, biz_cert_path, biz_cert_name,
-            bank_name, bank_account, created_at, approved_at,
+    `SELECT id, company_name, company_name_en, business_no, foreign_patient_registration_no, status, biz_cert_path, biz_cert_name,
+            bank_name, bank_account, created_at, approved_at, address1, address2, postal_code,
+            fn_decrypt(contact_phone) AS contact_phone,
             push_consent,email_consent,terms_consent,privacy_consent,password_reset_required,
             (SELECT COUNT(*) FROM hospital_agency_requests har
               WHERE har.advertiser_id=advertisers.id AND har.status='approved') AS hospital_count,
@@ -956,10 +1064,15 @@ router.get('/advertisers', requireSupervisor, async (req: Request, res: Response
             fn_decrypt(contact_email) AS contact_email,
             fn_decrypt(contact_mobile) AS contact_mobile
      FROM advertisers ${where}
-     ORDER BY created_at DESC LIMIT ${pageSize} OFFSET ${offset}`,
+     ORDER BY created_at DESC ${filterRows ? '' : `LIMIT ${pageSize} OFFSET ${offset}`}`,
     params
   );
 
+  if (filterRows) {
+    const filtered = rows.filter(row => matchesGridSummary(row, req, 'hospital_count') &&
+      encrypted.every(f => String(row[f.key] || '').toLowerCase().includes(f.text)));
+    return res.json({ ok: true, data: filtered.slice(offset, offset + pageSize), total: filtered.length, page: pageNum, size: pageSize });
+  }
   res.json({ ok: true, data: rows, total: countRows[0].total, page: pageNum, size: pageSize });
 });
 
@@ -980,7 +1093,7 @@ router.get('/agencies/:id/hospitals', requireSupervisor, async (req: Request, re
 
 router.get('/agencies/:id', requireSupervisor, async (req: Request, res: Response) => {
   const [rows] = await pool.execute<any[]>(
-    `SELECT id,company_name,company_name_en,business_no,address1,address2,postal_code,status,status_reason,
+    `SELECT id,company_name,company_name_en,business_no,foreign_patient_registration_no,address1,address2,postal_code,status,status_reason,
             biz_cert_path,biz_cert_name,bank_name,bank_account,created_at,approved_at,updated_at,
             push_consent,email_consent,terms_consent,privacy_consent,password_reset_required,
             fn_decrypt(ceo_name) AS ceo_name,fn_decrypt(contact_name) AS contact_name,
@@ -1012,14 +1125,14 @@ router.put('/agencies/:id', requireSupervisor, async (req: Request, res: Respons
   const passwordSql = newPassword ? ',password_hash=?,password_reset_required=0' : '';
   const passwordParams = newPassword ? [await bcrypt.hash(newPassword, 12)] : [];
   const [result]: any = await pool.execute(
-    `UPDATE advertisers SET company_name=?,company_name_en=?,business_no=?,ceo_name=fn_encrypt(?),
+    `UPDATE advertisers SET company_name=?,company_name_en=?,business_no=?,foreign_patient_registration_no=?,ceo_name=fn_encrypt(?),
             address1=?,address2=?,postal_code=?,contact_name=fn_encrypt(?),
             contact_mobile=fn_encrypt(?),contact_phone=fn_encrypt(?),
             contact_email=fn_encrypt(?),email_hash=?,bank_name=?,bank_account=?,
             terms_consent=?,privacy_consent=?,push_consent=?,email_consent=?${passwordSql},updated_at=NOW()
       WHERE id=?`,
     [
-      body.company_name, body.company_name_en || '', body.business_no, body.ceo_name || '',
+      body.company_name, body.company_name_en || '', body.business_no, body.foreign_patient_registration_no || '', body.ceo_name || '',
       body.address1 || '', body.address2 || '', body.postal_code || '',
       body.contact_name || '', contactMobile, contactPhone,
       normalizedEmail, emailHash(normalizedEmail), body.bank_name || '',
@@ -1048,18 +1161,7 @@ router.get('/advertisers/:id/biz-cert', requireSupervisor, async (req: Request, 
 
 // ── Excel 다운로드 (전체 조회 결과) ───────────────────────
 router.get('/campaigns/excel/download', requireSupervisor, async (req: Request, res: Response) => {
-  const { advertiser, campaign_name, status, reg_from, reg_to, from_date, to_date } = req.query;
-
-  let where = 'WHERE 1=1';
-  const params: any[] = [];
-  if (advertiser)    { where += ' AND a.company_name LIKE ?';   params.push(`%${advertiser}%`); }
-  if (campaign_name) { where += ' AND c.campaign_name LIKE ?';  params.push(`%${campaign_name}%`); }
-  if (status)        { where += ' AND c.status = ?';            params.push(status); }
-  if (reg_from)      { where += ' AND DATE(c.created_at) >= ?'; params.push(reg_from); }
-  if (reg_to)        { where += ' AND DATE(c.created_at) <= ?'; params.push(reg_to); }
-  if (from_date)     { where += ' AND c.from_date >= ?';        params.push(from_date); }
-  if (to_date)       { where += ' AND c.to_date <= ?';          params.push(to_date); }
-
+  const { where, params } = campaignFilters(req.query);
   const [rows] = await pool.execute<any[]>(
     `SELECT c.*,
             a.company_name,

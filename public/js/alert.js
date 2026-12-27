@@ -35,7 +35,7 @@
       margin: 28px auto 16px;
       font-size: 28px;
     }
-    .mx-icon-info     { background: #eff6ff; }
+    .mx-icon-info     { background: var(--primary-soft, #eff6ff); }
     .mx-icon-success  { background: #f0fdf4; }
     .mx-icon-warning  { background: #fffbeb; }
     .mx-icon-error    { background: #fef2f2; }
@@ -61,8 +61,9 @@
       font-family: 'Noto Sans KR', sans-serif;
       min-width: 90px;
     }
-    .mx-btn-primary   { background: #2563eb; color: #fff; }
-    .mx-btn-primary:hover { background: #1d4ed8; }
+    .mx-btn:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+    .mx-btn-primary   { background: var(--primary, #2563eb); color: #fff; }
+    .mx-btn-primary:hover { background: var(--primary-d, #1d4ed8); }
     .mx-btn-success   { background: #16a34a; color: #fff; }
     .mx-btn-success:hover { background: #15803d; }
     .mx-btn-danger    { background: #dc2626; color: #fff; }
@@ -84,10 +85,10 @@
       padding: 14px 18px;
       display: flex; align-items: flex-start; gap: 12px;
       animation: mxSlideUp .2s ease;
-      border-left: 4px solid #2563eb;
+      border-left: 4px solid var(--primary, #2563eb);
       font-family: 'Noto Sans KR', sans-serif;
     }
-    .mx-toast-info    { border-color: #2563eb; }
+    .mx-toast-info    { border-color: var(--primary, #2563eb); }
     .mx-toast-success { border-color: #16a34a; }
     .mx-toast-warning { border-color: #d97706; }
     .mx-toast-error   { border-color: #dc2626; }
@@ -152,7 +153,9 @@
         resolve(result);
       }
 
-      overlay.querySelector('.mx-confirm').addEventListener('click', function() { close(true); });
+      const confirmBtn = overlay.querySelector('.mx-confirm');
+      confirmBtn.addEventListener('click', function() { close(true); });
+      if (options.focusConfirm) confirmBtn.focus({ preventScroll: true });
       const cancelBtn = overlay.querySelector('.mx-cancel');
       if (cancelBtn) cancelBtn.addEventListener('click', function() { close(false); });
 
@@ -222,7 +225,7 @@
         const counter = maxLen ? overlay.querySelector('#' + counterId) : null;
         inputEl.value = initial;
         if (counter) counter.textContent = (initial || '').length;
-        inputEl.addEventListener('focus', function() { inputEl.style.borderColor = '#2563eb'; inputEl.style.boxShadow = '0 0 0 3px rgba(37,99,235,.12)'; });
+        inputEl.addEventListener('focus', function() { inputEl.style.borderColor = 'var(--primary, #2563eb)'; inputEl.style.boxShadow = '0 0 0 3px rgba(var(--primary-rgb, 37,99,235),.12)'; });
         inputEl.addEventListener('blur',  function() { inputEl.style.borderColor = '#d1d5db'; inputEl.style.boxShadow = 'none'; });
         inputEl.addEventListener('input', function() { if (counter) counter.textContent = inputEl.value.length; });
         setTimeout(function() { inputEl.focus(); inputEl.select && inputEl.select(); }, 30);
